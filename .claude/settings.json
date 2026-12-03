@@ -1,0 +1,15 @@
+{
+  "env": { "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "4" },
+  "permissions": {
+    "deny": [
+      "Bash(git add:*)", "Bash(git commit:*)", "Bash(git push:*)", "Bash(git merge:*)",
+      "Bash(git rebase:*)", "Bash(git reset:*)", "Bash(git stash:*)", "Bash(git checkout:*)",
+      "Bash(git switch:*)", "Bash(git branch:*)", "Bash(git worktree:*)", "Bash(git tag:*)",
+      "Bash(vercel:*)", "Bash(npx vercel:*)",
+      "PowerShell(git add:*)", "PowerShell(git commit:*)", "PowerShell(git push:*)", "PowerShell(git merge:*)",
+      "PowerShell(git rebase:*)", "PowerShell(git reset:*)", "PowerShell(git stash:*)", "PowerShell(git checkout:*)",
+      "PowerShell(git switch:*)", "PowerShell(git branch:*)", "PowerShell(git worktree:*)", "PowerShell(git tag:*)",
+      "PowerShell(vercel:*)", "PowerShell(npx vercel:*)"
+    ]
+  }
+}

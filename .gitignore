@@ -1,0 +1,53 @@
+# Dependencies / build output
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+
+# Test output
+test-results/
+playwright-report/
+playwright/.cache/
+coverage/
+
+# Raw source art: never commit or ship (see brief §9)
+assets-src/**
+!assets-src/
+!assets-src/README.md
+!assets-src/pipelines/
+!assets-src/pipelines/**
+*.blend
+*.blend1
+*.blend[0-9]
+*.psd
+*.kra
+*.xcf
+*.exr
+*.hdr
+*.tif
+*.tiff
+*.fbx
+*.wav
+*.aiff
+*.mov
+*.mp4
+!docs/media/**/*.mp4
+
+# Pipeline state
+.pipeline-state.json
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+.vercel/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.log

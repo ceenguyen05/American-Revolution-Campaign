@@ -1,0 +1,7 @@
+dist
+node_modules
+public
+assets-src
+docs
+*.md
+package-lock.json

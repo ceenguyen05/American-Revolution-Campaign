@@ -1,0 +1,44 @@
+:root {
+  --parchment: #e9dcc0;
+  --ink: #2a1f14;
+  --seal: #8b1e1e;
+  font-family: 'Libre Caslon Text', 'Caslon', Georgia, 'Times New Roman', serif;
+  color: var(--ink);
+  background: #14100b;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.boot {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  text-align: center;
+  background: radial-gradient(circle at center, var(--parchment) 0%, #b9a47c 100%);
+}
+
+.wordmark {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 4.5rem);
+  letter-spacing: 0.04em;
+}
+
+.tagline {
+  margin-top: 0.5rem;
+  font-style: italic;
+  color: var(--seal);
+}
+
+.version-footer {
+  position: fixed;
+  right: 1rem;
+  bottom: 0.75rem;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}

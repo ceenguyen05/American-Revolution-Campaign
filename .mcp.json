@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "opengame": {
+      "type": "stdio",
+      "command": "C:/Program Files/nodejs/node.exe",
+      "args": ["--experimental-strip-types", "C:/Users/caseyn/tools/opengame/mcp.ts"],
+      "env": {
+        "MOTION_DATA_DIR": "C:/Users/caseyn/.opengame/workspace",
+        "PORT": "4317",
+        "FFMPEG_PATH": "C:/Users/caseyn/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-9.1-full_build/bin/ffmpeg.exe",
+        "FFPROBE_PATH": "C:/Users/caseyn/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-9.1-full_build/bin/ffprobe.exe",
+        "HYPERFRAMES_BROWSER_PATH": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+        "OPENMOTION_TELEMETRY": "0",
+        "DO_NOT_TRACK": "1"
+      }
+    }
+  }
+}
