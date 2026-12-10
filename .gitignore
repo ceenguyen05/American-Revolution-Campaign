@@ -16,6 +16,7 @@ assets-src/**
 !assets-src/README.md
 !assets-src/pipelines/
 !assets-src/pipelines/**
+assets-src/pipelines/**/__pycache__/
 *.blend
 *.blend1
 *.blend[0-9]
@@ -51,3 +52,6 @@ Thumbs.db
 desktop.ini
 .idea/
 *.log
+dist-mission/
+# scratch build outDirs used by workers (dist-qa4281, dist-eng4391, ...)
+dist-*/

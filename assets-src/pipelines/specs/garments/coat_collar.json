@@ -1,0 +1,68 @@
+{
+  "$comment": "Standing coat collar in the facing colour (R-08 section 3.1 'Lapels, collar, cuffs'), a ring about 5 cm tall round the neck, open 2 cm at the throat. Placed on the coat's outer surface (25 method 'overlay', no cloth sim).",
+  "id": "coat_collar",
+  "name": "Coat collar (facing colour), 1775",
+  "builder": "coat",
+  "method": "overlay",
+  "r08": "section 3.1 Lapels, collar, cuffs (V [18][19])",
+  "fabric": "wool_broadcloth",
+  "layer": 6,
+  "drape": {
+    "character": "hero_m",
+    "collideWith": [
+      "coat_regimental"
+    ],
+    "clearanceM": 0.01
+  },
+  "pieces": {
+    "collar": {
+      "rect": [
+        42,
+        5
+      ],
+      "grid": [
+        28,
+        3
+      ],
+      "place": {
+        "axis": "torso",
+        "u": [
+          [
+            0,
+            12
+          ],
+          [
+            42,
+            348
+          ]
+        ],
+        "station": [
+          [
+            0,
+            [
+              "neckZ",
+              -0.012
+            ]
+          ],
+          [
+            5,
+            [
+              "neckZ",
+              0.052
+            ]
+          ]
+        ]
+      }
+    }
+  },
+  "edges": {
+    "smoothIterations": 4,
+    "thickMm": 2.5,
+    "hemMm": 4.0,
+    "repairPasses": 4
+  },
+  "deleteBody": {
+    "marginCm": 6,
+    "maxGapCm": 1
+  }
+}

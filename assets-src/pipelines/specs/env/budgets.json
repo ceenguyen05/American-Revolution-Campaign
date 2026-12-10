@@ -1,0 +1,61 @@
+{
+  "$comment": "ART-11 budgets (checked by 51_env_textures.mjs and 73_env_optimize.mjs, summed by env_run.mjs). Planning basis ADR 0010: location set 7 MB Low / 20 MB High, common 30 / 80 MB. The shared material library is one download for every environment asset; per-asset caps are for the glb alone (textures are shared and external). Triangle caps are per LOD.",
+  "version": 1,
+  "library": {
+    "maxDownloadBytes": {
+      "512": 2500000,
+      "1k": 6500000,
+      "2k": 17000000
+    }
+  },
+  "assets": {
+    "building": {
+      "trisPerLod": [
+        9000,
+        3200,
+        600
+      ],
+      "maxGlbBytes": 262144,
+      "maxMaterials": 8
+    },
+    "barn": {
+      "trisPerLod": [
+        3500,
+        1200,
+        300
+      ],
+      "maxGlbBytes": 131072,
+      "maxMaterials": 6
+    },
+    "wall": {
+      "trisPerLod": [
+        1600,
+        450,
+        80
+      ],
+      "maxGlbBytes": 65536,
+      "maxMaterials": 2
+    },
+    "fence": {
+      "trisPerLod": [
+        700,
+        160,
+        0
+      ],
+      "maxGlbBytes": 32768,
+      "maxMaterials": 2
+    },
+    "bridge": {
+      "trisPerLod": [
+        4500,
+        1400,
+        300
+      ],
+      "maxGlbBytes": 131072,
+      "maxMaterials": 3
+    }
+  },
+  "kit": {
+    "maxGlbBytesTotal": 1600000
+  }
+}

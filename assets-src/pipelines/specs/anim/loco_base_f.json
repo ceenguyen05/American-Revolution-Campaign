@@ -1,0 +1,466 @@
+{
+  "$comment": "ART-17: loco_base retargeted to hero_f (1.606 m) so Hips.position and foot contacts fit the shorter body; same clips, same contract, same source clips. Animation set built by 30_retarget_anim.py (retarget, bake, metrics, post ops) and 75_optimize_anim.mjs (track cleanup, meshopt, validation, budget). One set = one clips-only .glb that plays on any character built on the hero rig (tracks bind by bone name). Clip names, loop flags and groups come fro ... (see loco_base.json)",
+  "version": 2,
+  "id": "loco_base_f",
+  "target": {
+    "character": "hero_f",
+    "blend": "assets-src/work/characters/hero_f.export.blend",
+    "armature": "hero_f_rig"
+  },
+  "source": {
+    "sourceId": "quaternius-ual1-standard",
+    "zip": "quaternius/ual1_standard.zip",
+    "member": "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard_RM.glb",
+    "rig": "anim/rigs/ual1.json",
+    "importFps": 30
+  },
+  "sources": {
+    "cmu": {
+      "kind": "cmu-amc",
+      "sourceIdPrefix": "cmu-mocap-",
+      "dir": "cmu",
+      "rig": "anim/rigs/cmu.json",
+      "fps": 120
+    }
+  },
+  "sampleFps": 30,
+  "footSlide": {
+    "plantHeightM": 0.02,
+    "plantSpeedMps": 0.35,
+    "plantSpeedFrac": 0.12,
+    "maxDriftM": 0.02
+  },
+  "musketGrip": {
+    "$comment": "Shared by every clip that carries the musket at the ready (low port: butt by the right hip, muzzle up and to the left). Offsets in metres from the Neck head (shoulder height) in a body frame that turns with the pelvis heading only (+X the character's left, -Y forward, +Z up), so the musket keeps its angle to the ground whatever the trunk lean.",
+    "op": "grip",
+    "chestBone": "Neck",
+    "right": {
+      "chestOffsetM": [
+        -0.13,
+        -0.3,
+        -0.42
+      ],
+      "elbowPole": [
+        -0.7,
+        0.4,
+        -0.6
+      ]
+    },
+    "left": {
+      "chestOffsetM": [
+        0.1,
+        -0.5,
+        -0.2
+      ],
+      "elbowPole": [
+        0.6,
+        0.2,
+        -0.75
+      ]
+    },
+    "curlDeg": [
+      55,
+      70,
+      50
+    ],
+    "thumbDeg": 30
+  },
+  "clips": [
+    {
+      "name": "loco_idle",
+      "from": "Idle_Loop"
+    },
+    {
+      "name": "loco_walk_fwd",
+      "from": "Walk_Loop"
+    },
+    {
+      "name": "loco_walk_formal",
+      "from": "Walk_Formal_Loop"
+    },
+    {
+      "name": "loco_walk_brisk",
+      "source": "cmu",
+      "from": "07_12",
+      "window": [
+        0,
+        240
+      ],
+      "cycleS": [
+        0.9,
+        1.3
+      ],
+      "travelDeg": 0,
+      "loopClose": true,
+      "post": [
+        {
+          "op": "footLock"
+        },
+        {
+          "op": "relaxHands"
+        }
+      ]
+    },
+    {
+      "name": "loco_jog_fwd",
+      "source": "cmu",
+      "from": "16_35",
+      "window": [
+        0,
+        160
+      ],
+      "cycleS": [
+        0.55,
+        0.95
+      ],
+      "travelDeg": 0,
+      "loopClose": true,
+      "post": [
+        {
+          "op": "footLock"
+        },
+        {
+          "op": "relaxHands"
+        }
+      ]
+    },
+    {
+      "name": "loco_run_fwd",
+      "source": "cmu",
+      "from": "16_45",
+      "window": [
+        0,
+        134
+      ],
+      "cycleS": [
+        0.5,
+        0.85
+      ],
+      "travelDeg": 0,
+      "loopClose": true,
+      "post": [
+        {
+          "op": "footLock"
+        },
+        {
+          "op": "relaxHands"
+        }
+      ]
+    },
+    {
+      "name": "loco_crouch_idle",
+      "source": "cmu",
+      "from": "81_04",
+      "window": [
+        0,
+        290
+      ],
+      "cycleS": [
+        1.6,
+        2.3
+      ],
+      "loopClose": true,
+      "post": [
+        {
+          "op": "crouch",
+          "eyeM": 0.92,
+          "leanDeg": [
+            22,
+            14,
+            8
+          ],
+          "gazeKeep": 1,
+          "hipsBackM": 0.18,
+          "kneeForward": 0.6
+        },
+        {
+          "op": "footLock"
+        },
+        "@musketGrip"
+      ]
+    },
+    {
+      "name": "loco_crouch_fwd",
+      "source": "cmu",
+      "from": "139_31",
+      "window": [
+        270,
+        470
+      ],
+      "cycleS": [
+        0.8,
+        1.4
+      ],
+      "travelDeg": 0,
+      "loopClose": true,
+      "post": [
+        {
+          "op": "crouch",
+          "eyeM": 0.92,
+          "leanDeg": [
+            18,
+            11,
+            6
+          ],
+          "gazeKeep": 1,
+          "hipsBackM": 0.15,
+          "kneeForward": 0.6
+        },
+        {
+          "op": "footLock"
+        },
+        "@musketGrip"
+      ]
+    },
+    {
+      "name": "loco_walk_bwd",
+      "source": "cmu",
+      "from": "143_39",
+      "window": [
+        250,
+        500
+      ],
+      "cycleS": [
+        0.8,
+        1.4
+      ],
+      "travelDeg": 180,
+      "loopClose": true,
+      "post": [
+        {
+          "op": "footLock"
+        },
+        {
+          "op": "relaxHands"
+        }
+      ]
+    },
+    {
+      "name": "loco_walk_left",
+      "source": "cmu",
+      "from": "143_40",
+      "window": [
+        130,
+        420
+      ],
+      "cycleS": [
+        0.8,
+        1.5
+      ],
+      "travelDeg": 90,
+      "loopClose": true,
+      "post": [
+        {
+          "op": "footLock"
+        },
+        {
+          "op": "relaxHands"
+        }
+      ]
+    },
+    {
+      "name": "loco_walk_right",
+      "source": "cmu",
+      "from": "143_40",
+      "window": [
+        520,
+        860
+      ],
+      "cycleS": [
+        0.8,
+        1.5
+      ],
+      "travelDeg": -90,
+      "loopClose": true,
+      "post": [
+        {
+          "op": "footLock"
+        },
+        {
+          "op": "relaxHands"
+        }
+      ]
+    },
+    {
+      "name": "loco_crouch_left",
+      "source": "cmu",
+      "from": "143_41",
+      "window": [
+        600,
+        1000
+      ],
+      "cycleS": [
+        0.8,
+        1.5
+      ],
+      "travelDeg": 90,
+      "loopClose": true,
+      "post": [
+        {
+          "op": "crouch",
+          "eyeM": 0.92,
+          "leanDeg": [
+            18,
+            11,
+            6
+          ],
+          "gazeKeep": 1,
+          "hipsBackM": 0.15,
+          "kneeForward": 0.6
+        },
+        {
+          "op": "footLock"
+        },
+        "@musketGrip"
+      ]
+    },
+    {
+      "name": "loco_crouch_right",
+      "source": "cmu",
+      "from": "143_41",
+      "window": [
+        100,
+        450
+      ],
+      "cycleS": [
+        0.8,
+        1.5
+      ],
+      "travelDeg": -90,
+      "loopClose": true,
+      "post": [
+        {
+          "op": "crouch",
+          "eyeM": 0.92,
+          "leanDeg": [
+            18,
+            11,
+            6
+          ],
+          "gazeKeep": 1,
+          "hipsBackM": 0.15,
+          "kneeForward": 0.6
+        },
+        {
+          "op": "footLock"
+        },
+        "@musketGrip"
+      ]
+    },
+    {
+      "name": "pair_assist_wounded",
+      "source": "cmu",
+      "from": "139_19",
+      "window": [
+        150,
+        400
+      ],
+      "cycleS": [
+        0.9,
+        1.7
+      ],
+      "travelDeg": 0,
+      "loopClose": true,
+      "post": [
+        {
+          "op": "crouch",
+          "eyeM": null,
+          "leanDeg": [
+            -12,
+            -8,
+            -5
+          ],
+          "gazeKeep": 0.5
+        },
+        {
+          "op": "footLock"
+        },
+        {
+          "op": "reach",
+          "hands": {
+            "left": {
+              "anchor": "Root",
+              "offsetM": [
+                0.6,
+                -0.02,
+                1.42
+              ],
+              "elbowPole": [
+                0.2,
+                0.4,
+                -0.9
+              ]
+            }
+          },
+          "curlDeg": [
+            30,
+            40,
+            25
+          ],
+          "thumbDeg": 10
+        },
+        {
+          "op": "relaxHands"
+        }
+      ]
+    },
+    {
+      "name": "pair_assist_helper",
+      "source": "cmu",
+      "from": "07_04",
+      "window": [
+        0,
+        440
+      ],
+      "cycleS": [
+        1,
+        1.6
+      ],
+      "travelDeg": 0,
+      "loopClose": true,
+      "syncTo": "pair_assist_wounded",
+      "post": [
+        {
+          "op": "footLock"
+        },
+        {
+          "op": "reach",
+          "hands": {
+            "right": {
+              "anchor": "Root",
+              "offsetM": [
+                -0.4,
+                0.14,
+                1
+              ],
+              "elbowPole": [
+                -0.3,
+                0.6,
+                -0.7
+              ]
+            },
+            "left": {
+              "anchor": "Root",
+              "offsetM": [
+                0.14,
+                -0.08,
+                1.36
+              ],
+              "elbowPole": [
+                0.4,
+                0.1,
+                -0.9
+              ]
+            }
+          },
+          "curlDeg": [
+            35,
+            45,
+            30
+          ],
+          "thumbDeg": 15
+        }
+      ]
+    }
+  ]
+}

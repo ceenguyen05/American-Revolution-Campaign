@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "files": {
+    "assets-src/raw/polyhaven/bark_brown_02/bark_brown_02_diff_2k.jpg": {
+      "sha256": "285051e34826ace29f4ab438ad35cc1201b2aae0a6157a5f3c0bf6667bbc539e",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "page": "https://polyhaven.com/a/bark_brown_02"
+    },
+    "assets-src/raw/polyhaven/bark_brown_02/bark_brown_02_nor_gl_2k.jpg": {
+      "sha256": "aaba4529c3167a7811b4dbf5b4327d054a166c2fc8ea08ebd249a2692adace41",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "page": "https://polyhaven.com/a/bark_brown_02"
+    },
+    "assets-src/raw/polyhaven/bark_brown_02/bark_brown_02_arm_2k.jpg": {
+      "sha256": "d04abcb75755426cb9ae4f3190d5149f631ac35d100b921caeb565e44cd7365a",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "page": "https://polyhaven.com/a/bark_brown_02"
+    },
+    "assets-src/raw/polyhaven/bark_willow_02/bark_willow_02_diff_2k.jpg": {
+      "sha256": "6bec05b58cad3907ba2704010f2d6878152b679e5f5ab5c6c6ff7d449c373a76",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "page": "https://polyhaven.com/a/bark_willow_02"
+    },
+    "assets-src/raw/polyhaven/bark_willow_02/bark_willow_02_nor_gl_2k.jpg": {
+      "sha256": "53a852294a3cd51d55579615d33c73a6d439e380c375af627247b8ef39c38936",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "page": "https://polyhaven.com/a/bark_willow_02"
+    },
+    "assets-src/raw/polyhaven/bark_willow_02/bark_willow_02_arm_2k.jpg": {
+      "sha256": "a5bf65306a87b70faea202a07efdfc635f57b2ef87c2b36d1ad21d635564487c",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "page": "https://polyhaven.com/a/bark_willow_02"
+    },
+    "assets-src/raw/polyhaven/pine_bark/pine_bark_diff_2k.jpg": {
+      "sha256": "741f333ab9f8a0996d8a53905b5ac792fab77d7ccb8cac5fbaed8c99b9f6abd5",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "page": "https://polyhaven.com/a/pine_bark"
+    },
+    "assets-src/raw/polyhaven/pine_bark/pine_bark_nor_gl_2k.jpg": {
+      "sha256": "e91d024441a698523472ef2001be2eade2f73005d798466c7acd3ec5d585667f",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "page": "https://polyhaven.com/a/pine_bark"
+    },
+    "assets-src/raw/polyhaven/pine_bark/pine_bark_arm_2k.jpg": {
+      "sha256": "34b678403ce3d069d590c407b2bef54ab5b0da1a55a8a7b64f420861b3986e2b",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "page": "https://polyhaven.com/a/pine_bark"
+    }
+  }
+}

@@ -12,21 +12,26 @@ You are the **Lead Architect** for this project. You have full creative and tech
 |---|---|
 | Name | **American Revolution: Campaign** |
 | Price / cost | **The whole game is free.** Free to play: no ads, no purchases, no accounts. Build it with **free tools and assets only**: no paid AI keys, paid asset stores or paid services. Hosting must stay at **$0/month** (see §9) |
-| Violence | **Mature / realistic**: blood, wounds, brutal melee and cannon effects. Add a "Blood & Gore" toggle in Settings (default **on**) and a content notice on first launch |
+| Violence | **Mature / realistic**: blood, wounds, brutal melee and cannon effects. Add a "Blood & Gore" toggle in Settings (default **on**) and a content notice on first launch. The player's horse can be shot down: shown briefly, counts as a loss (ADR 0016) |
 | Realism | **Accurate but game-paced**: real events, people and uniforms, with faster reloads and compressed travel. Dramatized moments are flagged in History Notes |
 | Platform | **Desktop/laptop only** (keyboard+mouse and gamepad). No mobile/touch |
 | Performance baseline | My dev laptop is **Windows, Intel Core i7, integrated graphics, no dedicated GPU**. The game **must run on weak integrated-GPU laptops** (Low preset, WebGL2 fallback) and **scale up automatically** on stronger GPUs/CPUs (WebGPU, higher presets). Test on Low every time |
 | Dev machine | Windows (use PowerShell commands). No CUDA, so **skip local image→3D generation**. Blender runs on the CPU |
 | AI media | **No paid keys.** Use OpenGame's no-key modes (procedural sprites, Web Audio music) plus CC0/free assets (Poly Haven, ambientCG, Freesound CC0, MPFB2, Mixamo, open-source models) |
-| Hosting | **Vercel Hobby** (frontend) + **Vercel Blob** for large mission packs, kept within the free allowance. If the free allowance is exceeded, switch to another $0 option (e.g. Cloudflare R2 free tier) and tell me |
+| Hosting | **Vercel only:** Vercel Hobby (static deploy first) + Vercel Blob for overflow packs (≤ 700 MB), kept within the free allowance. If content would exceed Vercel's free limits, **cut or compress content; do not add another host** (updated 2026-12-02, ADR 0007) |
 | Backend | **None for now.** Fully offline with local saves. Render + Neon (§9b) is reserved for later features |
-| Scope | **~45 main-story missions** across all acts (Atlantic crossing → Treaty of Paris), **6–10 hours** total |
+| Scope | **About 24 condensed main-story missions** across all acts (Atlantic crossing → Treaty of Paris), the turning points only, **about 4–5 hours** total, split **3 / 3 / 3 / 5 / 5 / 5** across Acts I–VI. The final list is set at the mission-list checkpoint (updated 2026-12-02, ADR 0007, ADR 0008). **Approved 2026-12-03 (ADR 0011): the 24 missions in `docs/missions/campaign-outline.md`, Quebec cut, no standalone naval mission, Act I hero only (later missions are standalone roles), Native content from published sources only with no outreach.** |
 | Autonomy | **Pause for my approval only at checkpoints:** after Setup, after the mission list, after the vertical slice, and after each finished Act. Otherwise keep working |
 | Failure | **Auto-checkpoints** at key moments. On death or failure: Retry from Checkpoint or Restart Mission |
 | Choice timer | **On, 15 seconds by default**, toggleable/adjustable in Settings. Timeout triggers a "hesitate" outcome |
 | Git & deploys | **I handle ALL git and deployment myself**: `git add`, commits, pushes, branches, merges, and connecting/deploying the repo on Vercel. **You must never run** `git add`, `git commit`, `git push`, `git merge`, `git checkout -b`, `git worktree`, `git stash`, `git reset`, or `vercel` deploy commands. Read-only git (`git status`, `git diff`, `git log`) is fine. When work is at a good save point, tell me with a **COMMIT POINT** message (see §11) |
 | CI/CD | A **basic, minimal GitHub Actions workflow** (see §9c). Vercel deploys come from its Git integration, which I set up |
 | No AI in the game | The shipped game must contain **no AI tells and no credit to Claude, Anthropic, or AI**: nothing on any screen, credits, About, How to Play, loading tips, meta tags, page title, console logs, asset filenames or comments in shipped bundles. In-game writing (captions, briefings, History Notes, menus) must read as natural, human-written prose: no filler, no clichés like "delve" or "tapestry", no em-dash overuse, no emoji. Don't mention OpenGame in the game unless its code actually ships in the bundle (then credit only its license in Credits) |
+| Music | **Music at key moments** (ADR 0013, D-26): procedural Web Audio fife and drum for marches and musters, quiet strings or hymn-like tones for big moments, world sound the rest of the time; no continuous score. Yankee Doodle as printed in Aird 1782 (D-30) |
+| Title scene | **Boston harbour at night** (ADR 0013, D-27): Old North Church lanterns, HMS *Somerset* at anchor, moonlight and fog, slow camera drift; reuses the M10 Boston set |
+| Mission select | **Timeline grouped by Act** in the slice (ADR 0014, D-28); the illustrated period map replaces the view in Polish |
+| Mission probe | `window.__mission` exists in the main build only with `?test=1`; the thin mission build keeps it (ADR 0015, D-31) |
+| Slice unlocks | **Slice open, the rest "In production"** (ADR 0014, D-29): M10 open, slice missions unlock in order, the other missions listed greyed out until their data exists; then finishing N unlocks N+1 |
 | Version | Show a version footer on the title screen: **`v1.0.0`**, read from `package.json` `version` (set it to `1.0.0`) |
 | HUD | **Minimal and toggleable:** compass, current objective line, ammo/reload state. Health shown through screen effects (blur, desaturation, heartbeat), not a bar |
 
@@ -37,7 +42,7 @@ You are the **Lead Architect** for this project. You have full creative and tech
 Make a **first-person, 3D, open-map, story-driven solo campaign** about the American Revolution that runs **in the browser only** and is deployed on **Vercel**. It must **look, feel and play great**: smooth realistic humans and terrain (nothing blocky or low-poly), weighty movement, good animation, readable mission design and real historical depth.
 
 - **Campaign:** the main story only, told as sequential missions. Finishing mission N unlocks N+1. Any unlocked mission can be replayed.
-- **Length:** **6–10 hours** of main-story gameplay across **~45 missions** (8–25 min each).
+- **Length:** **about 4–5 hours** of main-story gameplay across **about 24 missions** (8–15 min each), sized to stay inside Vercel's free limits (ADR 0007).
 - **Scope order:** main-story missions first. Side missions come later and are not part of this brief.
 - **Perspective:** first person only, with full-body awareness (you can see your own arms, legs and hands, and your mount when riding).
 - **No voice acting, ever.** Characters speak silently. Their mouths and faces animate, and the words appear as **English subtitles/captions**. Ambient SFX, music, gunfire, horses, crowds and weather are all fine. Spoken voice lines are not.
@@ -55,7 +60,7 @@ Make a **first-person, 3D, open-map, story-driven solo campaign** about the Amer
 6. **Pass or fail.** Missions can be failed. Performance and choices produce a **grade**.
 7. **Historical accuracy.** Dates, places, uniforms, weapons, people and events come from research docs with cited sources (see §4). Where history is disputed, use the best-supported version and say so in the post-mission "History Notes" card.
 8. **Respectful depiction.** Native nations, enslaved and free Black Americans, Loyalists and British soldiers are people with their own motives, never caricatures. Name specific nations (Haudenosaunee/Oneida, Mohawk, Lenape, Shawnee, Cherokee, etc.), not a generic "Indians".
-9. **Worker cap: at most 2 Opus 5.5 and 2 Sonnet 5.5 subagents running at once, all at `xhigh` effort.** There is no minimum, so use fewer when fewer will do. Enforce this yourself, and also with the settings in §3.
+9. **Worker cap: at most 4 subagents running at once, all Sonnet 5.5 at `high` effort.** *(updated 2026-12-08, ADR 0025: Opus 5.5 is retired for workers; the engine and art workers moved to Sonnet 5.5. Effort has been `high` since ADR 0009.)* There is no minimum, so use fewer when fewer will do. Enforce this yourself, and also with the settings in §3.
 10. **Ask me before big, hard-to-undo decisions.** Use the **AskUserQuestion** tool (multiple choice, 1–4 questions per batch) in chat. See §8.
 11. **Speed matters.** I want this in days to a couple of weeks, not months. Parallelize, reuse open-source code and assets, automate pipelines, and build a vertical slice first.
 
@@ -77,9 +82,9 @@ Make a **first-person, 3D, open-map, story-driven solo campaign** about the Amer
 | Terrain | Heightmap terrain with GPU LOD (clipmaps or CDLOD), splat/triplanar PBR materials, GPU-instanced TSL grass, tree impostors, water shader. Base real locations on **USGS 3DEP elevation (public domain)**, corrected toward **18th-century shorelines** using period maps (Library of Congress map collections). Example: Boston was then nearly an island joined by a thin neck | Accurate, beautiful maps |
 | Textures/HDRI | **Poly Haven** and **ambientCG** (CC0) PBR materials and HDRIs | |
 | Asset compression | **gltf-transform**: meshopt geometry + KTX2/Basis textures, LODs, progressive loading | Required for browser performance |
-| Audio | Web Audio API (or Howler). CC0 SFX. Music/SFX via the OpenGame providers or procedural Web Audio | No voices |
+| Audio | Web Audio API (or Howler). CC0 SFX. Music/SFX via the OpenGame providers or procedural Web Audio; music at key moments only (ADR 0013) | No voices |
 | UI | HTML/CSS overlay (no framework required; small Preact/Solid is fine). Period-styled typography | HUD, objective tracker, choice cards, captions, menus |
-| Save | IndexedDB: unlocked missions, grades, discovered branches, settings | |
+| Save | IndexedDB: unlocked missions, grades, discovered branches, settings, and the last checkpoint and choices of a mission left partway (ADR 0016) | |
 | Testing | Vitest (logic), **Playwright** (automated play-throughs, screenshots, perf traces), plus the **OpenGame** validate/simulate/playtest tools | |
 | Deploy | **Vercel** static deploy (Vite `dist/`) | See §9 for asset-size rules |
 | Backend (only if needed) | **Render** web service (Node/TypeScript, e.g. Fastify or Hono) + **Neon** PostgreSQL (Drizzle or Prisma for schema/migrations) | Ask me before adding it. The game must still work without it |
@@ -99,7 +104,7 @@ Licenses: record every third-party asset/code in `CREDITS.md` with its license. 
 ### 3b. Install and connect the OpenGame "Super Game Agent"
 Repo: https://github.com/nexu-io/opengame (Apache-2.0). It runs locally as an MCP server (stdio). Clone it **outside** this game repo (e.g. `~/tools/opengame`).
 
-Prereqs: Git, Git LFS, npm, Node ≥ 22.18, Chrome/Chromium (for playtests and screenshots), FFmpeg/ffprobe (for trailers).
+Prereqs: Git, npm, Node ≥ 22.18, Chrome/Chromium (for playtests and screenshots), FFmpeg/ffprobe (for trailers). *(Git LFS is not used: ADR 0010.)*
 
 ```bash
 # optional: install the OpenGame skill for Claude Code
@@ -157,15 +162,15 @@ Rules: keep the server label exactly `opengame`. Tools are prefixed `openmotion_
 }
 ```
 (The deny list enforces the "I handle git and deploys" rule. If Claude Code reports a rule syntax error, fix it to the current permission-rule format; check with `/permissions`.)
-- Create these four subagents in **`.claude/agents/`**. Frontmatter must use these exact fields. If a model ID or `xhigh` is rejected, run `/agents`, check the valid values and fix them.
+- Create these four subagents in **`.claude/agents/`**. Frontmatter must use these exact fields. If a model ID or effort value is rejected, run `/agents`, check the valid values and fix them.
 
 **`.claude/agents/gameplay-engine-lead.md`**
 ```markdown
 ---
 name: gameplay-engine-lead
-description: Opus worker. Owns renderer, world streaming, terrain tech, physics, first-person controller, horse riding, weapons/combat, AI soldiers, performance. Use for any engine, systems or game-feel task.
-model: claude-opus-5-5
-effort: xhigh
+description: Sonnet worker. Owns renderer, world streaming, terrain tech, physics, first-person controller, horse riding, weapons/combat, AI soldiers, performance. Use for any engine, systems or game-feel task.
+model: claude-sonnet-5-5
+effort: high
 color: red
 ---
 You are the Gameplay & Engine Lead. Build robust, data-driven systems the mission designers can script. Priorities: game feel (weight, inertia, camera bob, recoil, smoke, reload timing), 60 fps on mid-range GPUs, WebGPU with WebGL2 fallback. Every system gets a debug panel and a Vitest/Playwright test. Never touch mission content files except to fix an API break. Report back: what changed, how to use it, perf numbers.
@@ -175,9 +180,9 @@ You are the Gameplay & Engine Lead. Build robust, data-driven systems the missio
 ```markdown
 ---
 name: art-director
-description: Opus worker. Owns visual realism — characters, period outfits/uniforms, faces & silent-speech visemes, animation and retargeting, lighting, materials, terrain look, asset pipeline (Blender bpy, MPFB2, gltf-transform). Use for anything people see.
-model: claude-opus-5-5
-effort: xhigh
+description: Sonnet worker. Owns visual realism — characters, period outfits/uniforms, faces & silent-speech visemes, animation and retargeting, lighting, materials, terrain look, asset pipeline (Blender bpy, MPFB2, gltf-transform). Use for anything people see.
+model: claude-sonnet-5-5
+effort: high
 color: purple
 ---
 You are the Art Director. Target realistic, smooth, period-accurate visuals: no blocky or low-poly look. Build scripted, repeatable pipelines (Blender headless + gltf-transform) so new characters/outfits are cheap. Every outfit is checked against docs/research/uniforms-and-clothing.md. Enforce asset budgets (LODs, KTX2, meshopt). Log every source/license in CREDITS.md. Report back with screenshots.
@@ -189,7 +194,7 @@ You are the Art Director. Target realistic, smooth, period-accurate visuals: no 
 name: historian-mission-designer
 description: Sonnet worker. Owns historical research docs, campaign outline, mission scripts, objectives, choice trees, caption dialogue, grading rules, History Notes cards. Use for research and any mission/narrative content.
 model: claude-sonnet-5-5
-effort: xhigh
+effort: high
 color: blue
 ---
 You are the Historian & Mission Designer. Research from primary and reputable sources (cite URLs). Write missions as data using the engine's mission schema. Every mission: open map, clear objectives, 2+ choice points with good/bad/neutral options, pass/fail, grade, captions, History Notes with sources. Flag uncertain history instead of inventing it. Dialogue is captions only, period-appropriate but readable.
@@ -201,13 +206,13 @@ You are the Historian & Mission Designer. Research from primary and reputable so
 name: level-ui-qa-engineer
 description: Sonnet worker. Owns level assembly (placing terrain, buildings, props, NPCs, triggers per mission), HUD/menus/subtitles/choice UI, SFX/music hookup, saves, Playwright playtests, OpenGame validate/playtest/cover/trailer, vercel.json and deploy docs (the user deploys).
 model: claude-sonnet-5-5
-effort: xhigh
+effort: high
 color: green
 ---
 You are the Level, UI & QA Engineer. Assemble missions from designer scripts and art assets, build clean period-styled UI, and keep the build green. Run automated playthroughs of every mission path, capture screenshots/perf, and keep the build deploy-ready (the user runs all git and deploy steps). Report bugs with repro steps to the owning worker via the Lead Architect.
 ```
 
-**You (the main session) are the Lead Architect.** You own the campaign plan, architecture, interfaces between workers, code review, integration and all questions to me. Give workers tight, self-contained tasks with **strict file/folder ownership** so two workers never edit the same file at once (do **not** use `isolation: worktree` or branches, because I handle git). Workers never run git write commands. **Never have more than 2 Opus + 2 Sonnet workers running at once.**
+**You (the main session) are the Lead Architect.** You own the campaign plan, architecture, interfaces between workers, code review, integration and all questions to me. Give workers tight, self-contained tasks with **strict file/folder ownership** so two workers never edit the same file at once (do **not** use `isolation: worktree` or branches, because I handle git). Workers never run git write commands. **Never have more than 4 workers running at once, all Sonnet 5.5.**
 
 ---
 
@@ -240,7 +245,7 @@ Preferred sources: National Park Service, Library of Congress, Founders Online (
 - **Pass/Fail** + **grade (S/A/B/C/D)** from objectives completed, time, accuracy, stealth or casualties as relevant, optional objectives, and choices made.
 - **Replayability:** a branch tracker ("2 of 5 outcomes discovered"), best grade, and an end-of-mission summary showing what each choice led to.
 - A **History Notes** card after the mission: what really happened, what was dramatized, and sources.
-- A target length of **8–25 minutes**.
+- A target length of **8–15 minutes** (ADR 0007).
 - **Auto-checkpoints** at key beats (e.g. after each choice point and objective). The fail screen offers Retry from Checkpoint and Restart Mission.
 
 ### 5b. Choice system (core feature)
@@ -254,30 +259,35 @@ Preferred sources: National Park Service, Library of Congress, Founders Online (
 
 **Example: "The Midnight Ride" (April 18–19, 1775, you are Paul Revere).** You see the lantern signal from Old North Church, are rowed across the Charles past HMS *Somerset*, and get a horse in Charlestown. A British patrol blocks the road. Choice: *Ride hard for the Medford road (historical)* / *Turn back and warn no one* / *Ride up to the patrol and inform on the Patriots* / *Abandon the ride and flee the colony*. Later choices: which houses to wake on the way to Lexington, whether to warn Hancock and Adams first or keep riding, and how to react on the road to Concord when the patrol captures you. Historical options keep the mission going. Betrayal or fleeing options end it in a failed "what-if" outcome.
 
-### 5c. Draft campaign outline (the historian must verify, expand and correct it, then propose the final list to me)
-**Act I: The New World (c. 1740s–1750s).** Crossing the Atlantic as a British emigrant or indentured servant; arriving and making a life (town or frontier); growing up (a coming-of-age or community mission).
+### 5c. Campaign outline (approved 2026-12-03, ADR 0011)
+The approved list is **`docs/missions/campaign-outline.md`** (24 missions, 3 / 3 / 3 / 5 / 5 / 5, about 297 minutes, 10 location sets). Scripts follow its mission sheets. In short:
 
-**Act II: The French & Indian War (1754–1763).** Jumonville Glen; Fort Necessity; Braddock's defeat at the Monongahela; Fort William Henry; Louisbourg; Quebec / Plains of Abraham; Pontiac's War / the 1763 Proclamation.
+| Act | Missions |
+|---|---|
+| I (1737–1753) | 1 The Walk (Lenape witness, 1737) · 2 Eight Weeks Below Deck (Ulster Scots-Irish hero, 1750) · 3 The Road South (1753) |
+| II (1754–1763) | 4 Rain on the Great Meadows (Jumonville Glen + Fort Necessity, two stages) · 5 The Flying Column (Monongahela) · 6 Edge Hill (Bushy Run; Proclamation closing card) |
+| III (1765–1773, Boston) | 7 The Distributor (Stamp Act) · 8 King Street (Boston Massacre; sailor beside Crispus Attucks) · 9 A Teapot Tonight (Tea Party; free Black petitioner segment) |
+| IV (1775–1776) | 10 The Midnight Ride · 11 The Green · 12 The Bridge and the Road Back · 13 Breed's Hill · 14 The Night Crossing (Brooklyn) |
+| V (1776–1778) | 15 Crossing the Ice (Trenton) · 16 Oriskany · 17 Bemis Heights · 18 The Winter Camp (Valley Forge) · 19 The Hottest Day (Monmouth) |
+| VI (1780–1783) | 20 Camden · 21 The Ridge (Kings Mountain) · 22 Cowpens · 23 Redoubt 10 (Yorktown) · 24 Evacuation Day (free Black Loyalist segment; epilogue cards) |
 
-**Act III: Taxation & Resistance (1764–1774).** Sugar and Stamp Acts (including playing a stamp distributor or tax collector); the Townshend Acts and boycotts; the Boston Massacre; the *Gaspee* affair; the Boston Tea Party; the Intolerable Acts and the Powder Alarm.
+- The Ulster Scots-Irish emigrant hero appears in Act I only; later missions are standalone roles. Choices never change the next mission. The player picks the hero's sex and a name from a short period list (D-24).
+- Quebec is cut (the Plains of Abraham is a History Notes card). No standalone naval mission; boats appear in missions 9, 10 and 14.
+- Enslaved life is shown through witness scenes and History Notes, never as a playable role. Free real or composite Black Americans are playable (role segments in 8, 9, 13 and 24).
+- Native content follows `docs/research/native-nations.md` and is built from published sources only, with no outreach; the game never claims a nation reviewed it. Credits list the sources per mission (D-25).
+- April 1775 missions (10–12) show woods bare to budding, with green grass (D-23).
 
-**Act IV: The Shot Heard 'Round the World (1775–1776).** The Midnight Ride; Lexington & Concord (including a redcoat perspective on the retreat); Fort Ticonderoga; Bunker/Breed's Hill; Great Bridge; the invasion of Quebec; Knox's "noble train" and Dorchester Heights; the Declaration of Independence; Long Island; Nathan Hale; Valcour Island (naval).
-
-**Act V: The Long War (1776–1779).** Crossing the Delaware and Trenton; Princeton; Brandywine; Saratoga (Freeman's Farm, Bemis Heights); Oriskany (Oneida and Mohawk on opposite sides); the Valley Forge winter; Monmouth; Stony Point; Bonhomme Richard vs. Serapis (naval).
-
-**Act VI: The Southern Campaign & Victory (1780–1783).** The siege of Charleston; Camden; Arnold's treason and the capture of André; Kings Mountain; Cowpens; Guilford Courthouse; the Battle of the Chesapeake (naval); Yorktown (the storming of Redoubts 9 & 10, the surrender); epilogue: Newburgh, the Treaty of Paris, and Washington resigning his commission.
-
-Cover multiple perspectives across the campaign: Patriot, Loyalist, British regular, Hessian, French, Native, free and enslaved Black Americans (e.g. Crispus Attucks; Dunmore's Ethiopian Regiment; the 1st Rhode Island Regiment), and women (e.g. Mary Hays / "Molly Pitcher", Deborah Sampson; treat legend vs. fact honestly).
+Cover multiple perspectives across the campaign: Patriot, Loyalist, British regular, Hessian, French, Native, free Black Americans as playable roles and enslaved people's lives as witness scenes (ADR 0008), and women (e.g. Mary Hays / "Molly Pitcher", Deborah Sampson; treat legend vs. fact honestly).
 
 ---
 
 ## 5d. Title screen & menus (required, part of the vertical slice)
 
 A cinematic **title screen** for **American Revolution: Campaign**:
-- **Background:** a live in-engine 3D scene, not a static image (e.g. dawn over Lexington Green, or a slow camera move past redcoats and militia in fog with drifting musket smoke). Period-styled logo/wordmark with subtle animation, ambient music and SFX (no voices). Show a "Click to begin" splash first, because browsers block audio until the player interacts.
+- **Background:** a live in-engine 3D scene, not a static image: Boston harbour at night, with the Old North Church lanterns, HMS *Somerset* at anchor, moonlight on the water, light fog and a slow camera drift (ADR 0013). Period-styled logo/wordmark with subtle animation, ambient music and SFX (no voices). Show a "Click to begin" splash first, because browsers block audio until the player interacts.
 - **Main menu buttons:**
-  - **Continue** (only if a save exists): resumes the last unlocked mission
-  - **Play / Campaign**: opens the **mission select** screen, an illustrated period map or timeline grouped by Act. Each mission shows its title, date, place, role, lock state, best grade, outcomes discovered, and Play/Replay. Before a mission: a briefing screen and male/female pick where allowed
+  - **Continue** (only if a save exists): resumes a mission left partway at its last checkpoint, otherwise opens the last unlocked mission (ADR 0016)
+  - **Play / Campaign**: opens the **mission select** screen, a timeline grouped by Act (an illustrated period map replaces it in Polish, ADR 0014). Each mission shows its title, date, place, role, lock state, best grade, outcomes discovered, and Play/Replay. Before a mission: a briefing screen and male/female pick where allowed
   - **Settings**: Graphics (preset, resolution scale, shadows, vegetation density, post FX, FPS cap, WebGPU/WebGL), Audio (master/music/SFX/ambient), Controls (mouse sensitivity, invert Y, remappable keys, gamepad), Gameplay (difficulty, choice timer on/off/length (default 15 s), HUD elements, crosshair, **Blood & Gore** on/off (default on)), Captions/Accessibility (caption size, background opacity, speaker colors, colorblind modes, reduce motion/camera shake)
   - **How to Play**: controls diagram (keyboard/mouse and gamepad), and short illustrated pages on movement, horses, musket loading, the choice system, objectives, grades and pass/fail
   - **About**: what the game is, its historical-accuracy approach, a note on respectful depiction, and a short list of sources
@@ -303,7 +313,7 @@ A cinematic **title screen** for **American Revolution: Campaign**:
   - **Baseline (must pass):** 30+ fps at 720p–900p on the **Low** preset on an **Intel integrated GPU laptop** (my machine), using the WebGL2 fallback if needed. Use dynamic resolution scaling, aggressive LODs, impostors, shorter draw distance and reduced grass/shadows on Low.
   - **Scale-up:** 60 fps at 1080p **High** on an RTX 3060 / M1-class GPU; **Ultra** for stronger hardware (WebGPU, SSGI, denser vegetation, higher-res textures).
   - On first launch, auto-detect the GPU/CPU (`navigator.gpu`, renderer info, a quick benchmark) and pick a preset. Players can override it.
-  - First interactive load under ~25 MB. Per-mission asset packs are streamed with a loading screen and cached. Low preset uses smaller texture tiers.
+  - First interactive load under ~25 MB. Per-mission asset packs are streamed with a loading screen and cached. Low preset uses smaller texture tiers (512/1K/2K; no 4K tier). Asset budgets: ≤ 600 MB in total, a full playthrough ≤ 150 MB on Low and ≤ 400 MB on High (ADR 0007).
 
 ---
 
@@ -329,7 +339,7 @@ Use the **AskUserQuestion** tool for multiple-choice questions (put your recomme
 
 - Static Vite build (`dist/`). **I** connect the GitHub repo to Vercel and handle deploys (preview per branch, production from `main`). You provide `vercel.json` and step-by-step instructions in `docs/DEPLOY.md` (framework preset, build command, output dir, env vars, Blob token setup).
 - `vercel.json`: long immutable cache headers for hashed assets, `.wasm`, `.ktx2` and `.glb`; correct MIME types; SPA fallback.
-- Vercel limits static file uploads in the build (100 MB on Hobby, 1 GB on Pro). **Keep heavy mission packs out of the deploy:** host large `.glb`/`.ktx2`/audio packs on **Vercel Blob**, versioned by hash and streamed per mission. Cache them client-side with the Cache API/IndexedDB. **Plan: Vercel Hobby + Blob, kept at $0.** Check the current free Blob allowance, keep total assets and egress under it (aggressive compression, tiered textures), and warn me early if we're about to exceed it, with a $0 alternative.
+- Vercel limits static file uploads in the build (100 MB on Hobby, 1 GB on Pro). **Keep heavy mission packs out of the deploy:** host large `.glb`/`.ktx2`/audio packs on **Vercel Blob**, versioned by hash and streamed per mission. Cache them client-side with the Cache API/IndexedDB. **Plan: Vercel Hobby + Blob, kept at $0.** Check the current free Blob allowance, keep total assets and egress under it (aggressive compression, tiered textures), and warn me early if we're about to exceed it. **Updated 2026-12-02 (ADR 0007):** stay on Vercel only. Ship as much as fits in the static deploy (limit verified in task V-01), put overflow on Blob (≤ 700 MB stored), and when a limit gets close, cut or compress content rather than switching hosts.
 - Raw source art (`.blend`, 4K PNGs) must never be placed in `public/`, and must be listed in `.gitignore` so I can't commit it by accident. Only compressed runtime assets ship.
 
 ## 9c. CI/CD (basic and minimal)

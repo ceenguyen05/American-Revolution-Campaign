@@ -1,0 +1,224 @@
+{
+  "$comment": "ART-06 pool head; see pool_m01.json for how pool heads inherit hero_m and keep its body.",
+  "extends": "hero_m",
+  "id": "pool_m10",
+  "budgetTier": "pool",
+  "name": "Pool head 10: man of Native descent (nation not stated), about 42, weathered",
+  "macros": {
+    "age": 0.62,
+    "muscle": 0.6,
+    "weight": 0.52,
+    "proportions": 0.5,
+    "race": {
+      "caucasian": 1,
+      "african": 0,
+      "asian": 0
+    }
+  },
+  "targets": {
+    "head-rectangular": 0.35,
+    "l-cheek-bones-incr": 0.4,
+    "r-cheek-bones-incr": 0.4,
+    "nose-greek-incr": 0.25,
+    "nose-scale-horiz-incr": 0.3,
+    "chin-width-incr": 0.45,
+    "mouth-scale-horiz-incr": 0.2,
+    "eyebrows-trans-down": 0.3
+  },
+  "bodyFrom": {
+    "character": "hero_m",
+    "headRings": 3,
+    "rampRings": 5,
+    "lodBodies": [
+      1
+    ]
+  },
+  "skin": "toigo_light_skin_male_bronze/toigo_light_skin_male_bronze.mhmat",
+  "skinTextureFixes": [
+    {
+      "type": "lidFill",
+      "note": "Same eyelid repair as hero_m (the blink stretches the painted lid shadow), on this skin's colour map only; normal and spec come repaired from hero_m.",
+      "morphs": [
+        "blink_L",
+        "blink_R"
+      ],
+      "minMoveM": 0.002,
+      "texSize": 2048,
+      "uvBox": [
+        1550,
+        800,
+        1950,
+        1300
+      ],
+      "dilatePx": 3,
+      "featherPx": 4,
+      "detailOffset": [
+        -100,
+        0
+      ],
+      "detailBlurPx": 4,
+      "detailAmount": {
+        "diffuse": 0.8
+      },
+      "maps": [
+        "diffuse"
+      ],
+      "diffuseGain": 0.985
+    },
+    {
+      "type": "toneShift",
+      "maps": [
+        "diffuse"
+      ],
+      "gain": [
+        0.68,
+        0.55,
+        0.46
+      ],
+      "note": "ART-17: bronze library skin to a deeper warm brown; a generic complexion, no nation implied."
+    },
+    {
+      "type": "faceDetail",
+      "note": "ART-17: an older soldier: weathered, a little age, short grey-flecked stubble. Colour map only.",
+      "maps": [
+        "diffuse"
+      ],
+      "stubble": {
+        "amount": 0.3,
+        "colour": [
+          0.1,
+          0.085,
+          0.075
+        ]
+      },
+      "flush": {
+        "amount": 0.15
+      },
+      "eyeBags": {
+        "amount": 0.3
+      },
+      "tanLine": {
+        "amount": 0.08
+      },
+      "scalpTint": {
+        "amount": 0.5,
+        "colour": [
+          0.06,
+          0.05,
+          0.043
+        ],
+        "hairline": [
+          [
+            0,
+            26
+          ],
+          [
+            25,
+            27
+          ],
+          [
+            50,
+            22
+          ],
+          [
+            70,
+            12
+          ],
+          [
+            85,
+            5
+          ],
+          [
+            100,
+            1
+          ],
+          [
+            115,
+            -12
+          ],
+          [
+            135,
+            -28
+          ],
+          [
+            160,
+            -34
+          ],
+          [
+            180,
+            -36
+          ]
+        ]
+      },
+      "spots": {
+        "amount": 0.12
+      }
+    }
+  ],
+  "eyeColor": "brown",
+  "parts": {
+    "eyebrows": {
+      "type": "eyebrows",
+      "asset": "eyebrow007/eyebrow007.mhclo"
+    }
+  },
+  "lods": [
+    {
+      "lod": 0,
+      "body": "base",
+      "morphs": true,
+      "parts": {
+        "eyes_hi": 1,
+        "eyebrows": 1,
+        "eyelashes": 1,
+        "teeth": 0.3,
+        "tongue": 1
+      }
+    },
+    {
+      "lod": 1,
+      "body": "base",
+      "bodyRatio": 0.55,
+      "morphs": true,
+      "parts": {
+        "eyes_lo": 1,
+        "eyebrows": 1,
+        "eyelashes": 1,
+        "teeth": 0.12
+      }
+    }
+  ],
+  "materials": {
+    "eyebrows": {
+      "tintRgb": [
+        34,
+        28,
+        24
+      ]
+    },
+    "eyelashes": {
+      "tintRgb": [
+        20,
+        17,
+        15
+      ]
+    },
+    "skin": {
+      "maxSize": 1024
+    },
+    "eyes": {
+      "maxSize": 512
+    }
+  },
+  "pool": {
+    "base": "hero_m",
+    "headOnly": true,
+    "shareTextures": {
+      "teeth_basecolor": "hero_m",
+      "tongue_basecolor": "hero_m"
+    },
+    "ancestry": "native",
+    "skinTone": 4,
+    "ageYears": 42
+  }
+}

@@ -1,0 +1,470 @@
+{
+  "$comment": "Bone map from the Quaternius Universal Animation Library rig (UE5-mannequin names, T-pose rest, root motion on `root`) to our 64-bone hero rig (Mixamo names without prefix, MPFB A-pose rest). Used by 30_retarget_anim.py. mode rest = keep the target rest offset (trunk and clavicles: both rigs stand upright at rest, so the source rest equals the target rest). mode aim = in the reference pose the target bone is rotated (parent first) so the direction from its head to tgtAim (a bone head, or @tail) matches the direction from the source head to srcAim; optional side vectors (two bone heads, or a world axis) then fix the twist about that direction (palm plane for hands, left-right for feet). Target bones not listed (Root, Jaw, eyes, eyelids, breasts, buttocks) keep their rest pose. feet: landmarks for the foot-slide metric (ankle, toe tip; @tail:<bone> = that bone's tail). fidelityJoints: bend angles compared source vs target per frame (report only).",
+  "version": 1,
+  "id": "ual1",
+  "rootBone": "root",
+  "hipsBone": "pelvis",
+  "targetHips": "Hips",
+  "legChain": {
+    "src": [
+      "thigh_l",
+      "calf_l",
+      "foot_l"
+    ],
+    "tgt": [
+      "LeftUpLeg",
+      "LeftLeg",
+      "LeftFoot"
+    ]
+  },
+  "feet": {
+    "left": {
+      "src": [
+        "foot_l",
+        "ball_leaf_l"
+      ],
+      "tgt": [
+        "LeftFoot",
+        "@tail:LeftToeBase"
+      ]
+    },
+    "right": {
+      "src": [
+        "foot_r",
+        "ball_leaf_r"
+      ],
+      "tgt": [
+        "RightFoot",
+        "@tail:RightToeBase"
+      ]
+    }
+  },
+  "bones": [
+    {
+      "src": "pelvis",
+      "tgt": "Hips",
+      "mode": "rest"
+    },
+    {
+      "src": "spine_01",
+      "tgt": "Spine",
+      "mode": "rest"
+    },
+    {
+      "src": "spine_02",
+      "tgt": "Spine1",
+      "mode": "rest"
+    },
+    {
+      "src": "spine_03",
+      "tgt": "Spine2",
+      "mode": "rest"
+    },
+    {
+      "src": "neck_01",
+      "tgt": "Neck",
+      "mode": "rest"
+    },
+    {
+      "src": "Head",
+      "tgt": "Head",
+      "mode": "rest"
+    },
+    {
+      "src": "clavicle_l",
+      "tgt": "LeftShoulder",
+      "mode": "rest"
+    },
+    {
+      "src": "upperarm_l",
+      "tgt": "LeftArm",
+      "mode": "aim",
+      "srcAim": "lowerarm_l",
+      "tgtAim": "LeftForeArm"
+    },
+    {
+      "src": "lowerarm_l",
+      "tgt": "LeftForeArm",
+      "mode": "aim",
+      "srcAim": "hand_l",
+      "tgtAim": "LeftHand"
+    },
+    {
+      "src": "hand_l",
+      "tgt": "LeftHand",
+      "mode": "aim",
+      "srcAim": "middle_01_l",
+      "tgtAim": "LeftHandMiddle1",
+      "srcSide": [
+        "index_01_l",
+        "pinky_01_l"
+      ],
+      "tgtSide": [
+        "LeftHandIndex1",
+        "LeftHandPinky1"
+      ]
+    },
+    {
+      "src": "thumb_01_l",
+      "tgt": "LeftHandThumb1",
+      "mode": "aim",
+      "srcAim": "thumb_02_l",
+      "tgtAim": "LeftHandThumb2"
+    },
+    {
+      "src": "thumb_02_l",
+      "tgt": "LeftHandThumb2",
+      "mode": "aim",
+      "srcAim": "thumb_03_l",
+      "tgtAim": "LeftHandThumb3"
+    },
+    {
+      "src": "thumb_03_l",
+      "tgt": "LeftHandThumb3",
+      "mode": "aim",
+      "srcAim": "thumb_04_leaf_l",
+      "tgtAim": "@tail"
+    },
+    {
+      "src": "index_01_l",
+      "tgt": "LeftHandIndex1",
+      "mode": "aim",
+      "srcAim": "index_02_l",
+      "tgtAim": "LeftHandIndex2"
+    },
+    {
+      "src": "index_02_l",
+      "tgt": "LeftHandIndex2",
+      "mode": "aim",
+      "srcAim": "index_03_l",
+      "tgtAim": "LeftHandIndex3"
+    },
+    {
+      "src": "index_03_l",
+      "tgt": "LeftHandIndex3",
+      "mode": "aim",
+      "srcAim": "index_04_leaf_l",
+      "tgtAim": "@tail"
+    },
+    {
+      "src": "middle_01_l",
+      "tgt": "LeftHandMiddle1",
+      "mode": "aim",
+      "srcAim": "middle_02_l",
+      "tgtAim": "LeftHandMiddle2"
+    },
+    {
+      "src": "middle_02_l",
+      "tgt": "LeftHandMiddle2",
+      "mode": "aim",
+      "srcAim": "middle_03_l",
+      "tgtAim": "LeftHandMiddle3"
+    },
+    {
+      "src": "middle_03_l",
+      "tgt": "LeftHandMiddle3",
+      "mode": "aim",
+      "srcAim": "middle_04_leaf_l",
+      "tgtAim": "@tail"
+    },
+    {
+      "src": "ring_01_l",
+      "tgt": "LeftHandRing1",
+      "mode": "aim",
+      "srcAim": "ring_02_l",
+      "tgtAim": "LeftHandRing2"
+    },
+    {
+      "src": "ring_02_l",
+      "tgt": "LeftHandRing2",
+      "mode": "aim",
+      "srcAim": "ring_03_l",
+      "tgtAim": "LeftHandRing3"
+    },
+    {
+      "src": "ring_03_l",
+      "tgt": "LeftHandRing3",
+      "mode": "aim",
+      "srcAim": "ring_04_leaf_l",
+      "tgtAim": "@tail"
+    },
+    {
+      "src": "pinky_01_l",
+      "tgt": "LeftHandPinky1",
+      "mode": "aim",
+      "srcAim": "pinky_02_l",
+      "tgtAim": "LeftHandPinky2"
+    },
+    {
+      "src": "pinky_02_l",
+      "tgt": "LeftHandPinky2",
+      "mode": "aim",
+      "srcAim": "pinky_03_l",
+      "tgtAim": "LeftHandPinky3"
+    },
+    {
+      "src": "pinky_03_l",
+      "tgt": "LeftHandPinky3",
+      "mode": "aim",
+      "srcAim": "pinky_04_leaf_l",
+      "tgtAim": "@tail"
+    },
+    {
+      "src": "thigh_l",
+      "tgt": "LeftUpLeg",
+      "mode": "aim",
+      "srcAim": "calf_l",
+      "tgtAim": "LeftLeg"
+    },
+    {
+      "src": "calf_l",
+      "tgt": "LeftLeg",
+      "mode": "aim",
+      "srcAim": "foot_l",
+      "tgtAim": "LeftFoot"
+    },
+    {
+      "src": "foot_l",
+      "tgt": "LeftFoot",
+      "mode": "aim",
+      "srcAim": "ball_l",
+      "tgtAim": "LeftToeBase",
+      "srcSide": "+X",
+      "tgtSide": "+X"
+    },
+    {
+      "src": "ball_l",
+      "tgt": "LeftToeBase",
+      "mode": "aim",
+      "srcAim": "ball_leaf_l",
+      "tgtAim": "@tail",
+      "srcSide": "+X",
+      "tgtSide": "+X"
+    },
+    {
+      "src": "clavicle_r",
+      "tgt": "RightShoulder",
+      "mode": "rest"
+    },
+    {
+      "src": "upperarm_r",
+      "tgt": "RightArm",
+      "mode": "aim",
+      "srcAim": "lowerarm_r",
+      "tgtAim": "RightForeArm"
+    },
+    {
+      "src": "lowerarm_r",
+      "tgt": "RightForeArm",
+      "mode": "aim",
+      "srcAim": "hand_r",
+      "tgtAim": "RightHand"
+    },
+    {
+      "src": "hand_r",
+      "tgt": "RightHand",
+      "mode": "aim",
+      "srcAim": "middle_01_r",
+      "tgtAim": "RightHandMiddle1",
+      "srcSide": [
+        "index_01_r",
+        "pinky_01_r"
+      ],
+      "tgtSide": [
+        "RightHandIndex1",
+        "RightHandPinky1"
+      ]
+    },
+    {
+      "src": "thumb_01_r",
+      "tgt": "RightHandThumb1",
+      "mode": "aim",
+      "srcAim": "thumb_02_r",
+      "tgtAim": "RightHandThumb2"
+    },
+    {
+      "src": "thumb_02_r",
+      "tgt": "RightHandThumb2",
+      "mode": "aim",
+      "srcAim": "thumb_03_r",
+      "tgtAim": "RightHandThumb3"
+    },
+    {
+      "src": "thumb_03_r",
+      "tgt": "RightHandThumb3",
+      "mode": "aim",
+      "srcAim": "thumb_04_leaf_r",
+      "tgtAim": "@tail"
+    },
+    {
+      "src": "index_01_r",
+      "tgt": "RightHandIndex1",
+      "mode": "aim",
+      "srcAim": "index_02_r",
+      "tgtAim": "RightHandIndex2"
+    },
+    {
+      "src": "index_02_r",
+      "tgt": "RightHandIndex2",
+      "mode": "aim",
+      "srcAim": "index_03_r",
+      "tgtAim": "RightHandIndex3"
+    },
+    {
+      "src": "index_03_r",
+      "tgt": "RightHandIndex3",
+      "mode": "aim",
+      "srcAim": "index_04_leaf_r",
+      "tgtAim": "@tail"
+    },
+    {
+      "src": "middle_01_r",
+      "tgt": "RightHandMiddle1",
+      "mode": "aim",
+      "srcAim": "middle_02_r",
+      "tgtAim": "RightHandMiddle2"
+    },
+    {
+      "src": "middle_02_r",
+      "tgt": "RightHandMiddle2",
+      "mode": "aim",
+      "srcAim": "middle_03_r",
+      "tgtAim": "RightHandMiddle3"
+    },
+    {
+      "src": "middle_03_r",
+      "tgt": "RightHandMiddle3",
+      "mode": "aim",
+      "srcAim": "middle_04_leaf_r",
+      "tgtAim": "@tail"
+    },
+    {
+      "src": "ring_01_r",
+      "tgt": "RightHandRing1",
+      "mode": "aim",
+      "srcAim": "ring_02_r",
+      "tgtAim": "RightHandRing2"
+    },
+    {
+      "src": "ring_02_r",
+      "tgt": "RightHandRing2",
+      "mode": "aim",
+      "srcAim": "ring_03_r",
+      "tgtAim": "RightHandRing3"
+    },
+    {
+      "src": "ring_03_r",
+      "tgt": "RightHandRing3",
+      "mode": "aim",
+      "srcAim": "ring_04_leaf_r",
+      "tgtAim": "@tail"
+    },
+    {
+      "src": "pinky_01_r",
+      "tgt": "RightHandPinky1",
+      "mode": "aim",
+      "srcAim": "pinky_02_r",
+      "tgtAim": "RightHandPinky2"
+    },
+    {
+      "src": "pinky_02_r",
+      "tgt": "RightHandPinky2",
+      "mode": "aim",
+      "srcAim": "pinky_03_r",
+      "tgtAim": "RightHandPinky3"
+    },
+    {
+      "src": "pinky_03_r",
+      "tgt": "RightHandPinky3",
+      "mode": "aim",
+      "srcAim": "pinky_04_leaf_r",
+      "tgtAim": "@tail"
+    },
+    {
+      "src": "thigh_r",
+      "tgt": "RightUpLeg",
+      "mode": "aim",
+      "srcAim": "calf_r",
+      "tgtAim": "RightLeg"
+    },
+    {
+      "src": "calf_r",
+      "tgt": "RightLeg",
+      "mode": "aim",
+      "srcAim": "foot_r",
+      "tgtAim": "RightFoot"
+    },
+    {
+      "src": "foot_r",
+      "tgt": "RightFoot",
+      "mode": "aim",
+      "srcAim": "ball_r",
+      "tgtAim": "RightToeBase",
+      "srcSide": "+X",
+      "tgtSide": "+X"
+    },
+    {
+      "src": "ball_r",
+      "tgt": "RightToeBase",
+      "mode": "aim",
+      "srcAim": "ball_leaf_r",
+      "tgtAim": "@tail",
+      "srcSide": "+X",
+      "tgtSide": "+X"
+    }
+  ],
+  "fidelityJoints": [
+    {
+      "name": "elbow_l",
+      "src": [
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l"
+      ],
+      "tgt": [
+        "LeftArm",
+        "LeftForeArm",
+        "LeftHand"
+      ]
+    },
+    {
+      "name": "elbow_r",
+      "src": [
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_r"
+      ],
+      "tgt": [
+        "RightArm",
+        "RightForeArm",
+        "RightHand"
+      ]
+    },
+    {
+      "name": "knee_l",
+      "src": [
+        "thigh_l",
+        "calf_l",
+        "foot_l"
+      ],
+      "tgt": [
+        "LeftUpLeg",
+        "LeftLeg",
+        "LeftFoot"
+      ]
+    },
+    {
+      "name": "knee_r",
+      "src": [
+        "thigh_r",
+        "calf_r",
+        "foot_r"
+      ],
+      "tgt": [
+        "RightUpLeg",
+        "RightLeg",
+        "RightFoot"
+      ]
+    }
+  ]
+}

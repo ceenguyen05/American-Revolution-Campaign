@@ -1,0 +1,84 @@
+{
+  "$comment": "Fabric library for garments (ART-05). Each fabric is a tiling CC0 scan (specs/sources.json ids polyhaven-<source>-diff|nor-gl|arm) processed by 71_fabric_textures.mjs into a neutral detail albedo, a normal map and an ORM map, shared by every outfit (out/shared/fabric/tex/<tier>/). Garment colour comes from the outfit's material tint (baseColorFactor), so one texture set serves every colourway. tileCm = real size of one texture repeat (Poly Haven dimensions). previewRgb is linear RGB for Blender review renders only. sim = cloth settings the garment specs start from. Wool uses KHR_materials_sheen (MeshPhysicalMaterial sheen) for the fulled nap (docs/research/art-pipeline.md §1.6).",
+  "version": 1,
+  "tierPx": {
+    "512": 256,
+    "1k": 512,
+    "2k": 1024
+  },
+  "ormScale": 0.5,
+  "fabrics": {
+    "linen": {
+      "source": "rough_linen",
+      "title": "Linen, plain weave (shirts, linings)",
+      "tileCm": 27.1,
+      "albedo": {
+        "saturation": 0,
+        "meanLuminance": 0.82,
+        "contrast": 1
+      },
+      "roughness": {
+        "scale": 1,
+        "min": 0.72,
+        "max": 0.95
+      },
+      "normalScale": 0.8,
+      "sheen": null,
+      "previewRgb": [
+        0.6,
+        0.52,
+        0.37
+      ]
+    },
+    "wool_broadcloth": {
+      "source": "caban",
+      "title": "Fulled wool cloth (waistcoats, breeches, coats)",
+      "tileCm": 27.4,
+      "albedo": {
+        "saturation": 0,
+        "meanLuminance": 0.8,
+        "contrast": 1.2
+      },
+      "roughness": {
+        "scale": 1,
+        "min": 0.8,
+        "max": 1
+      },
+      "normalScale": 0.6,
+      "sheen": {
+        "colorFromTint": 0.35,
+        "roughness": 0.75
+      },
+      "previewRgb": [
+        0.26,
+        0.2,
+        0.13
+      ]
+    },
+    "wool_knit": {
+      "source": "jersey_melange",
+      "title": "Knitted wool (stockings, caps)",
+      "tileCm": 14,
+      "albedo": {
+        "saturation": 0,
+        "meanLuminance": 0.8,
+        "contrast": 0.8
+      },
+      "roughness": {
+        "scale": 1,
+        "min": 0.8,
+        "max": 1
+      },
+      "normalScale": 0.9,
+      "sheen": {
+        "colorFromTint": 0.12,
+        "roughness": 0.8
+      },
+      "previewRgb": [
+        0.25,
+        0.25,
+        0.23
+      ]
+    }
+  }
+}

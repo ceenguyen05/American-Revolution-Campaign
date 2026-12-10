@@ -11,17 +11,19 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
+    "preview": "vite preview --port 4280",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build:mission": "node tools/build-mission.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-simd-compat": "^0.21.0",
+    "bitecs": "^0.4.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

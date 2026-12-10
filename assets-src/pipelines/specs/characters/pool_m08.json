@@ -1,0 +1,154 @@
+{
+  "$comment": "ART-06 pool head; see pool_m01.json for how pool heads inherit hero_m and keep its body.",
+  "extends": "hero_m",
+  "id": "pool_m08",
+  "budgetTier": "pool",
+  "name": "Pool head 08: man of African descent, about 55",
+  "macros": {
+    "age": 0.731,
+    "muscle": 0.45,
+    "weight": 0.45,
+    "proportions": 0.5,
+    "race": {
+      "caucasian": 0,
+      "african": 1,
+      "asian": 0
+    }
+  },
+  "targets": {
+    "head-triangular": 0.45,
+    "nose-scale-vert-incr": 0.35,
+    "chin-height-decr": 0.3,
+    "head-age-incr": 0.4,
+    "l-cheek-volume-decr": 0.4,
+    "r-cheek-volume-decr": 0.4
+  },
+  "bodyFrom": {
+    "character": "hero_m",
+    "headRings": 3,
+    "rampRings": 5,
+    "lodBodies": [
+      1
+    ]
+  },
+  "skin": "old_african_male/old_african_male.mhmat",
+  "skinTextureFixes": [
+    {
+      "type": "lidFill",
+      "note": "Same eyelid repair as hero_m (the blink stretches the painted lid shadow), on this skin's colour map only; normal and spec come repaired from hero_m.",
+      "morphs": [
+        "blink_L",
+        "blink_R"
+      ],
+      "minMoveM": 0.002,
+      "texSize": 2048,
+      "uvBox": [
+        1550,
+        800,
+        1950,
+        1300
+      ],
+      "dilatePx": 3,
+      "featherPx": 4,
+      "detailOffset": [
+        -100,
+        0
+      ],
+      "detailBlurPx": 4,
+      "detailAmount": {
+        "diffuse": 0.8
+      },
+      "maps": [
+        "diffuse"
+      ],
+      "diffuseGain": 0.985
+    },
+    {
+      "type": "faceDetail",
+      "note": "ART-15: about 55: grey stubble, eye bags. Regions come from the head mesh (60 -> common/facepaint.py), colour map only.",
+      "maps": [
+        "diffuse"
+      ],
+      "stubble": {
+        "amount": 0.45,
+        "colour": [
+          0.55,
+          0.53,
+          0.5
+        ]
+      },
+      "eyeBags": {
+        "amount": 0.35
+      },
+      "spots": {
+        "amount": 0.3
+      }
+    }
+  ],
+  "eyeColor": "brown",
+  "parts": {
+    "eyebrows": {
+      "type": "eyebrows",
+      "asset": "eyebrow010/eyebrow010.mhclo"
+    }
+  },
+  "lods": [
+    {
+      "lod": 0,
+      "body": "base",
+      "morphs": true,
+      "parts": {
+        "eyes_hi": 1,
+        "eyebrows": 1,
+        "eyelashes": 1,
+        "teeth": 0.3,
+        "tongue": 1
+      }
+    },
+    {
+      "lod": 1,
+      "body": "base",
+      "bodyRatio": 0.55,
+      "morphs": true,
+      "parts": {
+        "eyes_lo": 1,
+        "eyebrows": 1,
+        "eyelashes": 1,
+        "teeth": 0.12
+      }
+    }
+  ],
+  "materials": {
+    "eyebrows": {
+      "tintRgb": [
+        70,
+        66,
+        62
+      ]
+    },
+    "eyelashes": {
+      "tintRgb": [
+        40,
+        36,
+        32
+      ]
+    },
+    "skin": {
+      "maxSize": 1024
+    },
+    "eyes": {
+      "maxSize": 512
+    }
+  },
+  "pool": {
+    "base": "hero_m",
+    "headOnly": true,
+    "shareTextures": {
+      "teeth_basecolor": "hero_m",
+      "tongue_basecolor": "hero_m"
+    },
+    "ancestry": "african",
+    "skinTone": 5,
+    "ageYears": 55
+  }
+}

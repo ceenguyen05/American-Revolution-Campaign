@@ -1,0 +1,200 @@
+/* Shared menu pieces (UI-02a): buttons and the mission select timeline. Colours follow the
+   title palette (parchment, ink, seal, gold). Sizes follow the viewport height. */
+.arc-btn {
+  font: inherit;
+  font-size: clamp(1rem, 2.1vh, 1.4rem);
+  letter-spacing: 0.06em;
+  color: #f3ead3;
+  background: rgba(24, 17, 10, 0.78);
+  border: 1px solid rgba(217, 182, 101, 0.55);
+  border-radius: 2px;
+  padding: 0.55em 1.5em;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    background 120ms,
+    border-color 120ms,
+    color 120ms;
+}
+.arc-btn:hover,
+.arc-btn:focus-visible {
+  background: rgba(139, 30, 30, 0.82);
+  border-color: #d9b665;
+  color: #fff;
+  outline: none;
+}
+.arc-btn:focus-visible {
+  box-shadow: 0 0 0 2px #d9b665;
+}
+.arc-btn--quiet {
+  background: transparent;
+  border-color: rgba(243, 234, 211, 0.3);
+}
+
+.arc-sel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(60rem, 92vw);
+  max-height: 100%;
+  margin: 0 auto;
+  padding: 3vh 0;
+  box-sizing: border-box;
+  font-size: clamp(0.95rem, 2vh, 1.35rem);
+  line-height: 1.35;
+  color: #f3ead3;
+}
+.arc-sel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 0.5rem 1.2vh;
+  border-bottom: 1px solid rgba(217, 182, 101, 0.4);
+}
+.arc-sel__heading {
+  margin: 0;
+  font-size: clamp(1.6rem, 4.2vh, 2.8rem);
+  font-weight: normal;
+  letter-spacing: 0.08em;
+}
+.arc-sel__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.5vh 0.5rem 2vh;
+  background: rgba(8, 10, 16, 0.62);
+  scrollbar-color: #8b1e1e transparent;
+  pointer-events: auto;
+}
+.arc-sel__act {
+  margin-bottom: 2.4vh;
+}
+.arc-sel__acthead {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9em;
+  padding: 0.4em 0.6em;
+  border-left: 3px solid #8b1e1e;
+  background: rgba(217, 182, 101, 0.08);
+}
+.arc-sel__actnum {
+  color: #d9b665;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.8em;
+}
+.arc-sel__acttitle {
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: normal;
+  flex: 1 1 auto;
+}
+.arc-sel__span {
+  opacity: 0.65;
+  font-size: 0.85em;
+}
+.arc-sel__list {
+  list-style: none;
+  margin: 0 0 0 1.1em;
+  padding: 0 0 0 1.2em;
+  border-left: 1px solid rgba(217, 182, 101, 0.35);
+}
+.arc-sel__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 11em 1fr auto;
+  gap: 0.4em 1.2em;
+  align-items: center;
+  padding: 0.65em 0.6em;
+  border-bottom: 1px solid rgba(243, 234, 211, 0.08);
+}
+.arc-sel__row::before {
+  content: '';
+  position: absolute;
+  left: -1.2em;
+  top: 50%;
+  width: 0.7em;
+  height: 0.7em;
+  margin: -0.35em 0 0 -0.35em;
+  border-radius: 50%;
+  background: #1b1409;
+  border: 1px solid #d9b665;
+}
+.arc-sel__row[data-state='available']::before {
+  background: #d9b665;
+}
+.arc-sel__row[data-state='finished']::before {
+  background: #8b1e1e;
+  border-color: #d9b665;
+}
+.arc-sel__row[data-state='in-production'],
+.arc-sel__row[data-state='locked'] {
+  opacity: 0.5;
+}
+.arc-sel__row[data-state='in-production']::before {
+  border-style: dashed;
+  border-color: rgba(243, 234, 211, 0.5);
+}
+.arc-sel__row[data-state='in-production'] .arc-sel__title {
+  font-style: italic;
+}
+.arc-sel__date {
+  margin: 0;
+  color: #d9b665;
+  font-size: 0.85em;
+}
+.arc-sel__title {
+  margin: 0;
+  font-size: 1.1em;
+  font-weight: normal;
+}
+.arc-sel__num {
+  display: inline-block;
+  min-width: 1.6em;
+  opacity: 0.55;
+  font-size: 0.85em;
+}
+.arc-sel__meta,
+.arc-sel__stats {
+  margin: 0.1em 0 0;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+.arc-sel__stats {
+  display: flex;
+  gap: 1em;
+  align-items: center;
+}
+.arc-sel__grade {
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 0 0.3em;
+  text-align: center;
+  color: #1b1409;
+  background: #d9b665;
+  border-radius: 2px;
+  font-weight: bold;
+}
+.arc-sel__side {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+.arc-sel__status {
+  font-size: 0.8em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.arc-sel__play {
+  min-width: 6em;
+}
+@media (max-width: 900px) {
+  .arc-sel__row {
+    grid-template-columns: 1fr auto;
+  }
+  .arc-sel__date {
+    grid-column: 1 / -1;
+  }
+}

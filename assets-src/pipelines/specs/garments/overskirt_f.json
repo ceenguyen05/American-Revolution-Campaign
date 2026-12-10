@@ -1,0 +1,43 @@
+{
+  "$comment": "ART-08 women's garment, built by 26_female_build.py (common/femalegen.py, kind skirt). section 4.1 Open-front gown (en fourreau): robings down the front, large pleats from the back flaring into the skirt, petticoat showing in front (V [25])",
+  "id": "overskirt_f",
+  "name": "Gown skirt, open at the front, 1770s",
+  "builder": "female",
+  "r08": "section 4.1 Open-front gown (en fourreau): robings down the front, large pleats from the back flaring into the skirt, petticoat showing in front (V [25])",
+  "fabric": "wool_broadcloth",
+  "layer": 4,
+  "method": "procedural",
+  "procedural": {
+    "kind": "skirt",
+    "hemZ": 0.115,
+    "topFromWaist": 0.015,
+    "hemRadiusM": [
+      0.34,
+      0.32
+    ],
+    "rings": 20,
+    "around": 56,
+    "pleats": 14,
+    "pleatAmp": 0.06,
+    "flarePow": 1.25,
+    "layerOffsetM": 0.014,
+    "sector": {
+      "mode": "open",
+      "deg": 28
+    }
+  },
+  "drape": {
+    "character": "hero_f",
+    "collideWith": [],
+    "clearanceM": 0
+  },
+  "edges": {
+    "smoothIterations": 4,
+    "thickMm": 3,
+    "hemMm": 4
+  },
+  "deleteBody": {
+    "marginCm": 0.5,
+    "maxGapCm": 45
+  }
+}

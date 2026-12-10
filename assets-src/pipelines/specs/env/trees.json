@@ -1,0 +1,922 @@
+{
+  "$comment": "ART-12 tree specs (56_tree_build.py via common/treegen.py, 54_tree_textures.mjs, 57_tree_impostor.mjs). Species of 1775 Middlesex County (docs/research/art-pipeline.md 5.3, maps-and-geography.md 7): white and red oak, American elm, apple orchard, white pine. Season: 18-19 April, bare to budding (oak and elm have not leafed, elm and red maple are flowering, apple is at the bud-and-first-bloom stage, pine is evergreen). Metres, Z up. Own procedural geometry and procedural twig cards; only the three bark scans are third-party (Poly Haven, CC0).",
+  "version": 1,
+  "set": "lexington",
+  "atlas": {
+    "cols": 4,
+    "rows": 2,
+    "cells": {
+      "bare_a": 0,
+      "bud_a": 1,
+      "elm_flower": 2,
+      "apple_bud": 3,
+      "pine_a": 4,
+      "pine_b": 5,
+      "oak_catkin": 6,
+      "bare_b": 7
+    }
+  },
+  "flatMaterials": {},
+  "materials": {
+    "bark_oak": {
+      "title": "Oak and elm bark (Bark Brown 02), moss muted",
+      "source": "bark_brown_02",
+      "tileM": [
+        0.9,
+        0.9
+      ],
+      "adjust": {
+        "saturation": 0.55,
+        "gain": 0.78,
+        "mossFix": 0.85
+      },
+      "normalScale": 1.2,
+      "roughness": {
+        "min": 0.8,
+        "max": 1
+      },
+      "tierPx": {
+        "512": 512,
+        "1k": 1024,
+        "2k": 1024
+      },
+      "normalTierPx": {
+        "512": 256,
+        "1k": 512,
+        "2k": 512
+      },
+      "ormTierPx": {
+        "512": 256,
+        "1k": 256,
+        "2k": 512
+      }
+    },
+    "bark_apple": {
+      "title": "Apple bark (Bark Willow 02), flaky grey-brown",
+      "source": "bark_willow_02",
+      "tileM": [
+        0.7,
+        0.7
+      ],
+      "adjust": {
+        "saturation": 0.6,
+        "gain": 0.9,
+        "mossFix": 0
+      },
+      "normalScale": 1,
+      "roughness": {
+        "min": 0.8,
+        "max": 1
+      },
+      "tierPx": {
+        "512": 512,
+        "1k": 1024,
+        "2k": 1024
+      },
+      "normalTierPx": {
+        "512": 256,
+        "1k": 512,
+        "2k": 512
+      },
+      "ormTierPx": {
+        "512": 256,
+        "1k": 256,
+        "2k": 512
+      }
+    },
+    "bark_pine": {
+      "title": "White pine bark (Pine Bark), plated, red-brown muted",
+      "source": "pine_bark",
+      "tileM": [
+        1.1,
+        1.1
+      ],
+      "adjust": {
+        "saturation": 0.65,
+        "gain": 0.85,
+        "mossFix": 0
+      },
+      "normalScale": 1.2,
+      "roughness": {
+        "min": 0.8,
+        "max": 1
+      },
+      "tierPx": {
+        "512": 512,
+        "1k": 1024,
+        "2k": 1024
+      },
+      "normalTierPx": {
+        "512": 256,
+        "1k": 512,
+        "2k": 512
+      },
+      "ormTierPx": {
+        "512": 256,
+        "1k": 256,
+        "2k": 512
+      }
+    },
+    "tree_cards": {
+      "title": "Twig and needle spray cards, procedural (own work), 4x2 atlas",
+      "mode": "cards",
+      "alphaCutoff": 0.42,
+      "tierPx": {
+        "512": [
+          512,
+          256
+        ],
+        "1k": [
+          1024,
+          512
+        ],
+        "2k": [
+          2048,
+          1024
+        ]
+      },
+      "seed": 1775
+    },
+    "tree_leaf": {
+      "title": "Full-leaf spray cards (oak, chestnut, maple) and wheat, procedural (own work), 4x2 atlas in neutral greys; the glb baseColorFactor paints the season",
+      "mode": "cards",
+      "atlas": "atlasLeaf",
+      "outDir": "shared/env-leaf",
+      "alphaCutoff": 0.45,
+      "tierPx": {
+        "512": [
+          512,
+          256
+        ],
+        "1k": [
+          1024,
+          512
+        ],
+        "2k": [
+          2048,
+          1024
+        ]
+      },
+      "seed": 1777,
+      "factorPaints": {
+        "summer_oak_a": [
+          0.07,
+          0.15,
+          0.028
+        ],
+        "summer_oak_b": [
+          0.11,
+          0.19,
+          0.035
+        ],
+        "summer_chestnut_a": [
+          0.055,
+          0.13,
+          0.026
+        ],
+        "summer_chestnut_b": [
+          0.09,
+          0.17,
+          0.034
+        ],
+        "autumn_oak_a": [
+          0.42,
+          0.136,
+          0.03
+        ],
+        "autumn_oak_b": [
+          0.6,
+          0.26,
+          0.044
+        ],
+        "autumn_maple_red": [
+          0.62,
+          0.047,
+          0.018
+        ],
+        "autumn_maple_orange": [
+          0.93,
+          0.2,
+          0.022
+        ],
+        "autumn_maple_yellow": [
+          0.95,
+          0.56,
+          0.062
+        ],
+        "wheat_gold": [
+          0.715,
+          0.49,
+          0.15
+        ],
+        "wheat_pale": [
+          0.85,
+          0.62,
+          0.225
+        ]
+      }
+    }
+  },
+  "assets": {
+    "tree_oak_a": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "lexington",
+      "species": "oak",
+      "state": "budding",
+      "title": "White oak, open-grown, spreading crown, buds and catkins (18 April)",
+      "bark": "bark_oak",
+      "cards": [
+        "oak_catkin",
+        "bud_a"
+      ],
+      "seed": 11,
+      "lods": 2,
+      "height": 14.5,
+      "crown": 7.8,
+      "clear": 2.4,
+      "trunkR": 0.52,
+      "forkR": 0.36,
+      "primaries": 8,
+      "elev": [
+        12,
+        48
+      ],
+      "droop": 0.5,
+      "wander": 0.5,
+      "tropism": 0.07,
+      "secondaries": 5,
+      "tertiary": 3,
+      "cardCount": 260,
+      "cardSize": [
+        2.21,
+        1.69
+      ],
+      "lod1": {
+        "cardCount": 56,
+        "cardScale": 1.9
+      }
+    },
+    "tree_oak_b": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "lexington",
+      "species": "oak",
+      "state": "bare",
+      "title": "Red oak, bare in early spring, taller and more upright",
+      "bark": "bark_oak",
+      "cards": [
+        "bare_a",
+        "bare_b"
+      ],
+      "seed": 23,
+      "lods": 2,
+      "height": 17.5,
+      "crown": 6.2,
+      "clear": 3.6,
+      "trunkR": 0.46,
+      "forkR": 0.3,
+      "primaries": 7,
+      "elev": [
+        28,
+        62
+      ],
+      "droop": 0.3,
+      "wander": 0.35,
+      "tropism": 0.1,
+      "secondaries": 5,
+      "tertiary": 3,
+      "cardCount": 230,
+      "cardSize": [
+        2.08,
+        1.63
+      ],
+      "lod1": {
+        "cardCount": 52,
+        "cardScale": 1.9
+      }
+    },
+    "tree_elm_a": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "lexington",
+      "species": "elm",
+      "state": "flowering",
+      "title": "American elm, vase-shaped, in flower (reddish haze)",
+      "bark": "bark_oak",
+      "cards": [
+        "elm_flower",
+        "bare_a"
+      ],
+      "seed": 37,
+      "lods": 2,
+      "height": 21,
+      "crown": 7.5,
+      "clear": 5.2,
+      "trunkR": 0.48,
+      "forkR": 0.4,
+      "primaries": 5,
+      "elev": [
+        52,
+        72
+      ],
+      "droop": 0.85,
+      "wander": 0.25,
+      "tropism": 0.02,
+      "vase": true,
+      "secondaries": 5,
+      "tertiary": 3,
+      "cardCount": 270,
+      "cardSize": [
+        1.95,
+        1.56
+      ],
+      "lod1": {
+        "cardCount": 58,
+        "cardScale": 1.9
+      }
+    },
+    "tree_elm_b": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "lexington",
+      "species": "elm",
+      "state": "bare",
+      "title": "American elm, bare, younger and lighter",
+      "bark": "bark_oak",
+      "cards": [
+        "bare_b",
+        "bare_a"
+      ],
+      "seed": 41,
+      "lods": 2,
+      "height": 16.5,
+      "crown": 5.6,
+      "clear": 4.2,
+      "trunkR": 0.32,
+      "forkR": 0.26,
+      "primaries": 5,
+      "elev": [
+        55,
+        74
+      ],
+      "droop": 0.8,
+      "wander": 0.25,
+      "tropism": 0.02,
+      "vase": true,
+      "secondaries": 4,
+      "tertiary": 3,
+      "cardCount": 200,
+      "cardSize": [
+        1.82,
+        1.43
+      ],
+      "lod1": {
+        "cardCount": 46,
+        "cardScale": 1.9
+      }
+    },
+    "tree_apple_a": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "lexington",
+      "species": "apple",
+      "state": "budding",
+      "title": "Apple tree in bud, first pink showing (orchard, old and low)",
+      "bark": "bark_apple",
+      "cards": [
+        "apple_bud",
+        "bud_a"
+      ],
+      "seed": 53,
+      "lods": 2,
+      "height": 5.4,
+      "crown": 3.4,
+      "clear": 1.2,
+      "trunkR": 0.2,
+      "forkR": 0.15,
+      "primaries": 6,
+      "elev": [
+        32,
+        58
+      ],
+      "droop": 0.35,
+      "wander": 0.6,
+      "tropism": 0.05,
+      "secondaries": 5,
+      "tertiary": 4,
+      "cardCount": 170,
+      "cardSize": [
+        1.23,
+        0.98
+      ],
+      "lod1": {
+        "cardCount": 40,
+        "cardScale": 1.9
+      }
+    },
+    "tree_apple_b": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "lexington",
+      "species": "apple",
+      "state": "bare",
+      "title": "Apple tree, buds closed, younger and upright",
+      "bark": "bark_apple",
+      "cards": [
+        "bare_a",
+        "apple_bud"
+      ],
+      "seed": 59,
+      "lods": 2,
+      "height": 4.6,
+      "crown": 2.8,
+      "clear": 1.3,
+      "trunkR": 0.15,
+      "forkR": 0.12,
+      "primaries": 6,
+      "elev": [
+        40,
+        66
+      ],
+      "droop": 0.3,
+      "wander": 0.5,
+      "tropism": 0.06,
+      "secondaries": 4,
+      "tertiary": 4,
+      "cardCount": 140,
+      "cardSize": [
+        1.17,
+        0.91
+      ],
+      "lod1": {
+        "cardCount": 34,
+        "cardScale": 1.9
+      }
+    },
+    "tree_pine_a": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "lexington",
+      "species": "pine",
+      "state": "evergreen",
+      "title": "White pine, tall, whorled branches, soft needles",
+      "bark": "bark_pine",
+      "cards": [
+        "pine_a",
+        "pine_b"
+      ],
+      "seed": 61,
+      "lods": 2,
+      "height": 22,
+      "crown": 4.6,
+      "clear": 4.5,
+      "trunkR": 0.4,
+      "forkR": 0.07,
+      "whorlStep": 0.85,
+      "whorlBranches": 5,
+      "droop": 0.25,
+      "tropism": 0.05,
+      "pine": true,
+      "secondaries": 3,
+      "tertiary": 2,
+      "cardCount": 320,
+      "cardSize": [
+        3.15,
+        2.78
+      ],
+      "lod1": {
+        "cardCount": 70,
+        "cardScale": 2
+      }
+    },
+    "tree_pine_b": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "lexington",
+      "species": "pine",
+      "state": "evergreen",
+      "title": "White pine, young, dense and conical",
+      "bark": "bark_pine",
+      "cards": [
+        "pine_b",
+        "pine_a"
+      ],
+      "seed": 67,
+      "lods": 2,
+      "height": 11.5,
+      "crown": 3.4,
+      "clear": 1.6,
+      "trunkR": 0.22,
+      "forkR": 0.05,
+      "whorlStep": 0.55,
+      "whorlBranches": 5,
+      "droop": 0.2,
+      "tropism": 0.05,
+      "pine": true,
+      "secondaries": 3,
+      "tertiary": 2,
+      "cardCount": 230,
+      "cardSize": [
+        2.59,
+        2.22
+      ],
+      "lod1": {
+        "cardCount": 52,
+        "cardScale": 2
+      }
+    },
+    "tree_fr_oak_a": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "frontier",
+      "species": "oak",
+      "state": "summer",
+      "title": "White oak, open-grown crown in full summer leaf (Pennsylvania frontier set)",
+      "bark": "bark_oak",
+      "cards": [
+        "oak_a",
+        "oak_b"
+      ],
+      "seed": 111,
+      "lods": 2,
+      "height": 15.5,
+      "crown": 8.2,
+      "clear": 2.6,
+      "trunkR": 0.52,
+      "forkR": 0.36,
+      "primaries": 8,
+      "elev": [
+        12,
+        48
+      ],
+      "droop": 0.5,
+      "wander": 0.5,
+      "tropism": 0.07,
+      "secondaries": 5,
+      "tertiary": 3,
+      "cardCount": 840,
+      "cardSize": [
+        1.888,
+        1.416
+      ],
+      "lod1": {
+        "cardCount": 191,
+        "cardScale": 2.1
+      },
+      "cardMaterial": "tree_leaf",
+      "cardPaints": [
+        "summer_oak_a",
+        "summer_oak_b"
+      ],
+      "leafy": true
+    },
+    "tree_fr_oak_b": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "frontier",
+      "species": "oak",
+      "state": "summer",
+      "title": "Red oak in full summer leaf, taller and more upright",
+      "bark": "bark_oak",
+      "cards": [
+        "oak_b",
+        "oak_a"
+      ],
+      "seed": 123,
+      "lods": 2,
+      "height": 19,
+      "crown": 6.8,
+      "clear": 4.4,
+      "trunkR": 0.46,
+      "forkR": 0.3,
+      "primaries": 7,
+      "elev": [
+        28,
+        62
+      ],
+      "droop": 0.3,
+      "wander": 0.35,
+      "tropism": 0.1,
+      "secondaries": 5,
+      "tertiary": 3,
+      "cardCount": 798,
+      "cardSize": [
+        1.888,
+        1.416
+      ],
+      "lod1": {
+        "cardCount": 181,
+        "cardScale": 2.1
+      },
+      "cardMaterial": "tree_leaf",
+      "cardPaints": [
+        "summer_oak_b",
+        "summer_oak_a"
+      ],
+      "leafy": true
+    },
+    "tree_fr_chestnut": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "frontier",
+      "species": "chestnut",
+      "state": "summer",
+      "title": "American chestnut, old and broad, long toothed leaves (the forest tree of the Allegheny front before the blight)",
+      "bark": "bark_oak",
+      "cards": [
+        "chestnut_a",
+        "chestnut_b"
+      ],
+      "seed": 131,
+      "lods": 2,
+      "height": 21,
+      "crown": 9.6,
+      "clear": 4.6,
+      "trunkR": 0.68,
+      "forkR": 0.46,
+      "primaries": 7,
+      "elev": [
+        12,
+        48
+      ],
+      "droop": 0.5,
+      "wander": 0.5,
+      "tropism": 0.07,
+      "secondaries": 4,
+      "tertiary": 3,
+      "cardCount": 840,
+      "cardSize": [
+        1.9549999999999998,
+        1.4375
+      ],
+      "lod1": {
+        "cardCount": 191,
+        "cardScale": 2.1
+      },
+      "cardMaterial": "tree_leaf",
+      "cardPaints": [
+        "summer_chestnut_a",
+        "summer_chestnut_b"
+      ],
+      "leafy": true
+    },
+    "tree_fr_pine_a": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "frontier",
+      "species": "pine",
+      "state": "evergreen",
+      "title": "White pine, tall, whorled branches, soft needles",
+      "bark": "bark_pine",
+      "cards": [
+        "pine_a",
+        "pine_b"
+      ],
+      "seed": 61,
+      "lods": 2,
+      "height": 22,
+      "crown": 4.6,
+      "clear": 4.5,
+      "trunkR": 0.4,
+      "forkR": 0.07,
+      "whorlStep": 0.85,
+      "whorlBranches": 5,
+      "droop": 0.25,
+      "tropism": 0.05,
+      "pine": true,
+      "secondaries": 3,
+      "tertiary": 2,
+      "cardCount": 320,
+      "cardSize": [
+        3.15,
+        2.78
+      ],
+      "lod1": {
+        "cardCount": 70,
+        "cardScale": 2
+      }
+    },
+    "tree_fr_pine_b": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "frontier",
+      "species": "pine",
+      "state": "evergreen",
+      "title": "White pine, young, dense and conical",
+      "bark": "bark_pine",
+      "cards": [
+        "pine_b",
+        "pine_a"
+      ],
+      "seed": 67,
+      "lods": 2,
+      "height": 11.5,
+      "crown": 3.4,
+      "clear": 1.6,
+      "trunkR": 0.22,
+      "forkR": 0.05,
+      "whorlStep": 0.55,
+      "whorlBranches": 5,
+      "droop": 0.2,
+      "tropism": 0.05,
+      "pine": true,
+      "secondaries": 3,
+      "tertiary": 2,
+      "cardCount": 230,
+      "cardSize": [
+        2.59,
+        2.22
+      ],
+      "lod1": {
+        "cardCount": 52,
+        "cardScale": 2
+      }
+    },
+    "tree_sa_oak_a": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "saratoga",
+      "species": "oak",
+      "state": "autumn",
+      "title": "White oak in early-October russet (Saratoga set)",
+      "bark": "bark_oak",
+      "cards": [
+        "oak_a",
+        "oak_b"
+      ],
+      "seed": 141,
+      "lods": 2,
+      "height": 15,
+      "crown": 7.8,
+      "clear": 2.8,
+      "trunkR": 0.52,
+      "forkR": 0.36,
+      "primaries": 8,
+      "elev": [
+        12,
+        48
+      ],
+      "droop": 0.5,
+      "wander": 0.5,
+      "tropism": 0.07,
+      "secondaries": 5,
+      "tertiary": 3,
+      "cardCount": 819,
+      "cardSize": [
+        1.888,
+        1.416
+      ],
+      "lod1": {
+        "cardCount": 186,
+        "cardScale": 2.1
+      },
+      "cardMaterial": "tree_leaf",
+      "cardPaints": [
+        "autumn_oak_a",
+        "autumn_oak_b"
+      ],
+      "leafy": true
+    },
+    "tree_sa_maple_a": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "saratoga",
+      "species": "maple",
+      "state": "autumn",
+      "title": "Sugar maple, rounded crown, red and orange leaf (early October)",
+      "bark": "bark_oak",
+      "cards": [
+        "maple_a",
+        "maple_b"
+      ],
+      "seed": 151,
+      "lods": 2,
+      "height": 16.5,
+      "crown": 6.6,
+      "clear": 3.2,
+      "trunkR": 0.42,
+      "forkR": 0.3,
+      "primaries": 8,
+      "elev": [
+        26,
+        58
+      ],
+      "droop": 0.3,
+      "wander": 0.5,
+      "tropism": 0.07,
+      "secondaries": 5,
+      "tertiary": 3,
+      "cardCount": 840,
+      "cardSize": [
+        1.7249999999999999,
+        1.3224999999999998
+      ],
+      "lod1": {
+        "cardCount": 191,
+        "cardScale": 2.1
+      },
+      "cardMaterial": "tree_leaf",
+      "cardPaints": [
+        "autumn_maple_red",
+        "autumn_maple_orange"
+      ],
+      "leafy": true
+    },
+    "tree_sa_maple_b": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "saratoga",
+      "species": "maple",
+      "state": "autumn",
+      "title": "Sugar maple, yellow and orange leaf, smaller and younger",
+      "bark": "bark_oak",
+      "cards": [
+        "maple_b",
+        "maple_a"
+      ],
+      "seed": 161,
+      "lods": 2,
+      "height": 13,
+      "crown": 5.2,
+      "clear": 2.8,
+      "trunkR": 0.34,
+      "forkR": 0.24,
+      "primaries": 7,
+      "elev": [
+        28,
+        62
+      ],
+      "droop": 0.3,
+      "wander": 0.35,
+      "tropism": 0.1,
+      "secondaries": 5,
+      "tertiary": 3,
+      "cardCount": 714,
+      "cardSize": [
+        1.6099999999999999,
+        1.265
+      ],
+      "lod1": {
+        "cardCount": 162,
+        "cardScale": 2.1
+      },
+      "cardMaterial": "tree_leaf",
+      "cardPaints": [
+        "autumn_maple_yellow",
+        "autumn_maple_orange"
+      ],
+      "leafy": true
+    },
+    "tree_sa_pine_a": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "saratoga",
+      "species": "pine",
+      "state": "evergreen",
+      "title": "White pine, tall, whorled branches, soft needles",
+      "bark": "bark_pine",
+      "cards": [
+        "pine_a",
+        "pine_b"
+      ],
+      "seed": 71,
+      "lods": 2,
+      "height": 19,
+      "crown": 4.6,
+      "clear": 4.5,
+      "trunkR": 0.4,
+      "forkR": 0.07,
+      "whorlStep": 0.85,
+      "whorlBranches": 5,
+      "droop": 0.25,
+      "tropism": 0.05,
+      "pine": true,
+      "secondaries": 3,
+      "tertiary": 2,
+      "cardCount": 320,
+      "cardSize": [
+        3.15,
+        2.78
+      ],
+      "lod1": {
+        "cardCount": 70,
+        "cardScale": 2
+      }
+    }
+  },
+  "atlasLeaf": {
+    "cols": 4,
+    "rows": 2,
+    "cells": {
+      "oak_a": 0,
+      "oak_b": 1,
+      "chestnut_a": 2,
+      "chestnut_b": 3,
+      "maple_a": 4,
+      "maple_b": 5,
+      "wheat_a": 6,
+      "wheat_b": 7
+    }
+  }
+}

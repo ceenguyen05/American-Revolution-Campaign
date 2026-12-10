@@ -10,9 +10,11 @@ First-person, 3D, open-map, story-driven solo campaign about the American Revolu
   `COMMIT POINT: <what>. Build: green/red. Suggested message: "<conventional commit>"` and log them in `docs/STATUS.md`.
 - **No bots that touch PRs** (no Dependabot or Renovate). CI is the single workflow in `.github/workflows/ci.yml`.
 - **Free only:** no paid keys, stores or services. Hosting stays $0 (Vercel Hobby + Blob).
+- **Vercel budget (ADR 0007, user decision):** about 24 condensed main-story missions (3/3/3/5/5/5 by act, ADR 0008), 8–15 min each, 0.5–1 km² maps, about 10 shared location sets, texture tiers 512/1K/2K (no 4K), ≤ 600 MB of assets in total (per-pack caps are ceilings; plan to the ADR 0010 averages). Pack builds fail when over budget. Low packs in git, High texture tiers on Vercel Blob with a Low fallback, no Git LFS (ADR 0010). Fix overruns by cutting content, never by adding another host.
 - **No AI tells in the shipped game:** no mention of AI, Claude, Anthropic or OpenGame (unless OpenGame code ships, and then only its license in Credits) anywhere a player or a bundle can see: UI, credits, meta tags, console logs, asset names, comments in shipped code. In-game prose reads as human-written: no filler, no "delve" or "tapestry", no emoji, few em dashes.
 - **No voice acting.** Characters speak silently through captions plus lip/face animation.
-- **Respectful depiction.** Name specific nations and people. No caricatures.
+- **Respectful depiction.** Name specific nations and people. No caricatures. Follow `docs/research/native-nations.md` rules. Native content is built from published sources only (no outreach); never claim a nation reviewed it (ADR 0011).
+- **Campaign plan:** the approved 24 missions are in `docs/missions/campaign-outline.md` (ADR 0011). Choices never change the next mission; the Act I hero appears in Act I only.
 - **Perf baseline:** 30+ fps on the Low preset on an Intel integrated-GPU laptop (WebGL2 fallback). Test on Low every time.
 - **Version footer** `v1.0.0` comes from `package.json` via `__APP_VERSION__`.
 
@@ -21,14 +23,14 @@ First-person, 3D, open-map, story-driven solo campaign about the American Revolu
 |---|---|
 | Dev server | `npm run dev` (port 5173) |
 | Lint / typecheck / unit tests | `npm run lint` · `npm run typecheck` · `npm test` |
-| Production build + preview | `npm run build` · `npm run preview` (port 4173) |
+| Production build + preview | `npm run build` · `npm run preview` (port 4280; port 4173 is kept free for the user's OpenGame session) |
 | Playwright playtests (local only) | `npm run test:e2e` |
 | Format | `npm run format` |
 
 Build, lint, typecheck and tests must stay green. If the build breaks, write `BUILD BROKEN: <reason>` in `docs/STATUS.md` straight away.
 
 ## Architecture (initial; ADRs in `docs/decisions/`)
-- TypeScript strict + Vite. three.js `WebGPURenderer` + TSL (`three/webgpu`) with a WebGL2 fallback. Rapier (`@dimforge/rapier3d-simd-compat`) for physics.
+- TypeScript strict + Vite. three.js `WebGPURenderer` + TSL (`three/webgpu`) with a WebGL2 fallback. Rapier (`@dimforge/rapier3d-simd-compat`) for physics. Production builds ship its WASM as a separate file through the `rapierWasmFile()` plugin in `vite.config.ts` (ADR 0005 amendment; re-check on Rapier upgrades).
 - ECS + **data-driven missions**: missions, objectives and choice graphs are data (`src/missions/`), never hard-coded.
 - HTML/CSS UI overlay. IndexedDB saves behind a `SaveStore` interface so cloud sync can be added later.
 - Quality presets Low / Medium / High / Ultra, auto-detected on first launch.
@@ -54,15 +56,17 @@ docs/            BRIEF, STATUS, TASKS, HANDOFF, workers/, research/, missions/, 
 - Every third-party asset or library goes in `CREDITS.md` with its license. Never redistribute raw Mixamo files.
 - Raw art (`.blend`, 4K PNG/EXR, `.fbx`, `.wav`) never goes in `public/`.
 - Long jobs (Blender, gltf-transform, playtests) are idempotent and resumable. Write progress to `assets-src/.pipeline-state.json`.
+- **No browser windows on the user's screen.** Every Chrome/Playwright launch (tests, probes, benchmarks, OpenGame) is headless. If real-GPU numbers are needed, use a headed window parked off-screen (`--window-position=-32000,-32000`, as `PW_GPU=1` does in `playwright.config.ts`). Always close the browser in a `finally`.
 - Tasks are sized at 30–45 minutes or less and end in a testable state.
+- **Run Vitest from PowerShell, or from Git Bash after `cd c:/...` (lowercase drive).** `cd /c/...` loads two copies of Vitest and every suite fails with "reading 'config'".
 
 ## Worker roster (`.claude/agents/`)
-Cap: **at most 2 Opus + 2 Sonnet workers running at once**, all at `xhigh`. No `isolation: worktree`, no branches.
+Cap: **at most 4 workers running at once, all Sonnet 5.5 at `high` effort** (ADR 0025, user decision D-56 on 2026-12-08; Opus 5.5 is retired for workers). No `isolation: worktree`, no branches.
 
 | Worker | Model | Owns |
 |---|---|---|
-| `gameplay-engine-lead` | Opus | `src/core`, `src/render`, `src/physics`, `src/gameplay` (engine side), perf |
-| `art-director` | Opus | `assets-src/pipelines`, `public/` assets, materials/shaders look, characters, animation, `CREDITS.md` asset rows |
+| `gameplay-engine-lead` | Sonnet | `src/core`, `src/render`, `src/physics`, `src/gameplay` (engine side), perf |
+| `art-director` | Sonnet | `assets-src/pipelines`, `public/` assets, materials/shaders look, characters, animation, `CREDITS.md` asset rows |
 | `historian-mission-designer` | Sonnet | `docs/research/`, `docs/missions/`, `src/missions/data/` |
 | `level-ui-qa-engineer` | Sonnet | `src/ui`, `src/audio`, level assembly, `tests/e2e`, `vercel.json`, `docs/DEPLOY.md` |
 

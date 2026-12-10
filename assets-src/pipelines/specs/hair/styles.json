@@ -1,0 +1,486 @@
+{
+  "$comment": "ART-15 hair styles for the pool heads (own work; nothing third-party). Hair is a shell fitted to each head's skull by ray casts from the skull centre, plus a queue, ribbon, side rolls or plait where the style has them. Sources: docs/research/uniforms-and-clothing.md section 1 (civilians and militia: own unpowdered hair, queued or loose, ribbon or cord on the queue, wigs rare in Concord and Lexington by 1775, V [1][12]) and section 3 (British battalion men clubbed, flank companies plaited and tucked under the cap, V [2]). Powder on campaign is not in the research doc: the powdered colourway is flagged G. Angles are degrees about the head centre: theta 0 = straight ahead (the face), 90 = the ears, 180 = the back; phi is elevation (90 = the crown, 0 = ear-top height). hairline = [theta, phi] keys (symmetrical, interpolated); thickness in metres. Hat fit: the cocked hat sits 8 mm off the hero skull and its brim line is z 1.669, so crown thickness is 5 to 6 mm and the side roll centre sits at z 1.655 (checked by tools/check_hair.mjs and 58_hair_build.py --hatcheck).",
+  "version": 1,
+  "center": [
+    0,
+    -0.052,
+    1.658
+  ],
+  "poleTie": [
+    180,
+    -62
+  ],
+  "lods": [
+    {
+      "cols": 56,
+      "rows": 14,
+      "tubeSides": 8,
+      "tubeRings": 12,
+      "rollSides": 8,
+      "rollRings": 10,
+      "extras": true
+    },
+    {
+      "cols": 32,
+      "rows": 8,
+      "tubeSides": 6,
+      "tubeRings": 7,
+      "rollSides": 6,
+      "rollRings": 6,
+      "extras": true
+    },
+    {
+      "cols": 18,
+      "rows": 5,
+      "tubeSides": 4,
+      "tubeRings": 3,
+      "rollSides": 0,
+      "rollRings": 0,
+      "extras": true
+    },
+    {
+      "cols": 10,
+      "rows": 3,
+      "tubeSides": 0,
+      "tubeRings": 0,
+      "rollSides": 0,
+      "rollRings": 0,
+      "extras": false
+    }
+  ],
+  "backProfile": [
+    [
+      1.6,
+      0.026
+    ],
+    [
+      1.575,
+      0.03
+    ],
+    [
+      1.54,
+      0.036
+    ],
+    [
+      1.5,
+      0.05
+    ],
+    [
+      1.46,
+      0.063
+    ],
+    [
+      1.42,
+      0.077
+    ],
+    [
+      1.38,
+      0.088
+    ],
+    [
+      1.34,
+      0.093
+    ],
+    [
+      1.3,
+      0.097
+    ]
+  ],
+  "styles": {
+    "queue": {
+      "label": "Natural hair tied back in a queue with a black ribbon (civilians and militia, V [1][12])",
+      "texture": "strands",
+      "hairline": [
+        [
+          0,
+          26
+        ],
+        [
+          25,
+          27
+        ],
+        [
+          50,
+          22
+        ],
+        [
+          70,
+          12
+        ],
+        [
+          85,
+          5
+        ],
+        [
+          100,
+          -2
+        ],
+        [
+          115,
+          -20
+        ],
+        [
+          135,
+          -40
+        ],
+        [
+          160,
+          -52
+        ],
+        [
+          180,
+          -55
+        ]
+      ],
+      "thickness": {
+        "crown": 0.0055,
+        "front": 0.0045,
+        "side": 0.008,
+        "back": 0.011
+      },
+      "lift": 0,
+      "queue": {
+        "length": 0.155,
+        "radius": [
+          0.0115,
+          0.0145,
+          0.0078
+        ],
+        "flat": 0.7,
+        "ribbonAt": [
+          0.09,
+          0.2
+        ],
+        "ribbon": true,
+        "kind": "queue"
+      },
+      "rolls": 0,
+      "noise": 0.12
+    },
+    "club": {
+      "label": "Clubbed hair, short folded queue with a black ribbon, side roll above each ear (British battalion men, V [2]); powder is G",
+      "texture": "strands",
+      "hairline": [
+        [
+          0,
+          25
+        ],
+        [
+          25,
+          26
+        ],
+        [
+          50,
+          21
+        ],
+        [
+          70,
+          12
+        ],
+        [
+          85,
+          5
+        ],
+        [
+          100,
+          -2
+        ],
+        [
+          115,
+          -19
+        ],
+        [
+          135,
+          -38
+        ],
+        [
+          160,
+          -50
+        ],
+        [
+          180,
+          -53
+        ]
+      ],
+      "thickness": {
+        "crown": 0.0055,
+        "front": 0.0045,
+        "side": 0.0075,
+        "back": 0.011
+      },
+      "lift": 0.006,
+      "queue": {
+        "length": 0.105,
+        "radius": [
+          0.0125,
+          0.0175,
+          0.011
+        ],
+        "flat": 0.72,
+        "ribbonAt": [
+          0.1,
+          0.22
+        ],
+        "ribbon": true,
+        "kind": "club"
+      },
+      "rolls": 1,
+      "noise": 0.1
+    },
+    "plait": {
+      "label": "Hair cut close at the sides, plaited and tucked up under the cap (British light company, V [2])",
+      "texture": "strands",
+      "hairline": [
+        [
+          0,
+          25
+        ],
+        [
+          25,
+          26
+        ],
+        [
+          50,
+          21
+        ],
+        [
+          70,
+          14
+        ],
+        [
+          85,
+          8
+        ],
+        [
+          100,
+          3
+        ],
+        [
+          115,
+          -10
+        ],
+        [
+          135,
+          -26
+        ],
+        [
+          160,
+          -34
+        ],
+        [
+          180,
+          -37
+        ]
+      ],
+      "thickness": {
+        "crown": 0.0045,
+        "front": 0.004,
+        "side": 0.005,
+        "back": 0.008
+      },
+      "lift": 0,
+      "queue": {
+        "length": 0.075,
+        "radius": [
+          0.0075,
+          0.0085,
+          0.004
+        ],
+        "flat": 0.85,
+        "ribbonAt": [
+          0,
+          0
+        ],
+        "ribbon": false,
+        "kind": "plait",
+        "up": true
+      },
+      "rolls": 0,
+      "noise": 0.08
+    },
+    "short": {
+      "label": "Short natural hair, untied, cut at the collar (younger civilian)",
+      "texture": "strands",
+      "hairline": [
+        [
+          0,
+          27
+        ],
+        [
+          25,
+          28
+        ],
+        [
+          50,
+          23
+        ],
+        [
+          70,
+          13
+        ],
+        [
+          85,
+          5
+        ],
+        [
+          100,
+          -2
+        ],
+        [
+          115,
+          -18
+        ],
+        [
+          135,
+          -36
+        ],
+        [
+          160,
+          -46
+        ],
+        [
+          180,
+          -49
+        ]
+      ],
+      "thickness": {
+        "crown": 0.0075,
+        "front": 0.0065,
+        "side": 0.011,
+        "back": 0.014
+      },
+      "lift": 0.003,
+      "queue": null,
+      "rolls": 0,
+      "noise": 0.2
+    },
+    "crop": {
+      "label": "Short close-cropped, tightly curled hair: a plain neutral style (the research doc gives no hair detail for Black men in 1775 Massachusetts, so this is G)",
+      "texture": "coily",
+      "hairline": [
+        [
+          0,
+          24
+        ],
+        [
+          25,
+          25
+        ],
+        [
+          50,
+          20
+        ],
+        [
+          70,
+          9
+        ],
+        [
+          85,
+          2
+        ],
+        [
+          100,
+          -4
+        ],
+        [
+          115,
+          -12
+        ],
+        [
+          135,
+          -22
+        ],
+        [
+          160,
+          -27
+        ],
+        [
+          180,
+          -29
+        ]
+      ],
+      "thickness": {
+        "crown": 0.008,
+        "front": 0.0065,
+        "side": 0.0085,
+        "back": 0.0095
+      },
+      "lift": 0,
+      "queue": null,
+      "rolls": 0,
+      "noise": 0.18,
+      "bump": 0.0022
+    },
+    "cap": {
+      "label": "Hair drawn back smooth from a centre parting into a low knot at the nape, worn under a linen cap (women, R-08 section 4.1: hair worn close to the head, a little showing at the front; V [4][25])",
+      "texture": "strands",
+      "hairline": [
+        [
+          0,
+          27
+        ],
+        [
+          25,
+          28
+        ],
+        [
+          50,
+          23
+        ],
+        [
+          70,
+          13
+        ],
+        [
+          85,
+          6
+        ],
+        [
+          100,
+          0
+        ],
+        [
+          115,
+          -14
+        ],
+        [
+          135,
+          -30
+        ],
+        [
+          160,
+          -38
+        ],
+        [
+          180,
+          -40
+        ]
+      ],
+      "thickness": {
+        "crown": 0.0055,
+        "front": 0.0045,
+        "side": 0.007,
+        "back": 0.009
+      },
+      "lift": 0,
+      "queue": {
+        "length": 0.07,
+        "radius": [
+          0.011,
+          0.013,
+          0.008
+        ],
+        "flat": 0.8,
+        "ribbonAt": [
+          0,
+          0
+        ],
+        "ribbon": false,
+        "kind": "plait",
+        "up": true
+      },
+      "rolls": 0,
+      "noise": 0.08
+    }
+  }
+}

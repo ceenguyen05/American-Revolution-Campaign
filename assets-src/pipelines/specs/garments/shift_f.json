@@ -1,0 +1,44 @@
+{
+  "$comment": "ART-08 women's garment, built by 26_female_build.py (common/femalegen.py, kind body_region). section 4.1 Shift: linen, sleeves just past the elbow, low wide neckline in the period; here a high neck for the layer under the gown (V [1][25][4])",
+  "id": "shift_f",
+  "name": "Shift, linen, 1770s",
+  "builder": "female",
+  "r08": "section 4.1 Shift: linen, sleeves just past the elbow, low wide neckline in the period; here a high neck for the layer under the gown (V [1][25][4])",
+  "fabric": "linen",
+  "layer": 1,
+  "method": "procedural",
+  "procedural": {
+    "kind": "body_region",
+    "zMin": [
+      "waistZ",
+      -0.14
+    ],
+    "neckline": {
+      "z": [
+        "neckZ",
+        -0.012
+      ],
+      "frontDepthM": 0.04,
+      "halfWidthM": 0.1
+    },
+    "sleeveToElbowPlusM": 0.11,
+    "offsetMm": 3.5
+  },
+  "drape": {
+    "character": "hero_f",
+    "collideWith": [],
+    "clearanceM": 0
+  },
+  "decimate": {
+    "ratio": 0.4
+  },
+  "edges": {
+    "smoothIterations": 10,
+    "thickMm": 2.5,
+    "hemMm": 6
+  },
+  "deleteBody": {
+    "marginCm": 1.5,
+    "maxGapCm": 2.5
+  }
+}

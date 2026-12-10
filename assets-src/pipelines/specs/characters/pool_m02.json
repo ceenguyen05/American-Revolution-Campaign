@@ -1,0 +1,207 @@
+{
+  "$comment": "ART-06 pool head; see pool_m01.json for how pool heads inherit hero_m and keep its body.",
+  "extends": "hero_m",
+  "id": "pool_m02",
+  "budgetTier": "pool",
+  "name": "Pool head 02: man of English descent, about 45, heavier, ruddy",
+  "macros": {
+    "age": 0.654,
+    "muscle": 0.5,
+    "weight": 0.62,
+    "proportions": 0.5,
+    "race": {
+      "caucasian": 1,
+      "african": 0,
+      "asian": 0
+    }
+  },
+  "targets": {
+    "head-fat-incr": 0.6,
+    "nose-volume-incr": 0.5,
+    "nose-point-width-incr": 0.4,
+    "mouth-scale-horiz-incr": 0.35,
+    "chin-width-incr": 0.5,
+    "head-round": 0.4
+  },
+  "bodyFrom": {
+    "character": "hero_m",
+    "headRings": 3,
+    "rampRings": 5,
+    "lodBodies": [
+      1
+    ]
+  },
+  "skin": "middleage_caucasian_male/middleage_caucasian_male.mhmat",
+  "skinTextureFixes": [
+    {
+      "type": "lidFill",
+      "note": "Same eyelid repair as hero_m (the blink stretches the painted lid shadow), on this skin's colour map only; normal and spec come repaired from hero_m.",
+      "morphs": [
+        "blink_L",
+        "blink_R"
+      ],
+      "minMoveM": 0.002,
+      "texSize": 2048,
+      "uvBox": [
+        1550,
+        800,
+        1950,
+        1300
+      ],
+      "dilatePx": 3,
+      "featherPx": 4,
+      "detailOffset": [
+        -100,
+        0
+      ],
+      "detailBlurPx": 4,
+      "detailAmount": {
+        "diffuse": 0.8
+      },
+      "maps": [
+        "diffuse"
+      ],
+      "diffuseGain": 0.985
+    },
+    {
+      "type": "faceDetail",
+      "note": "ART-15: heavier, ruddy: dark stubble, windburn, a little age. Regions come from the head mesh (60 -> common/facepaint.py), colour map only.",
+      "maps": [
+        "diffuse"
+      ],
+      "stubble": {
+        "amount": 0.6,
+        "colour": [
+          0.2,
+          0.15,
+          0.12
+        ]
+      },
+      "flush": {
+        "amount": 0.4
+      },
+      "eyeBags": {
+        "amount": 0.25
+      },
+      "spots": {
+        "amount": 0.15
+      },
+      "scalpTint": {
+        "amount": 0.5,
+        "colour": [
+          0.143,
+          0.107,
+          0.078
+        ],
+        "hairline": [
+          [
+            0,
+            26
+          ],
+          [
+            25,
+            27
+          ],
+          [
+            50,
+            22
+          ],
+          [
+            70,
+            12
+          ],
+          [
+            85,
+            5
+          ],
+          [
+            100,
+            1
+          ],
+          [
+            115,
+            -12
+          ],
+          [
+            135,
+            -28
+          ],
+          [
+            160,
+            -34
+          ],
+          [
+            180,
+            -36
+          ]
+        ]
+      }
+    }
+  ],
+  "eyeColor": "brown",
+  "parts": {
+    "eyebrows": {
+      "type": "eyebrows",
+      "asset": "eyebrow006/eyebrow006.mhclo"
+    }
+  },
+  "lods": [
+    {
+      "lod": 0,
+      "body": "base",
+      "morphs": true,
+      "parts": {
+        "eyes_hi": 1,
+        "eyebrows": 1,
+        "eyelashes": 1,
+        "teeth": 0.3,
+        "tongue": 1
+      }
+    },
+    {
+      "lod": 1,
+      "body": "base",
+      "bodyRatio": 0.55,
+      "morphs": true,
+      "parts": {
+        "eyes_lo": 1,
+        "eyebrows": 1,
+        "eyelashes": 1,
+        "teeth": 0.12
+      }
+    }
+  ],
+  "materials": {
+    "eyebrows": {
+      "tintRgb": [
+        78,
+        60,
+        44
+      ]
+    },
+    "eyelashes": {
+      "tintRgb": [
+        52,
+        40,
+        30
+      ]
+    },
+    "skin": {
+      "maxSize": 1024
+    },
+    "eyes": {
+      "maxSize": 512
+    }
+  },
+  "pool": {
+    "base": "hero_m",
+    "headOnly": true,
+    "shareTextures": {
+      "teeth_basecolor": "hero_m",
+      "tongue_basecolor": "hero_m"
+    },
+    "ancestry": "european",
+    "skinTone": 2,
+    "ageYears": 45
+  }
+}

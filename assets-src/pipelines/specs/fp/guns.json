@@ -1,0 +1,21 @@
+{
+  "$comment": "ART-09 first-person long arms (33_gun_build.py, generator common/gungen.py). The variant table (dimensions, furniture) lives in gungen.py VARIANTS; this file picks what is built, the LODs and the budgets. Engine item ids: militia-musket, brown-bess-long, brown-bess-short, long-rifle are the FIREARMS ids in src/gameplay/weapons/musket-tuning.ts; `charleville` is the Continental musket (weapons-and-tactics.md 1.6: Continentals from 1778).",
+  "version": 1,
+  "variants": ["militia-musket", "brown-bess-long", "brown-bess-short", "charleville", "long-rifle"],
+  "itemIds": {
+    "militia-musket": "militia-musket",
+    "brown-bess-long": "brown-bess-long",
+    "brown-bess-short": "brown-bess-short",
+    "long-rifle": "long-rifle",
+    "charleville": "continental-musket"
+  },
+  "lods": [0, 1, 2],
+  "budget": {
+    "trisPerLod": [9000, 2600, 800],
+    "maxGlbBytes": 786432,
+    "maxMaterialsPerVariant": 3
+  },
+  "textures": {
+    "tiers": {"512": 512, "1k": 1024, "2k": 2048}
+  }
+}

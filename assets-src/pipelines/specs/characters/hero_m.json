@@ -1,0 +1,292 @@
+{
+  "$comment": "Hero base body (ART-02). Read by 10_build_character.py, 60_export_gltf.py, 70_optimize.mjs, 90_preview_render.py. Asset paths are MPFB library fragments (relative to each asset folder). Macro values are MPFB slider values (age 0.5 = 25 years, 1.0 = 90 years; 0.5385 is about 30).",
+  "id": "hero_m",
+  "budgetTier": "hero",
+  "name": "Hero, male, about 30",
+  "macros": {
+    "gender": 1,
+    "age": 0.5385,
+    "muscle": 0.6,
+    "weight": 0.45,
+    "height": 0.5,
+    "proportions": 0.6,
+    "race": {
+      "caucasian": 1,
+      "african": 0,
+      "asian": 0
+    }
+  },
+  "rig": "mixamo_unity",
+  "stripBonePrefix": "mixamorig:",
+  "skin": "mindfront_aksel_skin/mindfront_aksel_skin.mhmat",
+  "skinTextureFixes": [
+    {
+      "type": "mirrorPatch",
+      "note": "The Aksel skin has a baked black eye (bruise in diffuse, swelling in normal and spec) on one socket. Mirror the clean socket across the face island's UV symmetry line (texel row 1058 at 2048, found by minimum mirrored error).",
+      "texSize": 2048,
+      "axis": "y",
+      "axisAt": 1058,
+      "center": [
+        1728,
+        966
+      ],
+      "radius": [
+        72,
+        88
+      ],
+      "feather": 0.35,
+      "maps": [
+        "diffuse",
+        "normal",
+        "spec"
+      ],
+      "normalFlipChannel": "g"
+    },
+    {
+      "type": "mirrorPatch",
+      "note": "Reddish lesion (and its dent in the normal and spec maps) on the left cheek near the ear. Mirror the clean right cheek across the face symmetry line.",
+      "texSize": 2048,
+      "axis": "y",
+      "axisAt": 1058,
+      "center": [
+        1756,
+        869
+      ],
+      "radius": [
+        26,
+        24
+      ],
+      "feather": 0.5,
+      "maps": [
+        "diffuse",
+        "normal",
+        "spec"
+      ],
+      "normalFlipChannel": "g"
+    },
+    {
+      "type": "mirrorPatch",
+      "note": "Small red nick beside the right mouth corner. Mirror the clean left side across the same line (target and source rows do not overlap).",
+      "texSize": 2048,
+      "axis": "y",
+      "axisAt": 1058,
+      "center": [
+        1831,
+        1066
+      ],
+      "radius": [
+        10,
+        6
+      ],
+      "feather": 0.4,
+      "maps": [
+        "diffuse",
+        "normal",
+        "spec"
+      ],
+      "normalFlipChannel": "g"
+    },
+    {
+      "type": "lidFill",
+      "note": "Photo skin: the upper-lid skin is painted with its fold shadow and the eye opening holds a painted eye. A blink stretches those few texels over the eyeball (flat brown lid with a dark ragged rim). Fill every texel under triangles the blink morphs move more than minMoveM (plus the enclosed eye opening) with a harmonic fill from the surrounding skin and fine detail cloned (high-pass) from the clean skin at detailOffset. Mask is computed from the LOD0 mesh, so it follows the UVs.",
+      "morphs": [
+        "blink_L",
+        "blink_R"
+      ],
+      "minMoveM": 0.002,
+      "texSize": 2048,
+      "uvBox": [
+        1550,
+        800,
+        1950,
+        1300
+      ],
+      "dilatePx": 3,
+      "featherPx": 4,
+      "detailOffset": [
+        -100,
+        0
+      ],
+      "detailBlurPx": 4,
+      "detailAmount": {
+        "diffuse": 0.8,
+        "normal": 1,
+        "spec": 0.8
+      },
+      "maps": [
+        "diffuse",
+        "normal",
+        "spec"
+      ],
+      "diffuseGain": 0.985
+    },
+    {
+      "type": "softenPatch",
+      "note": "ART-05e: the glabella frown crease is painted crisp and one-sided; under a low sun with wrap lighting it reads as a dark seam on the forehead midline. Calm it: keep 40 percent of the normal relief and blend the colour 50 percent toward its blur, in a feathered ellipse on the crease (UV x is the head vertical, the crease runs along the symmetry row).",
+      "texSize": 2048,
+      "center": [
+        1684,
+        1052
+      ],
+      "radius": [
+        46,
+        24
+      ],
+      "feather": 0.55,
+      "blurPx": 5,
+      "normalAmount": 0.4,
+      "amount": {
+        "diffuse": 0.5
+      },
+      "maps": [
+        "diffuse",
+        "normal"
+      ]
+    }
+  ],
+  "face": {
+    "contract": "morph-contract.json",
+    "$comment": "Face morphs per the contract go on LODs with morphs: true (ADR 0006 ruling 7, max 35).",
+    "partMorphs": {
+      "$comment": "Per part type. fromSurface: rebuild these keys from the skin under the part instead of MPFB's MHCLO interpolation, which follows the helper geometry: brow cards stretched down over the lid on a blink, and lashes over-lifted on emo_eyeWide so the card root showed above the lid. drop: the part ignores these morphs.",
+      "eyebrows": {
+        "fromSurface": [
+          "blink_L",
+          "blink_R"
+        ]
+      },
+      "eyelashes": {
+        "fromSurface": [
+          "emo_eyeWide"
+        ]
+      }
+    },
+    "smoothFalloff": {
+      "$comment": "Laplacian falloff on the base mesh (before LOD copies and part rules): soft edge where the blink lowers the lid skin under the brow.",
+      "blink_L": {
+        "iterations": 10,
+        "protectAboveM": 0.008
+      },
+      "blink_R": {
+        "iterations": 10,
+        "protectAboveM": 0.008
+      }
+    }
+  },
+  "eyeColor": "blue",
+  "parts": {
+    "eyes_hi": {
+      "type": "eyes",
+      "asset": "high-poly/high-poly.mhclo"
+    },
+    "eyes_lo": {
+      "type": "eyes",
+      "asset": "low-poly/low-poly.mhclo"
+    },
+    "eyebrows": {
+      "type": "eyebrows",
+      "asset": "eyebrow001/eyebrow001.mhclo"
+    },
+    "eyelashes": {
+      "type": "eyelashes",
+      "asset": "eyelashes01/eyelashes01.mhclo"
+    },
+    "teeth": {
+      "type": "teeth",
+      "asset": "teeth_base/teeth_base.mhclo"
+    },
+    "tongue": {
+      "type": "tongue",
+      "asset": "tongue01/tongue01.mhclo"
+    }
+  },
+  "lods": [
+    {
+      "lod": 0,
+      "body": "base",
+      "morphs": true,
+      "parts": {
+        "eyes_hi": 1,
+        "eyebrows": 1,
+        "eyelashes": 1,
+        "teeth": 0.3,
+        "tongue": 1
+      }
+    },
+    {
+      "lod": 1,
+      "body": "base",
+      "bodyRatio": 0.55,
+      "morphs": true,
+      "parts": {
+        "eyes_lo": 1,
+        "eyebrows": 1,
+        "eyelashes": 1,
+        "teeth": 0.12
+      }
+    },
+    {
+      "lod": 2,
+      "body": "proxy:male1591/male1591.proxy",
+      "parts": {
+        "eyes_lo": 1,
+        "eyebrows": 1
+      }
+    },
+    {
+      "lod": 3,
+      "body": "proxy:proxy741/proxy741.proxy",
+      "parts": {
+        "eyes_lo": 1
+      }
+    }
+  ],
+  "materials": {
+    "skin": {
+      "roughnessFromSpec": {
+        "specMax": 210,
+        "roughAtZero": 0.78,
+        "roughAtMax": 0.38
+      },
+      "normalScale": 0.6
+    },
+    "eyes": {
+      "roughness": 0.08,
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "maxSize": 1024
+    },
+    "eyebrows": {
+      "roughness": 0.7,
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "maxSize": 512,
+      "tintRgb": [
+        62,
+        46,
+        36
+      ]
+    },
+    "eyelashes": {
+      "roughness": 0.7,
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "maxSize": 512,
+      "tintRgb": [
+        34,
+        26,
+        22
+      ]
+    },
+    "teeth": {
+      "roughness": 0.3,
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "maxSize": 512
+    },
+    "tongue": {
+      "roughness": 0.4,
+      "maxSize": 512
+    }
+  }
+}

@@ -10,7 +10,7 @@ Requires Node 22.18 or newer.
 npm install
 npm run dev        # http://localhost:5173
 npm run build      # production build in dist/
-npm run preview    # serve the build at http://localhost:4173
+npm run preview    # serve the build at http://localhost:4280
 npm test           # unit tests
 npm run test:e2e   # Playwright playtests (local, uses installed Chrome)
 ```

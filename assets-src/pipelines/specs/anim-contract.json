@@ -1,0 +1,253 @@
+{
+  "$comment": "Animation clip contract between the art pipeline and the engine runtime (src/render/anim). Import this file; do not copy names. Clips bind to the hero rig by bone name (64 bones, Mixamo names without prefix). Measured per-clip values (duration, root speed, foot plants) are build outputs in out/anim/<set>/<set>.manifest.json. Rules: append new clips, never rename; bump version on any rename or meaning change. 75_optimize_anim.mjs fails if a set's glb does not match this contract.",
+  "version": 1,
+  "naming": "<group>_<action>[_<direction>]; groups: loco (full-body locomotion on the speed ladder, layer 0), loco_dir (directional loops: backpedal and strafes; picked by move direction, not by the speed ladder; rootVelocity in the manifest gives each one's travel direction), pair (two clips with equal duration and speed played together at one rate and phase; `pair.partnerOffsetM` places the partner). Directions: fwd, bwd, left, right. Turns: turn_l / turn_r.",
+  "conventions": {
+    "skeleton": "hero rig, 64 bones; tracks only for bones that move (others stay at rest)",
+    "forward": "+Z in glTF / three.js (the character faces +Z)",
+    "rootMotion": "inPlace: loops never move the Root or translate the Hips horizontally on average. The engine moves the character and sets playback rate = groundSpeed / manifest.rootSpeedMps to keep feet planted. Idle clips have rootSpeedMps 0.",
+    "turning": "procedural: no turn-in-place clips in v1. The engine yaws the character; above ~45 degrees of accumulated yaw while idle it plays loco_walk_fwd at low rate (or steps with foot IK) until the feet catch up. Dedicated turn_l/turn_r clips will be appended if a free source provides them.",
+    "loop": "loop clips start and end on the same pose; play with THREE.LoopRepeat",
+    "sampleFps": 30
+  },
+  "clips": [
+    {
+      "name": "loco_idle",
+      "group": "loco",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": 0
+      },
+      "does": "relaxed standing idle, weight shifts"
+    },
+    {
+      "name": "loco_walk_fwd",
+      "group": "loco",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": "manifest"
+      },
+      "does": "ordinary walk"
+    },
+    {
+      "name": "loco_walk_formal",
+      "group": "loco",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": "manifest"
+      },
+      "does": "upright measured walk, arms quieter (officers, ordered ranks at ease)"
+    },
+    {
+      "name": "loco_jog_fwd",
+      "group": "loco",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": "manifest"
+      },
+      "does": "jog: upright, unhurried trot (mocap)"
+    },
+    {
+      "name": "loco_run_fwd",
+      "group": "loco",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": "manifest"
+      },
+      "does": "run: upright, weighty (mocap; not a sprint)"
+    },
+    {
+      "name": "loco_crouch_idle",
+      "group": "loco",
+      "loop": true,
+      "stance": "crouch",
+      "blend": {
+        "speed": 0
+      },
+      "does": "crouched idle, musket held in both hands at the ready (eyes near 0.92 m; first-person camera 0.95 m)"
+    },
+    {
+      "name": "loco_crouch_fwd",
+      "group": "loco",
+      "loop": true,
+      "stance": "crouch",
+      "blend": {
+        "speed": "manifest"
+      },
+      "does": "crouched walk forward, musket held in both hands at the ready"
+    },
+    {
+      "name": "loco_walk_brisk",
+      "group": "loco",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": "manifest"
+      },
+      "does": "brisk walk (between walk and jog on the speed ladder)"
+    },
+    {
+      "name": "loco_walk_bwd",
+      "group": "loco_dir",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": "manifest"
+      },
+      "does": "walk backwards (backpedal)"
+    },
+    {
+      "name": "loco_walk_left",
+      "group": "loco_dir",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": "manifest"
+      },
+      "does": "side-step to the character's left (strafe)"
+    },
+    {
+      "name": "loco_walk_right",
+      "group": "loco_dir",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": "manifest"
+      },
+      "does": "side-step to the character's right (strafe)"
+    },
+    {
+      "name": "loco_crouch_left",
+      "group": "loco_dir",
+      "loop": true,
+      "stance": "crouch",
+      "blend": {
+        "speed": "manifest"
+      },
+      "does": "crouched side-step left with the musket"
+    },
+    {
+      "name": "loco_crouch_right",
+      "group": "loco_dir",
+      "loop": true,
+      "stance": "crouch",
+      "blend": {
+        "speed": "manifest"
+      },
+      "does": "crouched side-step right with the musket"
+    },
+    {
+      "name": "pair_assist_wounded",
+      "group": "pair",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": "manifest"
+      },
+      "pair": {
+        "with": "pair_assist_helper",
+        "role": "wounded",
+        "partnerOffsetM": [
+          0.45,
+          0,
+          0
+        ]
+      },
+      "does": "M11 assisted walk, wounded man: limps, left arm over the helper's shoulders. Play with pair_assist_helper at the same time and rate; the helper stands at partnerOffsetM (glTF axes, the wounded man's left)"
+    },
+    {
+      "name": "pair_assist_helper",
+      "group": "pair",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": "manifest"
+      },
+      "pair": {
+        "with": "pair_assist_wounded",
+        "role": "helper",
+        "partnerOffsetM": [
+          -0.45,
+          0,
+          0
+        ]
+      },
+      "does": "M11 assisted walk, helper: right arm round the wounded man's back, left hand holding his wrist at the shoulder. Same duration and speed as pair_assist_wounded"
+    },
+    {
+      "name": "ride_seat_idle",
+      "group": "pose",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": 0
+      },
+      "does": "ART-10b: mounted on a saddle horse standing, reins in both hands, breathing. Not on a speed ladder (group pose). Root = the seat surface: put the character Root at the horse kit saddleSeat anchor, turned to face the horse nose (three: yaw pi, since the horse nose is -Z and the character faces +Z). Feet sit in the stirrups at the kit stirrupL/R anchors"
+    },
+    {
+      "name": "ride_seat_gait",
+      "group": "pose",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": 0
+      },
+      "does": "ART-10b: seated at walk to canter: the pelvis absorbs two bounces per cycle, the hands stay. One cycle = one stride; set timeScale = clipDuration / (stride / speed) from the horse kit gait table"
+    },
+    {
+      "name": "ride_seat_gallop",
+      "group": "pose",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": 0
+      },
+      "does": "ART-10b: two-point seat at the gallop: pelvis up and back, trunk and hands forward. One cycle = one stride (kit gallop table)"
+    },
+    {
+      "name": "row_stroke",
+      "group": "pose",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": 0
+      },
+      "does": "ART-10b: seated rower, hands on the oar handles, one full stroke (catch, drive, finish, release, recovery) in 2.4 s (25 strokes a minute). Root = the thwart seat surface, the character faces aft (-Z of the boat when the bow is +Z); feet on a stretcher 0.52 m forward of the seat and 0.36 m below it. Play at timeScale = 2.4 / strokeSeconds"
+    },
+    {
+      "name": "sit_boat_idle",
+      "group": "pose",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": 0
+      },
+      "does": "ART-10b: passenger seated on a thwart, hands on knees, boat sway. Same seat frame as row_stroke"
+    },
+    {
+      "name": "collapse_heat",
+      "group": "pose",
+      "loop": false,
+      "stance": "stand",
+      "blend": {
+        "speed": 0
+      },
+      "does": "ART-10b: M20 Camden heat collapse, one shot of 4.2 s: weary stand, sway with a hand to the brow, knees go, kneel, topple onto the left side, lie. Root = the ground under the pelvis; ends lying along +X (glTF +X = the soldier left), head toward +X, about 0.2 m from the start point. Chain into lie_heat"
+    },
+    {
+      "name": "lie_heat",
+      "group": "pose",
+      "loop": true,
+      "stance": "stand",
+      "blend": {
+        "speed": 0
+      },
+      "does": "ART-10b: lying on the left side after the collapse, breathing hard and slow (3 s). Same pose as the last frame of collapse_heat"
+    }
+  ]
+}

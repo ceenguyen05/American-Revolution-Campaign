@@ -1,0 +1,39 @@
+{
+  "$comment": "ART-08 women's garment, built by 26_female_build.py (common/femalegen.py, kind skirt). section 4.1 Petticoats: wool (calimanco, baize, serge), pleated to a waistband, hem at the shoe top for work (V [25][4])",
+  "id": "petticoat_f",
+  "name": "Petticoat, wool, 1770s",
+  "builder": "female",
+  "r08": "section 4.1 Petticoats: wool (calimanco, baize, serge), pleated to a waistband, hem at the shoe top for work (V [25][4])",
+  "fabric": "wool_broadcloth",
+  "layer": 2,
+  "method": "procedural",
+  "procedural": {
+    "kind": "skirt",
+    "hemZ": 0.13,
+    "topFromWaist": 0,
+    "hemRadiusM": [
+      0.32,
+      0.3
+    ],
+    "rings": 20,
+    "around": 64,
+    "pleats": 18,
+    "pleatAmp": 0.04,
+    "flarePow": 1.3,
+    "layerOffsetM": 0
+  },
+  "drape": {
+    "character": "hero_f",
+    "collideWith": [],
+    "clearanceM": 0
+  },
+  "edges": {
+    "smoothIterations": 4,
+    "thickMm": 3,
+    "hemMm": 4
+  },
+  "deleteBody": {
+    "marginCm": 0.5,
+    "maxGapCm": 45
+  }
+}

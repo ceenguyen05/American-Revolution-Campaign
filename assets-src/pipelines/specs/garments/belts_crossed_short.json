@@ -1,0 +1,148 @@
+{
+  "$comment": "Cross belts (R-08 section 3.1 Belts: shoulder belts 2.75 inches wide; white, buff or black by company): two straps, each a closed loop over one shoulder to the opposite hip, so an X on the chest and one on the back. Four overlay strips (front and back of each strap) lie on the coat's outer surface (25 method 'overlay'), 7 mm off it. The strap ends at the shoulder top and at the hip side.",
+  "id": "belts_crossed_short",
+  "name": "Cross belts, 1775 (over the short coat)",
+  "builder": "coat",
+  "method": "overlay",
+  "r08": "section 3.1 Belts; 3.3 company types (white for battalion, black slings for light infantry) (V [2][19])",
+  "fabric": "linen",
+  "layer": 7,
+  "drape": {
+    "character": "hero_m",
+    "collideWith": [
+      "coat_short"
+    ],
+    "clearanceM": 0.007
+  },
+  "pieces": {
+    "front_A": {
+      "rect": [
+        7,
+        72
+      ],
+      "grid": [
+        4,
+        32
+      ],
+      "place": {
+        "axis": "torso",
+        "diag": {
+          "path": [
+            [
+              36,
+              [
+                "shoulderZ",
+                -0.04
+              ]
+            ],
+            [
+              -92,
+              [
+                "hipZ",
+                -0.03
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    "front_B": {
+      "rect": [
+        7,
+        72
+      ],
+      "grid": [
+        4,
+        32
+      ],
+      "place": {
+        "axis": "torso",
+        "diag": {
+          "path": [
+            [
+              -36,
+              [
+                "shoulderZ",
+                -0.04
+              ]
+            ],
+            [
+              92,
+              [
+                "hipZ",
+                -0.03
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    "back_A": {
+      "rect": [
+        7,
+        72
+      ],
+      "grid": [
+        4,
+        32
+      ],
+      "place": {
+        "axis": "torso",
+        "diag": {
+          "path": [
+            [
+              268,
+              [
+                "hipZ",
+                -0.03
+              ]
+            ],
+            [
+              144,
+              [
+                "shoulderZ",
+                -0.04
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    "back_B": {
+      "rect": [
+        7,
+        72
+      ],
+      "grid": [
+        4,
+        32
+      ],
+      "place": {
+        "axis": "torso",
+        "diag": {
+          "path": [
+            [
+              92,
+              [
+                "hipZ",
+                -0.03
+              ]
+            ],
+            [
+              216,
+              [
+                "shoulderZ",
+                -0.04
+              ]
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "edges": null,
+  "deleteBody": {
+    "marginCm": 6,
+    "maxGapCm": 1
+  }
+}

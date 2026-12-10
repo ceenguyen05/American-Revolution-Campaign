@@ -1,0 +1,267 @@
+/**
+ * TSL water (E-12c, ADR 0005 §5): one flat plane per body, unlit material that builds its own
+ * colour from depth, sky reflection and wave normals. No textures: the normals are the sum of
+ * four sines (water-math.ts), the depth is the water level minus the terrain's own height
+ * texture, so the shore, the soft edge and the foam follow the real ground.
+ *
+ * Per pixel: 4 sines and their slopes, 4 height-texture reads, a Fresnel mix, one sun glint.
+ * Alpha only matters in a thin band at the waterline; everywhere else the surface is opaque
+ * to the eye (blended, but depth-writing off so it never fights the terrain).
+ *
+ * Use: `const w = new Water(terrain.map, terrain.heightTexture, { level: -4.5 });
+ * scene.add(w.mesh);` then `w.update(camera, simSeconds, sky)` each frame (`attachWater`).
+ */
+import {
+  Mesh,
+  MeshBasicNodeMaterial,
+  PlaneGeometry,
+  Vector3,
+  type DataTexture,
+  type Node,
+  type PerspectiveCamera,
+} from 'three/webgpu';
+import {
+  cameraPosition,
+  color,
+  exp,
+  float,
+  length,
+  max,
+  mix,
+  normalize,
+  positionWorld,
+  pow,
+  reflect,
+  sin,
+  cos,
+  smoothstep,
+  uniform,
+  vec2,
+  vec3,
+} from 'three/tsl';
+import type { Engine } from '../../core/engine';
+import type { Heightmap } from '../../core/terrain/heightmap';
+import type { RenderSystem } from '../render-system';
+import type { SkyRig } from '../sky';
+import { makeHeightAt } from '../terrain/height-node';
+import { NORMAL_FADE_END, NORMAL_FADE_START, WAVES } from './water-math';
+
+export interface WaterOptions {
+  /** Water surface height, metres. */
+  level: number;
+  /** Extent in world XZ (default: the whole map). */
+  bounds?: { minX: number; maxX: number; minZ: number; maxZ: number };
+  /** Colour in shallows and in deep water. */
+  shallow?: number;
+  deep?: number;
+  /** Light absorption per metre of depth. */
+  absorption?: number;
+}
+
+export class Water {
+  readonly mesh: Mesh<PlaneGeometry, MeshBasicNodeMaterial>;
+  readonly level: number;
+  /** Drawn only while true (debug). */
+  enabled = true;
+
+  private readonly uTime = uniform(0);
+  private readonly uSunDir = uniform(new Vector3(0, 1, 0), 'vec3');
+  private readonly uSunColor = uniform(new Vector3(1, 1, 1), 'vec3');
+  private readonly uSky = uniform(new Vector3(0.7, 0.76, 0.84), 'vec3');
+  private readonly uDay = uniform(1);
+  private readonly uChop = uniform(1);
+  private readonly uFoam = uniform(1);
+  private readonly uAbsorb = uniform(0.55);
+
+  constructor(
+    readonly map: Heightmap,
+    heightTex: DataTexture,
+    options: WaterOptions,
+  ) {
+    this.level = options.level;
+    this.uAbsorb.value = options.absorption ?? 0.55;
+    const b = options.bounds ?? {
+      minX: map.originX,
+      maxX: map.originX + map.sizeX,
+      minZ: map.originZ,
+      maxZ: map.originZ + map.sizeZ,
+    };
+    const geometry = new PlaneGeometry(b.maxX - b.minX, b.maxZ - b.minZ, 1, 1);
+    geometry.rotateX(-Math.PI / 2);
+    this.mesh = new Mesh(geometry, this.buildMaterial(heightTex, options));
+    this.mesh.name = 'water';
+    this.mesh.position.set((b.minX + b.maxX) / 2, options.level, (b.minZ + b.maxZ) / 2);
+    this.mesh.castShadow = false;
+    this.mesh.receiveShadow = false;
+    this.mesh.frustumCulled = true;
+    this.mesh.renderOrder = 1; // after the opaque pass
+  }
+
+  get chop(): number {
+    return this.uChop.value;
+  }
+
+  set chop(v: number) {
+    this.uChop.value = Math.max(0, v);
+  }
+
+  get foam(): number {
+    return this.uFoam.value;
+  }
+
+  set foam(v: number) {
+    this.uFoam.value = Math.max(0, v);
+  }
+
+  /** Tracks time, the sun and the sky colour. Cheap: six uniform writes. */
+  update(_camera: PerspectiveCamera, seconds: number, sky: SkyRig): void {
+    this.uTime.value = seconds;
+    const s = sky.sun;
+    this.uSunDir.value.copy(s.position).sub(s.target.position).normalize();
+    const lit = Math.min(1, s.intensity / 3.2);
+    this.uSunColor.value.set(s.color.r * lit, s.color.g * lit, s.color.b * lit);
+    const fc = sky.fogColor.value;
+    this.uSky.value.set(fc.r, fc.g, fc.b);
+    // Unlit material: scale by the light the scene has, with a floor for moonlit water.
+    this.uDay.value = 0.12 + 0.88 * Math.min(1, s.intensity / 3.2);
+    this.mesh.visible = this.enabled;
+  }
+
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+
+  private buildMaterial(heightTex: DataTexture, options: WaterOptions): MeshBasicNodeMaterial {
+    const heightAt = makeHeightAt(this.map, heightTex);
+    const level = float(options.level);
+    const world = positionWorld;
+    const xz = vec2(world.x, world.z);
+    const t = this.uTime;
+
+    // Wave slope: sum over the table, same formulas as water-math.ts.
+    let dhdx: Node<'float'> = float(0);
+    let dhdz: Node<'float'> = float(0);
+    for (const w of WAVES) {
+      const k = (2 * Math.PI) / w.length;
+      const phase = xz.x
+        .mul(w.dx * k)
+        .add(xz.y.mul(w.dz * k))
+        .sub(t.mul(k * w.speed));
+      const c = cos(phase).mul(w.amp * k);
+      dhdx = dhdx.add(c.mul(w.dx));
+      dhdz = dhdz.add(c.mul(w.dz));
+    }
+    const toEye = cameraPosition.sub(world);
+    const dist = length(toEye);
+    const fade = float(1).sub(smoothstep(float(NORMAL_FADE_START), float(NORMAL_FADE_END), dist));
+    const slope = vec2(dhdx, dhdz).mul(this.uChop).mul(fade);
+    const normal = normalize(vec3(slope.x.negate(), 1, slope.y.negate()));
+    const view = normalize(toEye);
+
+    const depth = level.sub(heightAt(xz));
+    const alpha = smoothstep(float(0), float(0.18), depth);
+
+    // Body colour: absorbed light, shallow to deep.
+    const absorbed = float(1).sub(exp(depth.max(0).mul(this.uAbsorb).negate()));
+    const body = mix(color(options.shallow ?? 0x4f7a6a), color(options.deep ?? 0x1c3a46), absorbed);
+
+    // Reflection: the sky at the horizon colour, Fresnel-weighted, plus one sun glint.
+    const cosTheta = max(normal.dot(view), 0);
+    const oneMinus = float(1).sub(cosTheta);
+    const fresnel = float(0.02).add(float(0.98).mul(pow(oneMinus, 5)));
+    const refl = reflect(view.negate(), normal);
+    const glint = pow(max(refl.dot(this.uSunDir), 0), 220).mul(1.6);
+    const skyColor = this.uSky;
+    let surface = mix(body, skyColor, fresnel).add(this.uSunColor.mul(glint));
+
+    // Foam on the waterline: a band broken up by two crossing sines.
+    const breakup = sin(xz.x.mul(1.9).add(t.mul(0.8)))
+      .mul(sin(xz.y.mul(2.3).sub(t.mul(0.6))))
+      .mul(0.5)
+      .add(0.5);
+    const band = float(1).sub(smoothstep(float(0), float(0.3), depth));
+    const foam = smoothstep(float(0.35), float(0.7), breakup.add(band.mul(0.6)))
+      .mul(band)
+      .mul(this.uFoam);
+    surface = mix(surface, vec3(0.92, 0.94, 0.95), foam.mul(0.7));
+
+    const material = new MeshBasicNodeMaterial();
+    material.name = 'water';
+    material.transparent = true;
+    material.depthWrite = false;
+    material.colorNode = surface.mul(this.uDay);
+    material.opacityNode = alpha;
+    return material;
+  }
+}
+
+/**
+ * Adds the water to a render system and, when given, tells the grass where the waterline is.
+ * Stats under `state().sections.render.water`, the Water debug panel. Returns the detach function.
+ */
+export function attachWater(
+  engine: Engine,
+  render: RenderSystem,
+  water: Water,
+  onLevel?: (level: number) => void,
+): () => void {
+  render.scene.add(water.mesh);
+  onLevel?.(water.level);
+  const disposers = [
+    render.addPreRender('water', (camera) =>
+      water.update(camera, engine.loop.totalSteps / 60, render.sky),
+    ),
+    render.addStats('water', () => ({
+      level: water.level,
+      chop: water.chop,
+      foam: water.foam,
+      on: water.mesh.visible,
+    })),
+    // water                 the stats
+    // water, 'enabled', bool | 'chop', n | 'foam', 0..1   (tests, tuning)
+    engine.addCommand('water', (op, value) => {
+      switch (op) {
+        case undefined:
+        case 'state':
+          break;
+        case 'enabled':
+          water.enabled = Boolean(value);
+          break;
+        case 'chop':
+          water.chop = Number(value);
+          break;
+        case 'foam':
+          water.foam = Number(value);
+          break;
+        default:
+          throw new Error(`water: unknown op ${String(op)}`);
+      }
+      return { enabled: water.enabled, level: water.level, chop: water.chop, foam: water.foam };
+    }),
+    engine.debug.register('Water', (ui) => {
+      ui.number('level m', () => water.level);
+      ui.toggle(
+        'enabled',
+        () => water.enabled,
+        (v) => (water.enabled = v),
+      );
+      ui.number(
+        'chop',
+        () => water.chop,
+        (v) => (water.chop = v),
+        { min: 0, max: 4, step: 0.1 },
+      );
+      ui.number(
+        'foam',
+        () => water.foam,
+        (v) => (water.foam = v),
+        { min: 0, max: 1, step: 0.05 },
+      );
+    }),
+  ];
+  return () => {
+    for (const d of disposers) d();
+    render.scene.remove(water.mesh);
+  };
+}

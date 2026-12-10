@@ -1,0 +1,546 @@
+{
+  "$comment": "Third-party source files fetched by 00_fetch_sources.mjs into assets-src/raw/<file>. sha256 is pinned after the first verified download (null = trust on first use, recorded in .pipeline-state.json). Set enabled=false to skip a source. Mixamo files are never listed here: they need a login and are downloaded by hand into assets-src/raw/mixamo/. Licenses checked 2026-12-03 on the pack pages and the asset-pack index (docs/research/art-pipeline.md \u00a71.2). `generated` lists project-original assets made by pipeline steps (no download); 00 copies them into credits-pending.json for the record. CMU mocap trials (cmu-mocap-*) are single .asf/.amc files from mocap.cs.cmu.edu; terms checked 2026-12-04 on the site home page: \"free for use in research projects. You may include this data in commercially-sold products, but you may not resell this data directly, even in converted form.\" Fetch only the listed trials (the site asks not to crawl).",
+  "version": 1,
+  "sources": [
+    {
+      "id": "mpfb-makehuman_system_assets",
+      "kind": "mpfb-pack",
+      "enabled": true,
+      "title": "MakeHuman system assets (skins, eyes, eyebrows, eyelashes, teeth, tongue, hair, proxies)",
+      "file": "mpfb/makehuman_system_assets_cc0.zip",
+      "urls": [
+        "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+        "https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip"
+      ],
+      "sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+      "approxMB": 267,
+      "license": "CC0-1.0",
+      "licenseUrl": "http://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "author": "MakeHuman Community",
+      "credit": "MakeHuman system assets | MakeHuman Community | CC0 1.0 | http://static.makehumancommunity.org/assets/assetpacks.html"
+    },
+    {
+      "id": "mpfb-eyebrows01",
+      "kind": "mpfb-pack",
+      "enabled": true,
+      "title": "High-res eyebrows",
+      "file": "mpfb/eyebrows01_cc0.zip",
+      "urls": [
+        "https://files.makehumancommunity.org/asset_packs/eyebrows01/eyebrows01_cc0.zip",
+        "https://files2.makehumancommunity.org/asset_packs/eyebrows01/eyebrows01_cc0.zip"
+      ],
+      "sha256": "5425891dce613bef85c7117f7843cd49d57d1fb28127e76d77d2a2eaccb4fe78",
+      "approxMB": 10,
+      "license": "CC0-1.0",
+      "licenseUrl": "http://static.makehumancommunity.org/assets/assetpacks/eyebrows01.html",
+      "author": "Mindfront (MakeHuman Community)",
+      "credit": "eyebrows01 | Mindfront, MakeHuman Community | CC0 1.0 | http://static.makehumancommunity.org/assets/assetpacks/eyebrows01.html"
+    },
+    {
+      "id": "mpfb-eyelashes01",
+      "kind": "mpfb-pack",
+      "enabled": true,
+      "title": "High-res eyelashes",
+      "file": "mpfb/eyelashes01_cc0.zip",
+      "urls": [
+        "https://files.makehumancommunity.org/asset_packs/eyelashes01/eyelashes01_cc0.zip",
+        "https://files2.makehumancommunity.org/asset_packs/eyelashes01/eyelashes01_cc0.zip"
+      ],
+      "sha256": "b7b5eb97cfb930d93e8c067885801443bcab2dcbbe6c2c2cfff7ad87992077e8",
+      "approxMB": 3,
+      "license": "CC0-1.0",
+      "licenseUrl": "http://static.makehumancommunity.org/assets/assetpacks/eyelashes01.html",
+      "author": "Mindfront (MakeHuman Community)",
+      "credit": "eyelashes01 | Mindfront, MakeHuman Community | CC0 1.0 | http://static.makehumancommunity.org/assets/assetpacks/eyelashes01.html"
+    },
+    {
+      "id": "mpfb-visemes02",
+      "kind": "mpfb-pack",
+      "enabled": true,
+      "title": "Visemes 02 (15 Meta/Oculus visemes)",
+      "file": "mpfb/visemes02.zip",
+      "urls": [
+        "https://files.makehumancommunity.org/functional/visemes02.zip",
+        "https://files2.makehumancommunity.org/functional/visemes02.zip"
+      ],
+      "sha256": "a69ab6fb95ddd5f56f70acc7e859f5f9c6ae613c527d577ea1571eff2183d29e",
+      "approxMB": 0.1,
+      "license": "CC0-1.0",
+      "licenseUrl": "http://static.makehumancommunity.org/assets/assetpacks.html",
+      "licenseNote": "The asset-pack index lists the functional packs under CC0; the pack page itself states no license.",
+      "author": "Mika Suominen (MakeHuman Community)",
+      "credit": "Visemes 02 | Mika Suominen, MakeHuman Community | CC0 1.0 | http://static.makehumancommunity.org/assets/assetpacks.html"
+    },
+    {
+      "id": "mpfb-faceunits01",
+      "kind": "mpfb-pack",
+      "enabled": true,
+      "title": "Faceunits 01 (52 ARKit face units)",
+      "file": "mpfb/faceunits01.zip",
+      "urls": [
+        "https://files.makehumancommunity.org/functional/faceunits01.zip",
+        "https://files2.makehumancommunity.org/functional/faceunits01.zip"
+      ],
+      "sha256": "d113107bd7eb59f3af4df6fc0ec29bfcc593f496d0b336aec14f086a80ce7146",
+      "approxMB": 0.2,
+      "license": "CC0-1.0",
+      "licenseUrl": "http://static.makehumancommunity.org/assets/assetpacks.html",
+      "licenseNote": "The asset-pack index lists the functional packs under CC0; the pack page itself states no license.",
+      "author": "Mika Suominen (MakeHuman Community)",
+      "credit": "Faceunits 01 | Mika Suominen, MakeHuman Community | CC0 1.0 | http://static.makehumancommunity.org/assets/assetpacks.html"
+    },
+    {
+      "id": "mpfb-skins01",
+      "kind": "mpfb-pack",
+      "enabled": true,
+      "title": "Natural female skins",
+      "file": "mpfb/skins01_cc0.zip",
+      "urls": [
+        "https://files.makehumancommunity.org/asset_packs/skins01/skins01_cc0.zip",
+        "https://files2.makehumancommunity.org/asset_packs/skins01/skins01_cc0.zip"
+      ],
+      "sha256": "7495ab99287053bd19ff1636114e64b608994d9f7437fea6cc75ea387f96dba9",
+      "approxMB": 99,
+      "license": "CC0-1.0",
+      "licenseUrl": "http://static.makehumancommunity.org/assets/assetpacks/skins01.html",
+      "author": "Various (MakeHuman Community; per-skin authors on the pack page)",
+      "credit": "skins01 | MakeHuman Community (per-skin authors listed on the pack page) | CC0 1.0 | http://static.makehumancommunity.org/assets/assetpacks/skins01.html",
+      "approval": "Approved by the user 2026-12-03 (+171 MB, CC0, local only)"
+    },
+    {
+      "id": "mpfb-skins02",
+      "kind": "mpfb-pack",
+      "enabled": true,
+      "title": "Natural male skins",
+      "file": "mpfb/skins02_cc0.zip",
+      "urls": [
+        "https://files.makehumancommunity.org/asset_packs/skins02/skins02_cc0.zip",
+        "https://files2.makehumancommunity.org/asset_packs/skins02/skins02_cc0.zip"
+      ],
+      "sha256": "1613f1ef3afca53094511d26620ed7cf1d2dedc29ed3d384d60bdebe250698ae",
+      "approxMB": 72,
+      "license": "CC0-1.0",
+      "licenseUrl": "http://static.makehumancommunity.org/assets/assetpacks/skins02.html",
+      "author": "Various (MakeHuman Community; per-skin authors on the pack page)",
+      "credit": "skins02 | MakeHuman Community (per-skin authors listed on the pack page) | CC0 1.0 | http://static.makehumancommunity.org/assets/assetpacks/skins02.html",
+      "approval": "Approved by the user 2026-12-03 (+171 MB, CC0, local only)"
+    },
+    {
+      "id": "quaternius-ual1-standard",
+      "kind": "anim-pack",
+      "enabled": true,
+      "title": "Universal Animation Library, Standard tier (free portion of the kit; humanoid clips, FBX/GLB/Blend)",
+      "file": "quaternius/ual1_standard.zip",
+      "itch": {
+        "page": "https://quaternius.itch.io/universal-animation-library",
+        "file": "Universal Animation Library[Standard].zip"
+      },
+      "urls": [],
+      "sha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "approxMB": 15,
+      "license": "CC0-1.0",
+      "licenseUrl": "https://quaternius.com/packs/universalanimationlibrary.html",
+      "author": "Quaternius",
+      "credit": "Universal Animation Library (retargeted clips) | Quaternius | CC0 1.0 | https://quaternius.com/packs/universalanimationlibrary.html"
+    },
+    {
+      "id": "polyhaven-rough_linen-diff",
+      "kind": "texture",
+      "enabled": true,
+      "title": "Poly Haven Rough Linen 2K base color (linen shirt; tile 27 x 27 cm)",
+      "file": "polyhaven/rough_linen/rough_linen_diff_2k.jpg",
+      "urls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_diff_2k.jpg"
+      ],
+      "sha256": "e71016e08dfebea1dd4e8a2a675e3b617a889a782af782f1abb795906f4db1b4",
+      "approxMB": 5,
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "author": "Poly Haven (photography colormass, processing Rico Cilliers)",
+      "credit": "Rough Linen fabric texture | Poly Haven (colormass, Rico Cilliers) | CC0 1.0 | https://polyhaven.com/a/rough_linen"
+    },
+    {
+      "id": "polyhaven-rough_linen-nor-gl",
+      "kind": "texture",
+      "enabled": true,
+      "title": "Poly Haven Rough Linen 2K normal (OpenGL) (linen shirt; tile 27 x 27 cm)",
+      "file": "polyhaven/rough_linen/rough_linen_nor_gl_2k.jpg",
+      "urls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_nor_gl_2k.jpg"
+      ],
+      "sha256": "c5733ad50cfe0f90c546f3d4076590c1c78a4fd1a83c967cc9c92dc8175b99e6",
+      "approxMB": 5,
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "author": "Poly Haven (photography colormass, processing Rico Cilliers)",
+      "credit": "Rough Linen fabric texture | Poly Haven (colormass, Rico Cilliers) | CC0 1.0 | https://polyhaven.com/a/rough_linen"
+    },
+    {
+      "id": "polyhaven-rough_linen-arm",
+      "kind": "texture",
+      "enabled": true,
+      "title": "Poly Haven Rough Linen 2K AO/roughness/metal (glTF ORM order) (linen shirt; tile 27 x 27 cm)",
+      "file": "polyhaven/rough_linen/rough_linen_arm_2k.jpg",
+      "urls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_arm_2k.jpg"
+      ],
+      "sha256": "c5f29705fc1843c15f48ca187bec1d8b61bccb5859cbbf9a8b793eb172f0593b",
+      "approxMB": 5,
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "author": "Poly Haven (photography colormass, processing Rico Cilliers)",
+      "credit": "Rough Linen fabric texture | Poly Haven (colormass, Rico Cilliers) | CC0 1.0 | https://polyhaven.com/a/rough_linen"
+    },
+    {
+      "id": "polyhaven-caban-diff",
+      "kind": "texture",
+      "enabled": true,
+      "title": "Poly Haven Caban 2K base color (fulled wool broadcloth: waistcoat, breeches; tile 27 x 27 cm)",
+      "file": "polyhaven/caban/caban_diff_2k.jpg",
+      "urls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/caban/caban_diff_2k.jpg"
+      ],
+      "sha256": "c616fd58f9e0b484e664094d47632bd9d0d2247d943389b69e0e89465a68af77",
+      "approxMB": 5,
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "author": "Poly Haven (photography colormass, processing Rico Cilliers)",
+      "credit": "Caban fabric texture | Poly Haven (colormass, Rico Cilliers) | CC0 1.0 | https://polyhaven.com/a/caban"
+    },
+    {
+      "id": "polyhaven-caban-nor-gl",
+      "kind": "texture",
+      "enabled": true,
+      "title": "Poly Haven Caban 2K normal (OpenGL) (fulled wool broadcloth: waistcoat, breeches; tile 27 x 27 cm)",
+      "file": "polyhaven/caban/caban_nor_gl_2k.jpg",
+      "urls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/caban/caban_nor_gl_2k.jpg"
+      ],
+      "sha256": "837c536aebd668d449bd4c7b119d38767e9c4b58f3cdc8bfd25f233dcb628ea6",
+      "approxMB": 5,
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "author": "Poly Haven (photography colormass, processing Rico Cilliers)",
+      "credit": "Caban fabric texture | Poly Haven (colormass, Rico Cilliers) | CC0 1.0 | https://polyhaven.com/a/caban"
+    },
+    {
+      "id": "polyhaven-caban-arm",
+      "kind": "texture",
+      "enabled": true,
+      "title": "Poly Haven Caban 2K AO/roughness/metal (glTF ORM order) (fulled wool broadcloth: waistcoat, breeches; tile 27 x 27 cm)",
+      "file": "polyhaven/caban/caban_arm_2k.jpg",
+      "urls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/caban/caban_arm_2k.jpg"
+      ],
+      "sha256": "46ff2d45899578e0128d66600677f3f13161e8f7f8063fb9f9244748cd736345",
+      "approxMB": 5,
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "author": "Poly Haven (photography colormass, processing Rico Cilliers)",
+      "credit": "Caban fabric texture | Poly Haven (colormass, Rico Cilliers) | CC0 1.0 | https://polyhaven.com/a/caban"
+    },
+    {
+      "id": "polyhaven-jersey_melange-diff",
+      "kind": "texture",
+      "enabled": true,
+      "title": "Poly Haven Jersey Melange 2K base color (knitted wool stockings; tile 27 x 27 cm)",
+      "file": "polyhaven/jersey_melange/jersey_melange_diff_2k.jpg",
+      "urls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/jersey_melange/jersey_melange_diff_2k.jpg"
+      ],
+      "sha256": "257e6f6a0e56dade355c3ff94198733c323d04c1f6e8c9e0395f35c0671b7893",
+      "approxMB": 5,
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "author": "Poly Haven (photography colormass, processing Rico Cilliers)",
+      "credit": "Jersey Melange fabric texture | Poly Haven (colormass, Rico Cilliers) | CC0 1.0 | https://polyhaven.com/a/jersey_melange"
+    },
+    {
+      "id": "polyhaven-jersey_melange-nor-gl",
+      "kind": "texture",
+      "enabled": true,
+      "title": "Poly Haven Jersey Melange 2K normal (OpenGL) (knitted wool stockings; tile 27 x 27 cm)",
+      "file": "polyhaven/jersey_melange/jersey_melange_nor_gl_2k.jpg",
+      "urls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/jersey_melange/jersey_melange_nor_gl_2k.jpg"
+      ],
+      "sha256": "a3ca5e06d5a8a1d28398826c64d5fbaf109629bbd6dee0f3a82661acadb0e580",
+      "approxMB": 5,
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "author": "Poly Haven (photography colormass, processing Rico Cilliers)",
+      "credit": "Jersey Melange fabric texture | Poly Haven (colormass, Rico Cilliers) | CC0 1.0 | https://polyhaven.com/a/jersey_melange"
+    },
+    {
+      "id": "polyhaven-jersey_melange-arm",
+      "kind": "texture",
+      "enabled": true,
+      "title": "Poly Haven Jersey Melange 2K AO/roughness/metal (glTF ORM order) (knitted wool stockings; tile 27 x 27 cm)",
+      "file": "polyhaven/jersey_melange/jersey_melange_arm_2k.jpg",
+      "urls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/jersey_melange/jersey_melange_arm_2k.jpg"
+      ],
+      "sha256": "921b7564d8fb19839847114445b2f6c541ccee9377ccf265cb241bd54f98c2e5",
+      "approxMB": 5,
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "author": "Poly Haven (photography colormass, processing Rico Cilliers)",
+      "credit": "Jersey Melange fabric texture | Poly Haven (colormass, Rico Cilliers) | CC0 1.0 | https://polyhaven.com/a/jersey_melange"
+    },
+    {
+      "id": "cmu-mocap-07-asf",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 07 skeleton",
+      "file": "cmu/07.asf",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/07/07.asf"
+      ],
+      "sha256": "c29414591d76a34885bff0b04a2666bf9659f869751a2549591c55277cf95b04",
+      "approxMB": 0.01,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    },
+    {
+      "id": "cmu-mocap-07_12-amc",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 07 trial 07_12",
+      "file": "cmu/07_12.amc",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/07/07_12.amc"
+      ],
+      "sha256": "f017a78b4431e73ade6cd20d0d2323fc6e451dd4e43c247ddb19a19e6a2df6f2",
+      "approxMB": 0.18,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    },
+    {
+      "id": "cmu-mocap-16-asf",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 16 skeleton",
+      "file": "cmu/16.asf",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/16/16.asf"
+      ],
+      "sha256": "2323f876564610f84bfbec9b90b8ebffb57515673b7f4a45b0fb0849af465bdb",
+      "approxMB": 0.01,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    },
+    {
+      "id": "cmu-mocap-16_35-amc",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 16 trial 16_35",
+      "file": "cmu/16_35.amc",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/16/16_35.amc"
+      ],
+      "sha256": "28e83b8ee8ff46e15cb7d41d5e77faaefe3e06cf165f05fb18dd348457bdf387",
+      "approxMB": 0.12,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    },
+    {
+      "id": "cmu-mocap-16_45-amc",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 16 trial 16_45",
+      "file": "cmu/16_45.amc",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/16/16_45.amc"
+      ],
+      "sha256": "072d63ac1df9e0a849b9ae1d4b1ad6607433849dad14f08f993c12bfc25ac2cf",
+      "approxMB": 0.1,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    },
+    {
+      "id": "cmu-mocap-81-asf",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 81 skeleton",
+      "file": "cmu/81.asf",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/81/81.asf"
+      ],
+      "sha256": "f8c2a72d8621c413543d2157788379427c95304abd9ab2fee319723c390f6fdf",
+      "approxMB": 0.01,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    },
+    {
+      "id": "cmu-mocap-81_04-amc",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 81 trial 81_04",
+      "file": "cmu/81_04.amc",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/81/81_04.amc"
+      ],
+      "sha256": "8833484eccf6c871bc161181b74f3ea412aca751fe5a0fcce777b99fa0a8259c",
+      "approxMB": 0.73,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    },
+    {
+      "id": "cmu-mocap-139-asf",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 139 skeleton",
+      "file": "cmu/139.asf",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/139/139.asf"
+      ],
+      "sha256": "c72f244092c214c2c4fd496d214a20ec7bb58dbb626458dda2a2b953a465ae85",
+      "approxMB": 0.01,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    },
+    {
+      "id": "cmu-mocap-139_31-amc",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 139 trial 139_31",
+      "file": "cmu/139_31.amc",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/139/139_31.amc"
+      ],
+      "sha256": "85bd68abca6cc756383954662e1be4b4463a8cbbf88aaed183f112cfbbd0fd57",
+      "approxMB": 1.61,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    },
+    {
+      "id": "cmu-mocap-139_19-amc",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 139 trial 139_19",
+      "file": "cmu/139_19.amc",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/139/139_19.amc"
+      ],
+      "sha256": "8ae892f654a6699f73fed244695e5a4a0da4e71666f85fa6b04482b6fbe05968",
+      "approxMB": 0.76,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    },
+    {
+      "id": "cmu-mocap-143-asf",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 143 skeleton",
+      "file": "cmu/143.asf",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/143/143.asf"
+      ],
+      "sha256": "6d7207da3bb9eceeaa32f23fb641b69f5836d11242b00c052e7d64f0cbe20a35",
+      "approxMB": 0.01,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    },
+    {
+      "id": "cmu-mocap-143_39-amc",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 143 trial 143_39",
+      "file": "cmu/143_39.amc",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/143/143_39.amc"
+      ],
+      "sha256": "eb7689a55c369a52a2461f083d1d246d2f0517163305ef3b56843f68935a7f64",
+      "approxMB": 0.82,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    },
+    {
+      "id": "cmu-mocap-143_40-amc",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 143 trial 143_40",
+      "file": "cmu/143_40.amc",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/143/143_40.amc"
+      ],
+      "sha256": "aae79799a23704fe566c84cb9a609266f05d425a780c88654dcce20a93392931",
+      "approxMB": 0.73,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    },
+    {
+      "id": "cmu-mocap-143_41-amc",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 143 trial 143_41",
+      "file": "cmu/143_41.amc",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/143/143_41.amc"
+      ],
+      "sha256": "2108c2facfc08f2440ee3ad45413346a9cc0d3fe896d19f731dfb06d1b3f0a7d",
+      "approxMB": 0.89,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    },
+    {
+      "id": "cmu-mocap-07_04-amc",
+      "kind": "mocap-file",
+      "enabled": true,
+      "title": "CMU Graphics Lab Motion Capture Database, subject 07 trial 07_04",
+      "file": "cmu/07_04.amc",
+      "urls": [
+        "http://mocap.cs.cmu.edu/subjects/07/07_04.amc"
+      ],
+      "sha256": "c37994b8eefa0cf30d1822db05e698f7ce6098400b462cc0fadd185cafa3301e",
+      "approxMB": 0.18,
+      "license": "CMU-Mocap-terms",
+      "licenseUrl": "http://mocap.cs.cmu.edu/",
+      "author": "Carnegie Mellon University Graphics Lab (NSF EIA-0196217)",
+      "credit": "CMU Graphics Lab Motion Capture Database (retargeted clips) | Carnegie Mellon University; database created with funding from NSF EIA-0196217 | free to include in products, no resale of the data | http://mocap.cs.cmu.edu/"
+    }
+  ],
+  "generated": [
+    {
+      "id": "skin-detail-procedural",
+      "title": "Tiling skin detail normal + cavity (pores, skin lines) and the shared skin mask",
+      "producedBy": [
+        "45_skin_shader.mjs (detailNormal block of specs/skin-shader.json, seeded)",
+        "40_skin_mask.py (from the MakeHuman base mesh)"
+      ],
+      "license": "Project-original (procedural, no third-party image data)",
+      "author": "American Revolution: Campaign art pipeline",
+      "licenseUrl": null,
+      "credit": null,
+      "note": "No CREDITS.md row needed for the detail texture. The mask is derived from the MakeHuman base mesh (CC0), already covered by the MakeHuman row."
+    }
+  ]
+}

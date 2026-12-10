@@ -1,0 +1,49 @@
+{
+  "$comment": "ART-06 character pool for the archetype id militia-man (SLICE_CHARACTERS; M10 g-medford, g-clarke-guard, g-lexington-green; M11 g-militia-line and its named men; M12 g-acton and the Acton men). Same heads and colourways as civilian-farmer (R-08 §1: no militia uniform, the gear layer marks the militiaman); see civilian-farmer.json. Prince Estabrook (M11) is pinned to pool_m07 and that head is kept out of M11's group draws.",
+  "id": "militia-man",
+  "label": "Massachusetts militia and minute men, April 1775 (M1 civilian man; gear from the loadout)",
+  "base": "hero_m",
+  "outfit": "male-civilian-farmer",
+  "hair": "natural",
+  "heads": {
+    "pool_m01": 1,
+    "pool_m02": 1,
+    "pool_m03": 0.8,
+    "pool_m04": 1,
+    "pool_m05": 1,
+    "pool_m06": 0.035,
+    "pool_m07": 0.035,
+    "pool_m08": 0.03
+  },
+  "colorwaysFrom": "civilian-farmer",
+  "guarantees": [
+    {
+      "id": "s58-g-concord",
+      "scopes": [
+        {
+          "mission": "a4-north-bridge",
+          "group": "g-concord"
+        }
+      ],
+      "min": 2,
+      "match": {
+        "ancestry": [
+          "african"
+        ]
+      },
+      "source": "ADR 0012 S-58; m12-bridge-and-road.md section 9 (R-E). M12 g-concord is declared as civilian-farmer today, where the same rule applies; kept here so the two Black militiamen survive a switch of that group to the militia-man archetype"
+    }
+  ],
+  "pins": [
+    {
+      "actor": "estabrook",
+      "missions": [
+        "a4-lexington-green"
+      ],
+      "head": "pool_m07",
+      "colorway": "cw-brown",
+      "reserve": true,
+      "note": "Prince Estabrook of Lexington, enslaved, about 34 in 1775 (NPS); wounded on the Green. No unique head in the slice; a pool face that no one else in M11 wears"
+    }
+  ]
+}

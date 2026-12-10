@@ -1,0 +1,64 @@
+/**
+ * Character pools and the registries: every shared pool the common pack carries can be named
+ * by a script, and every character a mission uses is drawn from a pool or a stand-in.
+ */
+import { existsSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { STAND_IN_POOLS } from '../../src/gameplay/npc/looks';
+import { M10, M11, M12 } from '../../src/missions/data';
+import { M13 } from '../../src/missions/data/m13-breeds-hill';
+import { M14 } from '../../src/missions/data/m14-night-crossing';
+import { M15 } from '../../src/missions/data/m15-crossing-the-ice';
+import { M16 } from '../../src/missions/data/m16-oriskany';
+import { M17 } from '../../src/missions/data/m17-bemis-heights';
+import { M18 } from '../../src/missions/data/m18-winter-camp';
+import { M19 } from '../../src/missions/data/m19-the-hottest-day';
+import { M20 } from '../../src/missions/data/m20-camden';
+import { M21 } from '../../src/missions/data/m21-the-ridge';
+import { M22 } from '../../src/missions/data/m22-cowpens';
+import { M23 } from '../../src/missions/data/m23-redoubt-10';
+import { M24 } from '../../src/missions/data/m24-evacuation-day';
+import { SLICE_CHARACTERS } from '../../src/missions/data/registries';
+
+const COMMON = resolve('public/packs/common');
+const poolIds = (): string[] => {
+  const dir = readdirSync(COMMON)[0];
+  return dir ? readdirSync(resolve(COMMON, dir, 'pools')) : [];
+};
+/** Pools that are a player outfit (with its per-sex cut), not a character archetype. */
+const OUTFIT_POOLS = new Set(['camp-water-carrier', 'camp-water-carrier-f']);
+/** Characters no pool covers yet (no nation-specific kit, no child body). */
+const NO_POOL = new Set(['native-man', 'native-woman', 'hero_m']);
+/** Nation-named Native characters (`oneida-man`, `seneca-man`...): no pool until art has sourced kit (ADR 0011). */
+const NATION_CHARACTER =
+  /^(native|oneida|seneca|mohawk|cayuga|onondaga|tuscarora|cherokee|shawnee|mingo|delaware|lenape|catawba)-(man|woman)$/;
+
+describe('character pools and registries', () => {
+  it.skipIf(!existsSync(COMMON))('every shared pool is a registered character', () => {
+    const reg = new Set<string>(SLICE_CHARACTERS);
+    const missing = poolIds().filter((p) => !OUTFIT_POOLS.has(p) && !reg.has(p));
+    expect(missing).toEqual([]);
+  });
+
+  it.skipIf(!existsSync(COMMON))('every character a mission uses has a pool or a stand-in', () => {
+    const pools = new Set(poolIds());
+    const bare: string[] = [];
+    for (const m of [M10, M11, M12, M13, M14, M15, M16, M17, M18, M19, M20, M21, M22, M23, M24]) {
+      const used = new Set([
+        ...m.actors.map((a) => a.character),
+        ...m.groups.map((g) => g.character),
+      ]);
+      for (const c of used)
+        if (!pools.has(c) && !STAND_IN_POOLS[c] && !NO_POOL.has(c) && !NATION_CHARACTER.test(c))
+          bare.push(`${m.id}:${c}`);
+    }
+    expect(bare).toEqual([]);
+  });
+
+  it('stand-in targets are real pools', () => {
+    if (!existsSync(COMMON)) return;
+    const pools = new Set(poolIds());
+    for (const t of Object.values(STAND_IN_POOLS)) expect(pools.has(t), t).toBe(true);
+  });
+});

@@ -1,0 +1,8 @@
+{
+  "$comment": "ART-13 budgets (checked by 59_ship_optimize.mjs and 59_ship_impostor.mjs). Triangle caps are per LOD. A ship is set dressing seen far off, sometimes close from a boat: LOD0 inside about 120 m, LOD1 to about 350 m, LOD2 to about 900 m, then the 12-frame ring impostor. glb caps are the geometry file alone (textures external). Set pack ceilings (ADR 0010): 10 MB Low, 30 MB High per location set, planning average 7 / 20 (set-04-boston Low is at 1.5 MB before the ship).",
+  "version": 1,
+  "assets": {
+    "ship": { "trisPerLod": [24000, 8000, 2200], "maxGlbBytes": 524288, "maxMaterials": 16, "maxLowBytes": 1572864, "maxHighBytes": 6291456 },
+    "impostor": { "trisPerLod": [4, 0, 0], "maxGlbBytes": 4096, "maxMaterials": 1 }
+  }
+}

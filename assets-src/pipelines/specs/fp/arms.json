@@ -1,0 +1,137 @@
+{
+ "$comment": "ART-09 arms-only view-model meshes cut from the dressed outfit glbs (77_fp_optimize.mjs): LOD0 triangles whose vertices carry at least keepWeight of their weight on the listed bones. The skin keeps forearm and hand (sleeves cover the rest), garments keep upper arm to hand; the cut edge sits at the shoulder, behind the near plane. ART-16: the body carries the hero's own skin maps (skin) on the body's skin-atlas UVs.",
+ "version": 2,
+ "lod": 0,
+ "keepWeight": 0.5,
+ "outfits": [
+  "male-civilian-farmer",
+  "british-line-infantry",
+  "british-light-infantry",
+  "british-gunner"
+ ],
+ "budget": {
+  "maxTris": 16000,
+  "maxGlbBytes": 409600
+ },
+ "bodyJoints": "^(Left|Right)(ForeArm|Hand)",
+ "garmentJoints": "^(Left|Right)(Arm|ForeArm|Hand)",
+ "skipParts": [
+  "waistcoat"
+ ],
+ "skin": {
+  "$comment": "Skin maps of the player character (out/characters/<character>/tex/1k), referenced from the arms glb by relative URI inside the pack (../../characters/<character>/tex/<tier>); normalScale is the character glb's.",
+  "character": "hero_m",
+  "dir": "out/characters/hero_m/tex/1k",
+  "uriDir": "../../characters/hero_m/tex/1k",
+  "normalScale": 0.6
+ },
+ "variants": [
+  {
+   "id": "militia-minuteman",
+   "from": "british-line-infantry",
+   "drop": [
+    "facing",
+    "buttons"
+   ],
+   "tints": {
+    "coat": "#6B5239"
+   },
+   "r08": "section 1.1 Coat: wool frock coat, small or no cuffs by 1775; brown homespun #6B5239 (palette), blue, grey or brown all documented [1][5]; the coat sleeve of the British pattern without facing or buttons, shirt cuff at the wrist; the 'cloth colour' or blue coat is a recolour (G for the sleeve cut)"
+  },
+  {
+   "id": "continental-light-infantry",
+   "from": "british-line-infantry",
+   "drop": [
+    "buttons"
+   ],
+   "tints": {
+    "coat": "#2B4A8B",
+    "facing": "#EDE9DD"
+   },
+   "r08": "section 5.1 1779 regulations: wool regimental coat, blue (royal blue #2B4A8B, palette), facings by region, New England white; white metal buttons are not modelled on the sleeve [26][27]; the sleeve cut is the British one (G)"
+  },
+  {
+   "id": "sailor",
+   "from": "british-line-infantry",
+   "drop": [
+    "facing",
+    "buttons"
+   ],
+   "tints": {
+    "coat": "#2E3F66"
+   },
+   "r08": "section 5.5 Seaman: short jacket, often blue (dark indigo #2E3F66, palette), checked or white shirt [37][13][14]; detail search only, the sleeve cut is the British one (G)"
+  },
+  {
+   "id": "hunting-shirt",
+   "from": "hunting-shirt",
+   "drop": [
+    "buttons"
+   ],
+   "tints": {
+    "coat": "#7A6A4A"
+   },
+   "r08": "section 5.1 / 5.5 hunting shirt: leaf-brown linen frock, 'a dry or fading leaf' #7A6A4A (V [26][14]); the frock's sleeve (a stand-in cut from the regimental coat pattern, G); no fringed cape on the sleeve; ART-21"
+  },
+  {
+   "id": "militia-winter",
+   "from": "hunting-shirt",
+   "drop": [
+    "buttons"
+   ],
+   "tints": {
+    "coat": "#6A604F"
+   },
+   "r08": "section 1.1 and 2 cold weather: a wool great coat, grey-brown homespun (V [1]); the knee-length frock's sleeve stands in for the great coat (G); ART-21"
+  },
+  {
+   "id": "civilian-surtout",
+   "from": "hunting-shirt",
+   "drop": [
+    "buttons"
+   ],
+   "tints": {
+    "coat": "#4B4036"
+   },
+   "r08": "section 2 / 9.1: a gentleman's or tradesman's surtout (overcoat) in dark wool, dark grey-brown #4B4036 (G shade); the frock sleeve stands in (G); ART-21"
+  },
+  {
+   "id": "continental-worn",
+   "from": "continental-worn",
+   "drop": [
+    "buttons"
+   ],
+   "tints": {},
+   "r08": "section 5.1 1775 to 1778: a mixed civilian coat, faded indigo #3E4F73, no contrasting facing; the short coat sleeve (V [26][14]); ART-21"
+  },
+  {
+   "id": "hessian-musketeer",
+   "from": "hessian-musketeer",
+   "drop": [
+    "buttons"
+   ],
+   "tints": {},
+   "r08": "section 5.2: blue coat in the Prussian style #2A3C66, red facing a G (V [26][28]); ART-21"
+  },
+  {
+   "id": "brunswick-grenadier",
+   "from": "hessian-musketeer",
+   "drop": [
+    "buttons"
+   ],
+   "tints": {
+    "facing": "#D8B23C"
+   },
+   "r08": "section 5.2: Brunswick, blue coat (V [26][28]); yellow facing a G; ART-21"
+  },
+  {
+   "id": "french-grenadier",
+   "from": "french-grenadier",
+   "drop": [
+    "buttons"
+   ],
+   "tints": {},
+   "r08": "section 5.3: white wool coat (V partial [26][29]); the facing is unconfirmed (G); ART-21"
+  }
+ ]
+}

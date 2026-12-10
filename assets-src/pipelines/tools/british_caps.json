@@ -1,0 +1,278 @@
+{
+  "british-line-infantry": {
+    "maxPokeThrough": 0,
+    "maxTriangleIntersections": 0,
+    "maxSelfIntersections": {
+      "shirt": 238,
+      "breeches": 104,
+      "stockings": 167,
+      "gaiters": 986,
+      "waistcoat": 616,
+      "coat": 326,
+      "stock": 117,
+      "facing": 132,
+      "collar": 31,
+      "belts": 390,
+      "hat": 97
+    },
+    "poses": {
+      "idle": {
+        "maxPokeThrough": 63,
+        "maxTriangleIntersections": 214,
+        "maxSelfIntersections": {
+          "shirt": 256,
+          "breeches": 90,
+          "stockings": 201,
+          "gaiters": 984,
+          "waistcoat": 548,
+          "coat": 363,
+          "stock": 132,
+          "facing": 139,
+          "collar": 33,
+          "belts": 363,
+          "hat": 95
+        }
+      },
+      "crouch": {
+        "maxPokeThrough": 469,
+        "maxTriangleIntersections": 3337,
+        "maxSelfIntersections": {
+          "shirt": 236,
+          "breeches": 1023,
+          "stockings": 332,
+          "gaiters": 1096,
+          "waistcoat": 629,
+          "coat": 1094,
+          "stock": 119,
+          "facing": 163,
+          "collar": 44,
+          "belts": 372,
+          "hat": 95
+        }
+      },
+      "walk 25%": {
+        "maxPokeThrough": 70,
+        "maxTriangleIntersections": 253,
+        "maxSelfIntersections": {
+          "shirt": 249,
+          "breeches": 150,
+          "stockings": 187,
+          "gaiters": 968,
+          "waistcoat": 555,
+          "coat": 432,
+          "stock": 139,
+          "facing": 130,
+          "collar": 31,
+          "belts": 366,
+          "hat": 95
+        }
+      },
+      "walk 75%": {
+        "maxPokeThrough": 82,
+        "maxTriangleIntersections": 249,
+        "maxSelfIntersections": {
+          "shirt": 234,
+          "breeches": 159,
+          "stockings": 190,
+          "gaiters": 977,
+          "waistcoat": 574,
+          "coat": 535,
+          "stock": 139,
+          "facing": 130,
+          "collar": 35,
+          "belts": 379,
+          "hat": 95
+        }
+      }
+    }
+  },
+  "british-gunner": {
+    "maxPokeThrough": 0,
+    "maxTriangleIntersections": 0,
+    "maxSelfIntersections": {
+      "shirt": 167,
+      "breeches": 130,
+      "stockings": 258,
+      "gaiters": 966,
+      "waistcoat": 561,
+      "coat": 592,
+      "stock": 117,
+      "facing": 124,
+      "lining": 225,
+      "lace": 29,
+      "collar": 29,
+      "belts": 421,
+      "hat": 115,
+      "tape": 0
+    },
+    "poses": {
+      "idle": {
+        "maxPokeThrough": 30,
+        "maxTriangleIntersections": 276,
+        "maxSelfIntersections": {
+          "shirt": 154,
+          "breeches": 117,
+          "stockings": 266,
+          "gaiters": 971,
+          "waistcoat": 502,
+          "coat": 636,
+          "stock": 134,
+          "facing": 110,
+          "lining": 297,
+          "lace": 49,
+          "collar": 29,
+          "belts": 374,
+          "hat": 117,
+          "tape": 0
+        }
+      },
+      "crouch": {
+        "maxPokeThrough": 570,
+        "maxTriangleIntersections": 4052,
+        "maxSelfIntersections": {
+          "shirt": 134,
+          "breeches": 1030,
+          "stockings": 429,
+          "gaiters": 1091,
+          "waistcoat": 504,
+          "coat": 1230,
+          "stock": 119,
+          "facing": 159,
+          "lining": 462,
+          "lace": 71,
+          "collar": 44,
+          "belts": 379,
+          "hat": 115,
+          "tape": 0
+        }
+      },
+      "walk 25%": {
+        "maxPokeThrough": 68,
+        "maxTriangleIntersections": 500,
+        "maxSelfIntersections": {
+          "shirt": 150,
+          "breeches": 163,
+          "stockings": 339,
+          "gaiters": 979,
+          "waistcoat": 546,
+          "coat": 607,
+          "stock": 139,
+          "facing": 102,
+          "lining": 330,
+          "lace": 44,
+          "collar": 35,
+          "belts": 377,
+          "hat": 117,
+          "tape": 0
+        }
+      },
+      "walk 75%": {
+        "maxPokeThrough": 61,
+        "maxTriangleIntersections": 593,
+        "maxSelfIntersections": {
+          "shirt": 150,
+          "breeches": 167,
+          "stockings": 394,
+          "gaiters": 975,
+          "waistcoat": 533,
+          "coat": 621,
+          "stock": 148,
+          "facing": 106,
+          "lining": 363,
+          "lace": 40,
+          "collar": 31,
+          "belts": 390,
+          "hat": 113,
+          "tape": 0
+        }
+      }
+    }
+  },
+  "british-light-infantry": {
+    "maxPokeThrough": 0,
+    "maxTriangleIntersections": 0,
+    "maxSelfIntersections": {
+      "shirt": 238,
+      "breeches": 93,
+      "stockings": 167,
+      "gaiters": 986,
+      "waistcoat": 665,
+      "coat": 306,
+      "stock": 117,
+      "facing": 99,
+      "collar": 31,
+      "belts": 438,
+      "hat": 0
+    },
+    "poses": {
+      "idle": {
+        "maxPokeThrough": 66,
+        "maxTriangleIntersections": 209,
+        "maxSelfIntersections": {
+          "shirt": 260,
+          "breeches": 90,
+          "stockings": 201,
+          "gaiters": 984,
+          "waistcoat": 616,
+          "coat": 332,
+          "stock": 132,
+          "facing": 104,
+          "collar": 33,
+          "belts": 385,
+          "hat": 0
+        }
+      },
+      "crouch": {
+        "maxPokeThrough": 444,
+        "maxTriangleIntersections": 2868,
+        "maxSelfIntersections": {
+          "shirt": 240,
+          "breeches": 1021,
+          "stockings": 332,
+          "gaiters": 1096,
+          "waistcoat": 691,
+          "coat": 814,
+          "stock": 119,
+          "facing": 139,
+          "collar": 46,
+          "belts": 383,
+          "hat": 0
+        }
+      },
+      "walk 25%": {
+        "maxPokeThrough": 71,
+        "maxTriangleIntersections": 215,
+        "maxSelfIntersections": {
+          "shirt": 260,
+          "breeches": 143,
+          "stockings": 187,
+          "gaiters": 968,
+          "waistcoat": 616,
+          "coat": 317,
+          "stock": 139,
+          "facing": 97,
+          "collar": 31,
+          "belts": 392,
+          "hat": 0
+        }
+      },
+      "walk 75%": {
+        "maxPokeThrough": 79,
+        "maxTriangleIntersections": 220,
+        "maxSelfIntersections": {
+          "shirt": 247,
+          "breeches": 148,
+          "stockings": 190,
+          "gaiters": 977,
+          "waistcoat": 570,
+          "coat": 354,
+          "stock": 139,
+          "facing": 93,
+          "collar": 33,
+          "belts": 401,
+          "hat": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,931 @@
+{
+  "$comment": "Man's wool breeches, 1775 New England (docs/research/uniforms-and-clothing.md §1.1 Breeches, V [1][6]): full seat, legs close below the knee, knee bands that button or buckle, no belt, waistband at the natural waist. Front fall (flap) and the laced back gap of the waistband are details for ART-06 (buttons, flap edge as a normal detail); in v1 the fall is sewn closed along the centre front. Pattern in cm: u left to right seen from outside, v from the knee-band seam up. A side given as {pts, n} is sampled with n grid segments per polyline segment, so seam break points (the crotch point) land on grid vertices. Placement: below the crotch the rows wrap the leg axis, above it the torso axis, blended between the keys. ART-05c: anchors hold the crotch junction (where the inseams meet the centre seams) on the body's crotch and the lowest centre-seam rows on the midline, front and back; without them the junction sagged 14 cm and hung as a flap between the legs.",
+  "id": "breeches_wool",
+  "name": "Breeches, wool, 1775",
+  "r08": "§1.1 Breeches: full seat, tight legs below the knee, flap front, knee bands, laced back, no belt; wool smallclothes (V [1][6]); stockings roll over the knee band",
+  "fabric": "wool_broadcloth",
+  "layer": 2,
+  "drape": {
+    "character": "hero_m",
+    "collideWith": [],
+    "frames": 60,
+    "clearanceM": 0.016,
+    "settleFrames": 15,
+    "tightsCollider": true
+  },
+  "sim": {
+    "mass": 0.35,
+    "tension": 30,
+    "compression": 8,
+    "shear": 10,
+    "bending": 4.0,
+    "air": 1.0,
+    "quality": 10,
+    "collisionDistance": 0.004,
+    "sewingForceMax": 4.0,
+    "gravity": 1.0,
+    "selfCollision": true
+  },
+  "pieces": {
+    "front_L": {
+      "sides": {
+        "bottom": [
+          [
+            0,
+            0
+          ],
+          [
+            19,
+            0
+          ]
+        ],
+        "right": {
+          "pts": [
+            [
+              19,
+              0
+            ],
+            [
+              22,
+              40
+            ],
+            [
+              23,
+              52
+            ],
+            [
+              22,
+              66
+            ]
+          ],
+          "n": [
+            20,
+            6,
+            7
+          ]
+        },
+        "top": [
+          [
+            -3,
+            66
+          ],
+          [
+            22,
+            66
+          ]
+        ],
+        "left": {
+          "pts": [
+            [
+              0,
+              0
+            ],
+            [
+              -1,
+              38
+            ],
+            [
+              -2.5,
+              42
+            ],
+            [
+              -3,
+              50
+            ],
+            [
+              -3,
+              66
+            ]
+          ],
+          "n": [
+            19,
+            2,
+            4,
+            8
+          ]
+        }
+      },
+      "grid": [
+        12,
+        33
+      ],
+      "place": {
+        "inflateMax": 1.1,
+        "station": [
+          [
+            0,
+            [
+              "kneeZ",
+              -0.075
+            ]
+          ],
+          [
+            38,
+            [
+              "crotchZ",
+              0.0
+            ]
+          ],
+          [
+            66,
+            [
+              "waistZ",
+              -0.035
+            ]
+          ]
+        ],
+        "keys": [
+          {
+            "v": 0,
+            "axis": "leg_L",
+            "u": [
+              [
+                0,
+                -90
+              ],
+              [
+                19,
+                90
+              ]
+            ]
+          },
+          {
+            "v": 36,
+            "axis": "leg_L",
+            "u": [
+              [
+                -1,
+                -90
+              ],
+              [
+                22,
+                90
+              ]
+            ]
+          },
+          {
+            "v": 50,
+            "axis": "torso",
+            "u": [
+              [
+                -3,
+                0
+              ],
+              [
+                22,
+                92
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "front_R": {
+      "sides": {
+        "bottom": [
+          [
+            0,
+            0
+          ],
+          [
+            19,
+            0
+          ]
+        ],
+        "left": {
+          "pts": [
+            [
+              0,
+              0
+            ],
+            [
+              -3,
+              40
+            ],
+            [
+              -4,
+              52
+            ],
+            [
+              -3,
+              66
+            ]
+          ],
+          "n": [
+            20,
+            6,
+            7
+          ]
+        },
+        "top": [
+          [
+            -3,
+            66
+          ],
+          [
+            22,
+            66
+          ]
+        ],
+        "right": {
+          "pts": [
+            [
+              19,
+              0
+            ],
+            [
+              20,
+              38
+            ],
+            [
+              21.5,
+              42
+            ],
+            [
+              22,
+              50
+            ],
+            [
+              22,
+              66
+            ]
+          ],
+          "n": [
+            19,
+            2,
+            4,
+            8
+          ]
+        }
+      },
+      "grid": [
+        12,
+        33
+      ],
+      "place": {
+        "inflateMax": 1.1,
+        "station": [
+          [
+            0,
+            [
+              "kneeZ",
+              -0.075
+            ]
+          ],
+          [
+            38,
+            [
+              "crotchZ",
+              0.0
+            ]
+          ],
+          [
+            66,
+            [
+              "waistZ",
+              -0.035
+            ]
+          ]
+        ],
+        "keys": [
+          {
+            "v": 0,
+            "axis": "leg_R",
+            "u": [
+              [
+                0,
+                90
+              ],
+              [
+                19,
+                -90
+              ]
+            ]
+          },
+          {
+            "v": 36,
+            "axis": "leg_R",
+            "u": [
+              [
+                -3,
+                90
+              ],
+              [
+                20,
+                -90
+              ]
+            ]
+          },
+          {
+            "v": 50,
+            "axis": "torso",
+            "u": [
+              [
+                -3,
+                -92
+              ],
+              [
+                22,
+                0
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "back_L": {
+      "sides": {
+        "bottom": [
+          [
+            0,
+            0
+          ],
+          [
+            19,
+            0
+          ]
+        ],
+        "left": {
+          "pts": [
+            [
+              0,
+              0
+            ],
+            [
+              -2,
+              40
+            ],
+            [
+              -2,
+              52
+            ],
+            [
+              -1,
+              66
+            ]
+          ],
+          "n": [
+            20,
+            6,
+            7
+          ]
+        },
+        "top": [
+          [
+            -1,
+            66
+          ],
+          [
+            24,
+            70
+          ]
+        ],
+        "right": {
+          "pts": [
+            [
+              19,
+              0
+            ],
+            [
+              20,
+              38
+            ],
+            [
+              24.5,
+              42
+            ],
+            [
+              25,
+              52
+            ],
+            [
+              24,
+              70
+            ]
+          ],
+          "n": [
+            19,
+            3,
+            5,
+            6
+          ]
+        }
+      },
+      "grid": [
+        12,
+        33
+      ],
+      "place": {
+        "inflateMax": 1.1,
+        "station": [
+          [
+            0,
+            [
+              "kneeZ",
+              -0.075
+            ]
+          ],
+          [
+            38,
+            [
+              "crotchZ",
+              0.0
+            ]
+          ],
+          [
+            68,
+            [
+              "waistZ",
+              -0.035
+            ]
+          ]
+        ],
+        "keys": [
+          {
+            "v": 0,
+            "axis": "leg_L",
+            "u": [
+              [
+                0,
+                90
+              ],
+              [
+                19,
+                270
+              ]
+            ]
+          },
+          {
+            "v": 36,
+            "axis": "leg_L",
+            "u": [
+              [
+                -2,
+                90
+              ],
+              [
+                20,
+                270
+              ]
+            ]
+          },
+          {
+            "v": 50,
+            "axis": "torso",
+            "u": [
+              [
+                -1,
+                88
+              ],
+              [
+                24,
+                180
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "back_R": {
+      "sides": {
+        "bottom": [
+          [
+            0,
+            0
+          ],
+          [
+            19,
+            0
+          ]
+        ],
+        "left": {
+          "pts": [
+            [
+              0,
+              0
+            ],
+            [
+              -1,
+              38
+            ],
+            [
+              -5.5,
+              42
+            ],
+            [
+              -6,
+              52
+            ],
+            [
+              -5,
+              70
+            ]
+          ],
+          "n": [
+            19,
+            3,
+            5,
+            6
+          ]
+        },
+        "top": [
+          [
+            -5,
+            70
+          ],
+          [
+            20,
+            66
+          ]
+        ],
+        "right": {
+          "pts": [
+            [
+              19,
+              0
+            ],
+            [
+              21,
+              40
+            ],
+            [
+              21,
+              52
+            ],
+            [
+              20,
+              66
+            ]
+          ],
+          "n": [
+            20,
+            6,
+            7
+          ]
+        }
+      },
+      "grid": [
+        12,
+        33
+      ],
+      "place": {
+        "inflateMax": 1.1,
+        "station": [
+          [
+            0,
+            [
+              "kneeZ",
+              -0.075
+            ]
+          ],
+          [
+            38,
+            [
+              "crotchZ",
+              0.0
+            ]
+          ],
+          [
+            68,
+            [
+              "waistZ",
+              -0.035
+            ]
+          ]
+        ],
+        "keys": [
+          {
+            "v": 0,
+            "axis": "leg_R",
+            "u": [
+              [
+                0,
+                -90
+              ],
+              [
+                19,
+                -270
+              ]
+            ]
+          },
+          {
+            "v": 36,
+            "axis": "leg_R",
+            "u": [
+              [
+                -1,
+                -90
+              ],
+              [
+                21,
+                -270
+              ]
+            ]
+          },
+          {
+            "v": 50,
+            "axis": "torso",
+            "u": [
+              [
+                -5,
+                -180
+              ],
+              [
+                20,
+                -88
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "waistband": {
+      "rect": [
+        84,
+        4
+      ],
+      "grid": [
+        48,
+        2
+      ],
+      "place": {
+        "axis": "torso",
+        "u": [
+          [
+            0,
+            0
+          ],
+          [
+            84,
+            360
+          ]
+        ],
+        "station": [
+          [
+            0,
+            [
+              "waistZ",
+              -0.035
+            ]
+          ],
+          [
+            4,
+            [
+              "waistZ",
+              0.005
+            ]
+          ]
+        ]
+      }
+    },
+    "kneeband_L": {
+      "rect": [
+        34,
+        4
+      ],
+      "grid": [
+        24,
+        2
+      ],
+      "place": {
+        "axis": "leg_L",
+        "u": [
+          [
+            0,
+            -90
+          ],
+          [
+            34,
+            270
+          ]
+        ],
+        "station": [
+          [
+            0,
+            [
+              "kneeZ",
+              -0.115
+            ]
+          ],
+          [
+            4,
+            [
+              "kneeZ",
+              -0.075
+            ]
+          ]
+        ]
+      }
+    },
+    "kneeband_R": {
+      "rect": [
+        34,
+        4
+      ],
+      "grid": [
+        24,
+        2
+      ],
+      "place": {
+        "axis": "leg_R",
+        "u": [
+          [
+            0,
+            -90
+          ],
+          [
+            34,
+            270
+          ]
+        ],
+        "station": [
+          [
+            0,
+            [
+              "kneeZ",
+              -0.115
+            ]
+          ],
+          [
+            4,
+            [
+              "kneeZ",
+              -0.075
+            ]
+          ]
+        ]
+      }
+    }
+  },
+  "seams": [
+    {
+      "name": "centre front (fall, closed in v1)",
+      "a": "front_L.left[19:33]",
+      "b": "front_R.right[19:33]"
+    },
+    {
+      "name": "centre back",
+      "a": "back_L.right[19:33]",
+      "b": "back_R.left[19:33]"
+    },
+    {
+      "name": "left inseam",
+      "a": "front_L.left[0:19]",
+      "b": "back_L.right[0:19]"
+    },
+    {
+      "name": "right inseam",
+      "a": "front_R.right[0:19]",
+      "b": "back_R.left[0:19]"
+    },
+    {
+      "name": "left outseam",
+      "a": "front_L.right[0:33]",
+      "b": "back_L.left[0:33]"
+    },
+    {
+      "name": "right outseam",
+      "a": "front_R.left[0:33]",
+      "b": "back_R.right[0:33]"
+    },
+    {
+      "name": "waistband",
+      "a": "waistband.bottom[0:48]",
+      "b": [
+        "front_L.top[0:12]",
+        "back_L.top[1:12]",
+        "back_R.top[1:12]",
+        "front_R.top[1:12]"
+      ]
+    },
+    {
+      "name": "waistband closed",
+      "a": "waistband.left[0:2]",
+      "b": "waistband.right[0:2]"
+    },
+    {
+      "name": "left knee band",
+      "a": "kneeband_L.top[0:24]",
+      "b": [
+        "front_L.bottom[0:12]",
+        "back_L.bottom[1:12]"
+      ]
+    },
+    {
+      "name": "left knee band closed (buckle)",
+      "a": "kneeband_L.left[0:2]",
+      "b": "kneeband_L.right[0:2]"
+    },
+    {
+      "name": "right knee band",
+      "a": "kneeband_R.top[0:24]",
+      "b": [
+        "front_R.bottom[12:0]",
+        "back_R.bottom[11:0]"
+      ]
+    },
+    {
+      "name": "right knee band closed (buckle)",
+      "a": "kneeband_R.left[0:2]",
+      "b": "kneeband_R.right[0:2]"
+    }
+  ],
+  "pins": [
+    {
+      "piece": "waistband",
+      "rows": [
+        0,
+        2
+      ],
+      "note": "waistband sits on the natural waist (no belt)"
+    },
+    {
+      "piece": "kneeband_L",
+      "rows": [
+        0,
+        2
+      ]
+    },
+    {
+      "piece": "kneeband_R",
+      "rows": [
+        0,
+        2
+      ]
+    }
+  ],
+  "postSmooth": {
+    "iterations": 2,
+    "factor": 0.5
+  },
+  "untangle": {
+    "passes": 12,
+    "rings": 2,
+    "iterations": 3,
+    "factor": 0.5
+  },
+  "deleteBody": {
+    "marginCm": 3,
+    "maxGapCm": 10
+  },
+  "anchors": [
+    {
+      "ref": "front_L.left[19:19]",
+      "point": "crotch",
+      "pin": 1.0,
+      "rows": 2
+    },
+    {
+      "ref": "front_R.right[19:19]",
+      "point": "crotch",
+      "pin": 1.0,
+      "rows": 2
+    },
+    {
+      "ref": "back_L.right[19:19]",
+      "point": "crotch",
+      "pin": 1.0,
+      "rows": 2
+    },
+    {
+      "ref": "back_R.left[19:19]",
+      "point": "crotch",
+      "pin": 1.0,
+      "rows": 2
+    },
+    {
+      "ref": "front_L.left[20:23]",
+      "theta": 0,
+      "pin": 0.7,
+      "rows": 2
+    },
+    {
+      "ref": "front_R.right[20:23]",
+      "theta": 0,
+      "pin": 0.7,
+      "rows": 2
+    },
+    {
+      "ref": "back_L.right[20:23]",
+      "theta": 180,
+      "pin": 0.7,
+      "rows": 2
+    },
+    {
+      "ref": "back_R.left[20:23]",
+      "theta": 180,
+      "pin": 0.7,
+      "rows": 2
+    }
+  ],
+  "seamSnap": {
+    "rows": 3,
+    "minGapCm": 0.5
+  },
+  "preWeld": true,
+  "edges": {
+    "smoothIterations": 8,
+    "thickMm": 3.0,
+    "hemMm": 10.0
+  }
+}

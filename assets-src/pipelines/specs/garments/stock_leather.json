@@ -1,0 +1,66 @@
+{
+  "$comment": "Black leather stock (R-08 section 3.1 'Stock'): a band at the throat under the collar. Overlay on the neck.",
+  "id": "stock_leather",
+  "name": "Stock, black leather, 1775",
+  "builder": "coat",
+  "method": "overlay",
+  "r08": "section 3.1 Stock: leather, black, 'a reminder to look forward always' (V [3][21])",
+  "fabric": "linen",
+  "layer": 5,
+  "drape": {
+    "character": "hero_m",
+    "collideWith": [],
+    "clearanceM": 0.004
+  },
+  "pieces": {
+    "stock": {
+      "rect": [
+        38,
+        4.5
+      ],
+      "grid": [
+        28,
+        3
+      ],
+      "place": {
+        "axis": "torso",
+        "u": [
+          [
+            0,
+            8
+          ],
+          [
+            38,
+            352
+          ]
+        ],
+        "station": [
+          [
+            0,
+            [
+              "neckZ",
+              0.015
+            ]
+          ],
+          [
+            4.5,
+            [
+              "neckZ",
+              0.06
+            ]
+          ]
+        ]
+      }
+    }
+  },
+  "edges": {
+    "smoothIterations": 4,
+    "thickMm": 2.0,
+    "hemMm": 3.0,
+    "repairPasses": 4
+  },
+  "deleteBody": {
+    "marginCm": 6,
+    "maxGapCm": 1
+  }
+}

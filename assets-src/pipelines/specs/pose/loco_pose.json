@@ -1,0 +1,18 @@
+{
+  "$comment": "ART-10b: seated and fallen pose clips on the hero rig, authored by 32_pose_anim.py (own work, no source clip) and optimized by 75_optimize_anim.mjs --spec specs/pose/loco_pose.json. Kept out of specs/anim so run.mjs (which retargets every specs/anim set) does not pick it up. Clip names and loop flags come from specs/anim-contract.json (group pose). The Root is the seat surface (ride, row, sit) or the ground (collapse, lie).",
+  "version": 1,
+  "id": "loco_pose",
+  "target": { "character": "hero_m", "blend": "assets-src/work/characters/hero_m.export.blend", "armature": "hero_m_rig" },
+  "source": { "sourceId": "own-work-fk-ik-poses" },
+  "sampleFps": 30,
+  "resampleTolerance": 6e-4,
+  "clips": [
+    { "name": "ride_seat_idle", "duration": 3.0, "loop": true },
+    { "name": "ride_seat_gait", "duration": 1.0, "loop": true },
+    { "name": "ride_seat_gallop", "duration": 1.0, "loop": true },
+    { "name": "row_stroke", "duration": 2.4, "loop": true },
+    { "name": "sit_boat_idle", "duration": 4.0, "loop": true },
+    { "name": "collapse_heat", "duration": 4.2, "loop": false, "ground": true },
+    { "name": "lie_heat", "duration": 3.0, "loop": true, "ground": true }
+  ]
+}

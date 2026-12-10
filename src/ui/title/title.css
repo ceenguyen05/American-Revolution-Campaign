@@ -1,0 +1,111 @@
+/* Title screen (UI-02a). A night backdrop (the live harbour canvas sits on top of the CSS
+   gradient, which is what shows if there is no GPU), a veil, the title and the menu. */
+.arc-title {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  font-family: 'Libre Caslon Text', 'Caslon', Georgia, 'Times New Roman', serif;
+  color: #f3ead3;
+  background: #05070d;
+  user-select: none;
+}
+.arc-title [hidden] {
+  display: none !important;
+}
+.arc-title__backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 72% 18%, rgba(190, 205, 235, 0.16), transparent 70%),
+    linear-gradient(180deg, #05080f 0%, #0b1220 52%, #131c2c 60%, #070b13 61%, #03050a 100%);
+}
+.arc-title__backdrop canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 1600ms ease;
+}
+.arc-title__backdrop canvas[data-live='true'] {
+  opacity: 1;
+}
+.arc-title__veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2.6vh;
+  background: radial-gradient(ellipse at 50% 55%, rgba(3, 5, 10, 0.55), rgba(3, 5, 10, 0.15) 70%);
+  text-align: center;
+}
+.arc-title__name {
+  margin: 0;
+  font-size: clamp(2.1rem, 6.4vh, 4.6rem);
+  font-weight: normal;
+  letter-spacing: 0.06em;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.9);
+}
+.arc-title__tag {
+  margin: 0;
+  font-style: italic;
+  color: #d9b665;
+  font-size: clamp(1rem, 2.4vh, 1.6rem);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
+}
+.arc-title__begin {
+  margin-top: 3vh;
+  font-size: clamp(1.1rem, 2.6vh, 1.7rem);
+  animation: arc-title-pulse 2.8s ease-in-out infinite;
+}
+@keyframes arc-title-pulse {
+  50% {
+    border-color: rgba(217, 182, 101, 0.2);
+    color: rgba(243, 234, 211, 0.7);
+  }
+}
+.arc-title__menu {
+  display: grid;
+  gap: 1.2vh;
+  min-width: min(20rem, 70vw);
+  margin-top: 1vh;
+}
+.arc-title__menu .arc-btn {
+  text-align: center;
+}
+.arc-title__panel {
+  max-width: min(36rem, 88vw);
+  padding: 2.6vh 2.4vw;
+  background: rgba(10, 8, 6, 0.82);
+  border: 1px solid rgba(217, 182, 101, 0.45);
+  text-align: left;
+  font-size: clamp(0.95rem, 2vh, 1.3rem);
+  line-height: 1.5;
+}
+.arc-title__panel h2 {
+  margin: 0 0 1vh;
+  font-size: 1.3em;
+  font-weight: normal;
+  letter-spacing: 0.08em;
+}
+.arc-title__panel p {
+  margin: 0 0 0.9em;
+}
+.arc-title__panel .arc-btn {
+  margin-top: 0.6em;
+}
+.arc-title__select {
+  position: absolute;
+  inset: 0;
+  background: rgba(3, 5, 10, 0.72);
+}
+.arc-title__version {
+  position: absolute;
+  right: 1rem;
+  bottom: 0.75rem;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}

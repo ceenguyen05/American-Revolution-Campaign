@@ -1,0 +1,177 @@
+{
+  "$comment": "Outfit male-civilian-farmer (SLICE_OUTFITS in src/missions/data/registries.ts; uniforms-and-clothing.md §9.1 'Male civilian: farmer', base mesh family M1). ART-05 builds the BASE LAYER only: shirt, breeches, stockings, waistcoat. ART-06 adds the coat (or frock), neckcloth, shoes, uncocked hat and garters to this same file. The same base layer serves militia-minuteman and the other M1 outfits with other tints. Read by 21_fit_outfit.py (fit, cull, weights, LODs, glTF) and 72_optimize_outfit.mjs (fabric textures, tints, sheen, meshopt, budget). Tints are sRGB hex from the R-08 palette (approximations, per R-08).",
+  "id": "male-civilian-farmer",
+  "layer": "base",
+  "character": "hero_m",
+  "budgetTier": "hero",
+  "garments": [
+    {
+      "id": "shirt_linen",
+      "part": "shirt",
+      "tint": "#CBBFA3",
+      "r08": "natural linen (tow and unbleached shirts) #CBBFA3 [1][2]"
+    },
+    {
+      "id": "breeches_wool",
+      "part": "breeches",
+      "tint": "#6B5239",
+      "r08": "brown homespun #6B5239 (farmer: brown, grey, blue) [1]"
+    },
+    {
+      "id": "stockings_wool",
+      "part": "stockings",
+      "tint": "#8B8A84",
+      "r08": "grey wool #8B8A84 ('grey yarn stockings') [1][6]"
+    },
+    {
+      "id": "waistcoat_wool",
+      "part": "waistcoat",
+      "tint": "#8A7B62",
+      "r08": "'cloth colour' (drab) #8A7B62 ('cloth coloured Coat and Waistcoat', Hayward ad) [1]"
+    }
+  ],
+  "cull": {
+    "$comment": "Garment faces hidden by an outer layer are deleted (marginCm from the outer layer's openings, maxGapCm search distance). Body faces under the clothes: LOD0 uses the MHCLO delete groups (hm08 indices), LOD1-3 a coverage test against the LOD0 garments. ART-05c: marginCm 4 -> 2.5 (the turned hem already moves each opening's boundary ~1 cm inside its visible edge); erodeRings keeps cut edges under cover. ART-05d: marginCm 2.5 -> 4.5: the waistcoat armhole lip stands a little off the shirt, and a shirt cut 2.5 cm from the opening showed its cut edge (and the body through it) in the armhole. ART-05f: maxGapCm 6 -> 2.5: the layer pull puts covered inner layers within about 1 cm of the outer one, while under a lip that flares off the body (the waistcoat's back armhole over the right sleeve) the gap is several cm and the cloth there is seen at an angle; at 6 cm those sleeve faces were deleted and the arm showed through.",
+    "marginCm": 4.5,
+    "maxGapCm": 2.5,
+    "bodyMarginCm": 3,
+    "bodyMaxGapCm": 9,
+    "erodeRings": 2
+  },
+  "resolve": {
+    "$comment": "Inner layers pulled under outer ones in the rest pose before culling (21_fit_outfit resolve_layers): gap from the outer layer, search reach, no move within edgeMarginCm of an outer opening's boundary, repeated passes. ART-05h edgeFade: on the shirt's own open edges (the neck slit and collar) the pull ramps in over fadeCm past edgeMarginCm, so the slit edge has no notch where the waistcoat neckline crosses it; the rest of the shirt keeps the hard start.",
+    "gapMm": 6,
+    "reachCm": 3,
+    "edgeMarginCm": 0.5,
+    "passes": 4,
+    "edgeFade": {
+      "parts": [
+        "shirt"
+      ],
+      "fadeCm": 2.0,
+      "innerEdgeCm": 2.5
+    }
+  },
+  "weights": {
+    "smoothIterations": 3,
+    "smoothFactor": 0.5,
+    "maxInfluences": 4
+  },
+  "lods": [
+    {
+      "lod": 0,
+      "ratio": 1.0
+    },
+    {
+      "lod": 1,
+      "ratio": 0.42
+    },
+    {
+      "lod": 2,
+      "ratio": 0.16
+    },
+    {
+      "lod": 3,
+      "ratio": 0.055
+    }
+  ],
+  "fitPoses": [
+    {
+      "label": "bind",
+      "clip": null
+    },
+    {
+      "label": "idle",
+      "set": "loco_base",
+      "clip": "loco_idle",
+      "t": 0.5
+    },
+    {
+      "label": "crouch",
+      "set": "loco_base",
+      "clip": "loco_crouch_idle",
+      "t": 0.5
+    },
+    {
+      "label": "walk 25%",
+      "set": "loco_base",
+      "clip": "loco_walk_fwd",
+      "t": 0.25
+    },
+    {
+      "label": "walk 75%",
+      "set": "loco_base",
+      "clip": "loco_walk_fwd",
+      "t": 0.75
+    }
+  ],
+  "r08Check": [
+    "Shirt: natural linen, very loose body and sleeves, dropped shoulder, narrow cuffs gathered, 22 cm neck slit, collar band; tails tucked (not built) [§1.1]",
+    "Waistcoat: wool, sleeveless, hip length (young man), worn over the shirt and under the coat; centre-front opening lapped left over right with 10 pewter buttons, all fastened, from the neck point to the waist, fronts sloping away below; back cut shorter than the fronts; pocket flaps in ART-06 [§1.1: pewter or horn buttons, all buttons fastened]",
+    "Breeches: wool, full seat, close below the knee, knee bands, waistband at the natural waist, no belt; fall front and laced back are ART-06 details [§1.1]",
+    "Stockings: knitted grey wool, over the knee band; garters in ART-06 [§1.1]",
+    "Not used: hunting shirt, tin canteen, haversack (myths list) [§Myths]"
+  ],
+  "triangleResolve": {
+    "$comment": "21_fit_outfit resolve_triangles after culling: inner triangles under cover that cut through an outer layer are deleted; near an opening the outer layer's lip lifts stepMm per pass off the inner surface. fitGate fails the step when the per-pose vertex poke-through or triangle-intersection totals exceed the caps. ART-05f: maxLiftMm caps the total lift of one outer vertex; past it the inner triangle takes the whole step under the lip (uncapped, the waistcoat strap at the left armhole climbed up to 24 x 1.5 mm off a shirt fold and stood off showing its turned edge).",
+    "stepMm": 1.5,
+    "passes": 24,
+    "deleteMarginCm": 3.5,
+    "maxLiftMm": 4
+  },
+  "fitGate": {
+    "maxPokeThrough": 0,
+    "maxTriangleIntersections": 0,
+    "maxSelfIntersections": {
+      "$comment": "ART-05f caps: triangle pairs of a garment crossing itself on LOD0 after culling, every fit pose. Set about 30 % over the ART-05f result (shirt 114-118, breeches 38-40, waistcoat 88-90, stockings 160-168) so cloth-sim noise between rebuilds passes and a regression to the ART-05d level (about 600 / 350 / 320 / 200) fails. What is left is mostly hidden: the waistcoat's lap at the lowest button and the inside of its back armhole hems, the breeches knee bands under the stocking welts, the stocking toes (under shoes from ART-06, when this cap drops). Tighten when a garment is rebuilt cleaner.",
+      "shirt": 150,
+      "breeches": 55,
+      "waistcoat": 120,
+      "stockings": 210
+    },
+    "$comment": "Per pose: vertex poke-through and layer-pair triangle intersections must be 0; per-garment self-intersections at most maxSelfIntersections[part].",
+    "poses": {
+      "$comment": "ART-05h: until ART-05h the fit poses never bent a joint (the clips key quaternions, the rig's pose bones were Euler), so every cap above only ever held in the bind pose. Posed caps are regression caps, about 10 % over the larger of two real-pose measurements: the ART-05g outfit (idle poke 4 / tri 84 / self shirt 204, breeches 62, waistcoat 96, stockings 204; crouch 98 / 1260 / 386, 912, 490, 310; walk 25 % 6 / 94 / 114, 114, 98, 210; walk 75 % 3 / 88 / 118, 118, 92, 202) and ART-05h (idle 3 / 49 / 88, 66, 122, 204; crouch 113 / 1264 / 178, 914, 516, 310; walk 25 % 5 / 98 / 52, 118, 130, 210; walk 75 % 2 / 96 / 52, 120, 124, 202). ART-05h's waistcoat is higher in every pose (bind 46 -> 78): the extra pairs sit on the lapped fronts at chest height over the re-draped shirt (open). The deep musket crouch folds breeches and waistcoat at the hip with linear skinning; that needs corrective shapes or posed culling, not this gate.",
+      "idle": {
+        "maxPokeThrough": 6,
+        "maxTriangleIntersections": 95,
+        "maxSelfIntersections": {
+          "shirt": 225,
+          "breeches": 75,
+          "waistcoat": 135,
+          "stockings": 225
+        }
+      },
+      "crouch": {
+        "maxPokeThrough": 125,
+        "maxTriangleIntersections": 1390,
+        "maxSelfIntersections": {
+          "shirt": 425,
+          "breeches": 1005,
+          "waistcoat": 570,
+          "stockings": 345
+        }
+      },
+      "walk 25%": {
+        "maxPokeThrough": 8,
+        "maxTriangleIntersections": 110,
+        "maxSelfIntersections": {
+          "shirt": 150,
+          "breeches": 130,
+          "waistcoat": 145,
+          "stockings": 235
+        }
+      },
+      "walk 75%": {
+        "maxPokeThrough": 6,
+        "maxTriangleIntersections": 110,
+        "maxSelfIntersections": {
+          "shirt": 150,
+          "breeches": 135,
+          "waistcoat": 140,
+          "stockings": 225
+        }
+      }
+    }
+  }
+}

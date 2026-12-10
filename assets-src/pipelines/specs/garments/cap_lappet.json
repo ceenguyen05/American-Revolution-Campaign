@@ -1,0 +1,28 @@
+{
+  "$comment": "ART-08 women's garment, built by 26_female_build.py (common/femalegen.py, kind lappet_cap). section 4.1 Cap: fine or coarse linen, worn small and set back so hair shows in front; lappet cap most common (V [4][25]); the lappets themselves are not modelled",
+  "id": "cap_lappet",
+  "name": "Cap, linen, with a gathered frill, 1770s",
+  "builder": "female",
+  "r08": "section 4.1 Cap: fine or coarse linen, worn small and set back so hair shows in front; lappet cap most common (V [4][25]); the lappets themselves are not modelled",
+  "fabric": "linen",
+  "layer": 9,
+  "method": "procedural",
+  "procedural": {
+    "kind": "lappet_cap",
+    "heightM": 0.075,
+    "lineBelowTopM": 0.07,
+    "frillM": 0.03,
+    "around": 40,
+    "tiltForwardDeg": 3
+  },
+  "drape": {
+    "character": "hero_f",
+    "collideWith": [],
+    "clearanceM": 0
+  },
+  "edges": null,
+  "deleteBody": {
+    "marginCm": 0,
+    "maxGapCm": 2.5
+  }
+}

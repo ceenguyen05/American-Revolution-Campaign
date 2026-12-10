@@ -1,0 +1,227 @@
+/* Settings screen (UI-02b), shared by the title menu and the pause menu. Parchment on ink, gold
+   rules, sizes that follow the viewport height so it reads at 1366x768 and 1920x1080. */
+.arc-set {
+  display: flex;
+  flex-direction: column;
+  width: min(44rem, 90vw);
+  max-height: 84vh;
+  box-sizing: border-box;
+  font-family: 'Libre Caslon Text', 'Caslon', Georgia, 'Times New Roman', serif;
+  font-size: clamp(0.85rem, 1.85vh, 1.2rem);
+  line-height: 1.35;
+  color: #f3ead3;
+  text-align: left;
+}
+.arc-set [hidden] {
+  display: none !important;
+}
+.arc-set__title {
+  margin: 0 0 0.8vh;
+  font-size: 1.5em;
+  font-weight: normal;
+  letter-spacing: 0.08em;
+}
+.arc-set__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.6em;
+  scrollbar-color: rgba(217, 182, 101, 0.5) transparent;
+}
+.arc-set__section {
+  margin: 0 0 1.4vh;
+}
+.arc-set__heading {
+  margin: 0 0 0.4em;
+  padding-bottom: 0.2em;
+  font-size: 0.85em;
+  font-weight: normal;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #d9b665;
+  border-bottom: 1px solid rgba(217, 182, 101, 0.35);
+}
+.arc-set__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4em 1.2em;
+  padding: 0.35em 0;
+}
+.arc-set__label {
+  display: grid;
+  gap: 0.1em;
+}
+.arc-set__name {
+  font-size: 1em;
+}
+.arc-set__note {
+  font-size: 0.78em;
+  font-style: italic;
+  color: rgba(243, 234, 211, 0.62);
+}
+.arc-set__control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.7em;
+  flex-wrap: wrap;
+}
+.arc-set__seg {
+  display: inline-flex;
+  border: 1px solid rgba(217, 182, 101, 0.5);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.arc-set__opt {
+  font: inherit;
+  font-size: 0.92em;
+  letter-spacing: 0.04em;
+  padding: 0.3em 0.9em;
+  color: #f3ead3;
+  background: rgba(24, 17, 10, 0.78);
+  border: 0;
+  border-left: 1px solid rgba(217, 182, 101, 0.3);
+  cursor: pointer;
+}
+.arc-set__opt:first-child {
+  border-left: 0;
+}
+.arc-set__opt:hover {
+  background: rgba(139, 30, 30, 0.55);
+}
+.arc-set__opt[data-on='true'] {
+  background: #8b1e1e;
+  color: #fff;
+  box-shadow: inset 0 -2px 0 #d9b665;
+}
+.arc-set__opt:focus-visible,
+.arc-set__range:focus-visible,
+.arc-set__check:focus-visible {
+  outline: 2px solid #d9b665;
+  outline-offset: 2px;
+}
+.arc-set__range {
+  width: clamp(8rem, 18vw, 14rem);
+  accent-color: #d9b665;
+  cursor: pointer;
+}
+.arc-set__value {
+  min-width: 3ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.arc-set__check {
+  width: 1.2em;
+  height: 1.2em;
+  accent-color: #d9b665;
+  cursor: pointer;
+}
+.arc-set__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6em;
+  max-width: 24rem;
+}
+.arc-set__confirm-text {
+  flex: 1 1 100%;
+  text-align: right;
+  font-size: 0.9em;
+}
+.arc-set .arc-btn {
+  font-size: 0.95em;
+  padding: 0.4em 1.1em;
+}
+.arc-set__status {
+  margin: 0.2em 0 0;
+  font-size: 0.9em;
+  color: #d9b665;
+}
+.arc-set__foot {
+  margin-top: 1vh;
+  padding-top: 1vh;
+  border-top: 1px solid rgba(217, 182, 101, 0.35);
+}
+
+/* Inside the title's info panel the settings take the width they need. */
+.arc-title__panel[data-panel='settings'] {
+  max-width: min(46rem, 94vw);
+}
+
+/* Tabs (UI-09): General and Controls. */
+.arc-set__tabs {
+  display: flex;
+  gap: 0.2em;
+  margin: 0 0 1vh;
+  border-bottom: 1px solid rgba(217, 182, 101, 0.35);
+}
+.arc-set__tab {
+  font: inherit;
+  font-size: 0.92em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.35em 1.2em;
+  color: rgba(243, 234, 211, 0.75);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.arc-set__tab:hover {
+  color: #f3ead3;
+}
+.arc-set__tab[data-on='true'] {
+  color: #d9b665;
+  border-bottom-color: #d9b665;
+}
+.arc-set__tab:focus-visible {
+  outline: 2px solid #d9b665;
+  outline-offset: 2px;
+}
+
+/* Controls rows: an action, then one button per binding. */
+.arc-ctl__hint {
+  margin: 0 0 1vh;
+  font-size: 0.85em;
+  font-style: italic;
+  color: rgba(243, 234, 211, 0.7);
+}
+.arc-ctl__keys {
+  gap: 0.4em;
+}
+.arc-ctl__key {
+  font: inherit;
+  font-size: 0.92em;
+  min-width: 5.5em;
+  padding: 0.25em 0.8em;
+  color: #f3ead3;
+  background: rgba(24, 17, 10, 0.78);
+  border: 1px solid rgba(217, 182, 101, 0.5);
+  border-radius: 2px;
+  cursor: pointer;
+}
+.arc-ctl__key:hover {
+  background: rgba(139, 30, 30, 0.55);
+}
+.arc-ctl__key:focus-visible {
+  outline: 2px solid #d9b665;
+  outline-offset: 2px;
+}
+.arc-ctl__key[data-listening='true'] {
+  background: #8b1e1e;
+  color: #fff;
+  box-shadow: inset 0 -2px 0 #d9b665;
+}
+.arc-ctl__add {
+  min-width: 0;
+  padding: 0.25em 0.6em;
+  opacity: 0.75;
+}
+.arc-ctl__status {
+  min-height: 1.4em;
+}
+.arc-ctl__reset {
+  margin-top: 0.8vh;
+}

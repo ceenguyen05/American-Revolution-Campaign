@@ -1,0 +1,834 @@
+/**
+ * Level assembly (L-01): puts a mission's map on the scene. A lazy chunk the mission boot loads
+ * behind the loading screen, after the scene (terrain, physics, player) is up and before the
+ * mission's crowd is made and the mission starts.
+ *
+ *   mood sky, grade and the kit trees, buildings, walls and fences from `attachEnvironment` and
+ *   the layout; physics boxes for footprints, wall runs and trunks; placeholder props; the road
+ *   strips; the player at the map's spawn; the interact prompt; the cutscene camera; the hour
+ *   of `setEnvironment`; lit windows. `observers` plugs the mission host's world calls into all
+ *   of it (see MissionObservers).
+ *
+ * Debug: panel "Level"; `__game.command('level')` and `state().sections.level` in test mode.
+ */
+import {
+  DoubleSide,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshStandardNodeMaterial,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Group,
+  type Object3D,
+} from 'three/webgpu';
+import { setCompassSource, type CompassTarget } from '../ui/hud/compass-targets';
+import { getPackLoader } from '../core/assets/pack-loader';
+import { tierForSize } from '../core/assets/pack-format';
+import type { QualityPreset } from '../core/presets';
+import type { Engine } from '../core/engine';
+import { log } from '../core/log';
+import { Rng } from '../core/rng';
+import type { PlayerTestScene } from '../gameplay/player/test-scene';
+import type { MissionObservers } from '../gameplay/mission/mission-host';
+import type { MapDef, MissionDef } from '../missions/schema';
+import { Water, attachWater } from '../render/water/water';
+import type { CameraClaim } from '../render/camera-director';
+import type { Collider } from '@dimforge/rapier3d-simd-compat';
+import { attachEnvironment, type EnvironmentHandle } from '../render/env/attach';
+import { KitModels, type KitAsset } from '../render/env/kits';
+import type { TreePlacement } from '../render/env/tree-field';
+import {
+  blockBoxes,
+  blockGroups,
+  layRun,
+  scatterTrees,
+  waterBodyBounds,
+  type Circle,
+  type KeepClear,
+  type LevelLayout,
+  type Point,
+  type PropPlacement,
+  type RunPiece,
+  type Run,
+} from './layout';
+import { interactTargets, pickTarget, type InteractTarget } from './interact';
+import { makeProp } from './props';
+import {
+  makeResolver,
+  poseAt,
+  resolveShots,
+  totalSeconds,
+  type ResolvedShot,
+} from './cutscene-camera';
+import { lightWindows, windowIntensity } from './windows';
+import { loadShipKit, placeShip, type ShipHandle } from './ship';
+import { createShelterReporter, isSheltered, type ShelterBox, type ShelterTarget } from './shelter';
+import type { InteractPrompt } from '../ui/prompt/interact-prompt';
+
+const DEG = Math.PI / 180;
+/** Building and wall bases sit this far under the pad so the foundation hides the seam. */
+const SINK = 0.2;
+/** Trunk colliders are added only this close to the spawn, metres (the far ones are scenery). */
+const TRUNK_RANGE = 260;
+/** The mood sky covers the slice's two days; other seasons keep the analytic sky. */
+const MOOD_SKY_DATE = /^1775-04-/;
+
+export interface LevelStats {
+  terrain: string;
+  sky: 'mood' | 'analytic';
+  landmarks: number;
+  litBuildings: number;
+  litWindowMaterials: number;
+  trees: number;
+  trunks: number;
+  wallPieces: number;
+  fencePieces: number;
+  instancedDraws: number;
+  props: number;
+  colliders: number;
+  roadStrips: number;
+  /** Water surface height, or null for a dry map. */
+  water: number | null;
+  /** E-30: levels of the layout's local water bodies. */
+  extraWater: number[];
+  interactTargets: string[];
+  missingKitIds: string[];
+  assembleMs: number;
+  /** Where the time went: sky and kit tables, buildings and trees and runs loaded, shader compile. */
+  phaseMs: { env: number; place: number; compile: number };
+}
+
+export interface LevelHandle {
+  readonly layout: LevelLayout;
+  readonly env: EnvironmentHandle;
+  readonly observers: MissionObservers;
+  /** The player's saved body pick for this mission (Campaign save), for `mission.load`'s `sexPick`. */
+  readonly sexPick?: 'male' | 'female' | null;
+  /** What the layer is offering to use now (a marker or person), or null. */
+  readonly offered: InteractTarget | null;
+  stats(): LevelStats;
+  dispose(): void;
+}
+
+export interface AssembleOptions {
+  engine: Engine;
+  scene: PlayerTestScene;
+  mission: MissionDef;
+  /**
+   * The map to dress: its spawn, zones and paths. Default `mission.map`; a later stage passes
+   * its own (the staged level, staged.ts).
+   */
+  map?: MapDef;
+  /** The hour the sky starts at (default the mission's; a later stage carries its own). */
+  hour?: number;
+  /** The effective quality preset (a value import of the graphics gate here would join two chunks). */
+  preset: QualityPreset;
+  layout: LevelLayout;
+  /** Where the interact prompt goes. */
+  root: HTMLElement;
+  /** The prompt factory (a lazy import in the caller keeps ui out of this chunk's graph). */
+  createPrompt?: (root: HTMLElement) => InteractPrompt;
+}
+
+/** The kit's footprint of one asset: box centre and half extents in model space. */
+function footprint(a: KitAsset): {
+  cx: number;
+  cy: number;
+  cz: number;
+  hx: number;
+  hy: number;
+  hz: number;
+} {
+  const { min, max } = a.bbox;
+  return {
+    cx: (min[0] + max[0]) / 2,
+    cy: (min[1] + max[1]) / 2,
+    cz: (min[2] + max[2]) / 2,
+    hx: (max[0] - min[0]) / 2,
+    hy: (max[1] - min[1]) / 2,
+    hz: (max[2] - min[2]) / 2,
+  };
+}
+
+/** Pretty label of an interact key for the prompt ("KeyE" -> "E"). */
+export function keyLabel(code: string | undefined): string {
+  if (!code) return 'E';
+  return code.replace(/^Key/, '').replace(/^Digit/, '');
+}
+
+/** With the heading and a model-space point, the map point of a model rotated by rotY at (x, z). */
+function toMap(x: number, z: number, rotY: number, lx: number, lz: number): Point {
+  const c = Math.cos(rotY);
+  const s = Math.sin(rotY);
+  // three.js rotation about +Y by r: x' = x cos r + z sin r, z' = -x sin r + z cos r.
+  return { x: x + lx * c + lz * s, z: z - lx * s + lz * c };
+}
+
+/** `CampaignSave.sexPick[missionId]`, or null (no save, no pick, or an unreadable store). */
+export async function readSexPick(missionId: string): Promise<'male' | 'female' | null> {
+  try {
+    const { createDefaultSaveStore } = await import('../core/save');
+    const save = await createDefaultSaveStore().loadCampaign();
+    return save?.sexPick[missionId] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
+  const t0 = performance.now();
+  const { engine, scene, mission, layout } = o;
+  const mapDef = o.map ?? mission.map;
+  const startHour = o.hour ?? mission.environment.startHour;
+  const render = scene.render;
+  const preset = o.preset;
+  const ground = (x: number, z: number): number => scene.map.sampleSurface(x, z);
+  const disposers: Array<() => void> = [];
+  const group = new Group();
+  group.name = 'level';
+  render.scene.add(group);
+  disposers.push(() => group.removeFromParent());
+  // E-34: boats float on the level's own water, not on a flat stand-in plane.
+  if (layout.water) {
+    const surface = layout.water.level;
+    disposers.push(engine.addCommand('level.water', () => surface));
+  }
+  const stats: LevelStats = {
+    terrain: layout.terrain,
+    sky: 'analytic',
+    landmarks: 0,
+    litBuildings: 0,
+    litWindowMaterials: 0,
+    trees: 0,
+    trunks: 0,
+    wallPieces: 0,
+    fencePieces: 0,
+    instancedDraws: 0,
+    props: 0,
+    colliders: 0,
+    roadStrips: 0,
+    water: null,
+    extraWater: [],
+    interactTargets: [],
+    missingKitIds: [],
+    assembleMs: 0,
+    phaseMs: { env: 0, place: 0, compile: 0 },
+  };
+
+  // --- the player stands at the map's spawn -----------------------------------------------
+  const spawn = mapDef.spawn;
+  scene.player.teleport(spawn.position.x, spawn.position.z);
+  scene.player.heading = (spawn.headingDeg ?? 0) * DEG;
+  scene.player.pitch = 0;
+
+  // --- environment: sky, grade, kits ------------------------------------------------------
+  const env = await attachEnvironment(engine, render, {
+    preset,
+    hour: startHour,
+    sky: MOOD_SKY_DATE.test(mission.date.start),
+    season: mission.environment.season,
+  });
+  disposers.push(() => env.dispose());
+  stats.sky = env.sky;
+  stats.phaseMs.env = Math.round(performance.now() - t0);
+  const kits = env.kits;
+  const models = new KitModels(render.gpu, getPackLoader(), tierForSize(preset.textureTier));
+  const kit = (id: string): KitAsset | null => {
+    const a = kits?.get(id) ?? null;
+    if (!a && !stats.missingKitIds.includes(id)) stats.missingKitIds.push(id);
+    return a;
+  };
+
+  const colliders: Collider[] = [];
+  const addBox = (
+    x: number,
+    y: number,
+    z: number,
+    hx: number,
+    hy: number,
+    hz: number,
+    rotY = 0,
+    groups?: number,
+  ): void => {
+    colliders.push(scene.physics.addBox({ x, y, z, hx, hy, hz, rotY, groups }));
+    stats.colliders++;
+  };
+  disposers.push(() => {
+    for (const c of colliders.splice(0)) scene.physics.removeCollider(c);
+  });
+
+  // --- keep-clear set for trees --------------------------------------------------------------
+  const circles: Circle[] = [...layout.clear];
+  const lines: Array<{ points: readonly Point[]; half: number }> = [];
+  for (const z of mapDef.zones) {
+    if (z.shape === 'circle') circles.push({ x: z.center.x, z: z.center.z, r: z.radius });
+  }
+  for (const p of mapDef.paths)
+    lines.push({ points: p.points.map((q) => ({ x: q.x, z: q.z })), half: 6 });
+  circles.push({ x: spawn.position.x, z: spawn.position.z, r: 10 });
+  for (const l of layout.landmarks) {
+    const a = kits?.get(l.id);
+    const r = a ? Math.hypot(footprint(a).hx, footprint(a).hz) + 4 : 12;
+    circles.push({ x: l.x, z: l.z, r });
+  }
+  for (const r of [...layout.walls, ...layout.fences]) lines.push({ points: r.points, half: 3 });
+  // Streets given as points keep trees off too (streets given as map paths are in `lines` already).
+  for (const r of layout.roads)
+    if (r.points) lines.push({ points: r.points, half: r.width / 2 + 3 });
+  const clear: KeepClear = { circles, polygons: [...layout.greens], lines };
+
+  // --- landmarks ---------------------------------------------------------------------------------
+  const lit: Array<{ materials: ReturnType<typeof lightWindows> }> = [];
+  /** Roofed boxes (building footprints): a cutscene camera inside one is out of the rain. */
+  const shelters: ShelterBox[] = [];
+  const landmarkJobs = layout.landmarks.map(async (l) => {
+    const asset = kit(l.id);
+    if (!asset) return;
+    const rot = l.rotY ?? 0;
+    const bankEnds = l.bank
+      ? [-1, 1].map((k) => toMap(l.x, l.z, rot, k * asset.bbox.max[0], 0))
+      : [];
+    const y =
+      l.y ??
+      (l.bank ? Math.max(...bankEnds.map((e) => ground(e.x, e.z))) : ground(l.x, l.z) - SINK);
+    const obj = await env.addBuilding(l.id, l.x, y, l.z, l.rotY ?? 0);
+    if (!obj) return;
+    stats.landmarks++;
+    if (l.lit) {
+      const mats = lightWindows(obj, windowIntensity(startHour));
+      lit.push({ materials: mats });
+      stats.litBuildings++;
+      stats.litWindowMaterials += mats.length;
+    }
+    if (l.walk) {
+      // A deck or pier: the kit's own collider slabs, so the water under it stays open.
+      for (const b of l.walk) {
+        const c = toMap(l.x, l.z, l.rotY ?? 0, b.c[0], b.c[2]);
+        addBox(c.x, y + b.c[1], c.z, b.h[0], b.h[1], b.h[2], l.rotY ?? 0);
+      }
+    } else if (l.collide !== false) {
+      const f = footprint(asset);
+      const c = toMap(l.x, l.z, l.rotY ?? 0, f.cx, f.cz);
+      // The kit box includes the roof and foundation; a player cannot stand on it either way.
+      addBox(c.x, y + f.cy, c.z, f.hx, f.hy, f.hz, l.rotY ?? 0);
+      shelters.push({
+        x: c.x,
+        y: y + f.cy,
+        z: c.z,
+        hx: f.hx,
+        hy: f.hy,
+        hz: f.hz,
+        rotY: l.rotY ?? 0,
+      });
+    }
+  });
+
+  // --- ships at anchor (the HMS Somerset in the ferry way) -------------------------------------------
+  const ships: ShipHandle[] = [];
+  const shipJobs = (layout.ships ?? []).map(async (pl) => {
+    const kit = await loadShipKit(getPackLoader(), pl.id);
+    if (!kit) return;
+    const ship = await placeShip({
+      kit,
+      models,
+      parent: group,
+      placement: pl,
+      hour: startHour,
+      castShadow: render.sky.sun.castShadow,
+    });
+    if (!ship) return;
+    ships.push(ship);
+    for (const b of ship.colliders) addBox(b.x, b.y, b.z, b.hx, b.hy, b.hz, b.rotY);
+  });
+  disposers.push(() => {
+    for (const s of ships.splice(0)) s.dispose();
+  });
+
+  // --- E-34: other boats on their routes (a lazy chunk, only for layouts that list them) --------
+  const npcBoatJobs: Array<Promise<void>> = [];
+  if (layout.npcBoats?.length && layout.water) {
+    const waterY = layout.water.level;
+    const defs = layout.npcBoats;
+    npcBoatJobs.push(
+      import('../gameplay/boat/npc-boats').then((m) => {
+        const handle = m.attachNpcBoats(engine, {
+          parent: group,
+          defs,
+          waterY,
+          preset: preset.id,
+          kit: { render, tier: tierForSize(preset.textureTier) },
+          ground,
+          viewer: () => render.camera.position,
+        });
+        disposers.push(handle.dispose);
+      }),
+    );
+  }
+
+  // --- trees ---------------------------------------------------------------------------------
+  const placements: TreePlacement[] = [];
+  const treeRoot = new Rng(`level/${layout.terrain}`);
+  for (const s of layout.trees) {
+    const rng = treeRoot.fork(s.seed);
+    for (const t of scatterTrees(s, clear, () => rng.next())) {
+      if (!kits?.get(t.id)) {
+        if (!stats.missingKitIds.includes(t.id)) stats.missingKitIds.push(t.id);
+        continue;
+      }
+      placements.push({
+        id: t.id,
+        x: t.x,
+        y: ground(t.x, t.z) - 0.1,
+        z: t.z,
+        rotY: t.rotY,
+        scale: t.scale,
+      });
+      if (t.trunk > 0 && Math.hypot(t.x - spawn.position.x, t.z - spawn.position.z) < TRUNK_RANGE) {
+        const gy = ground(t.x, t.z);
+        addBox(t.x, gy + 1.5, t.z, t.trunk, 1.7, t.trunk);
+        stats.trunks++;
+      }
+    }
+  }
+  const treeJob = env.addTrees(placements).then((n) => {
+    stats.trees = n;
+  });
+
+  // --- wall and fence runs (instanced) ---------------------------------------------------------
+  const runJobs: Array<Promise<void>> = [];
+  const layRuns = (runs: readonly Run[], kind: 'wall' | 'fence'): Promise<void> =>
+    (async () => {
+      const lengthOf = (id: string): number => {
+        const a = kit(id);
+        return a ? a.bbox.max[0] : 0;
+      };
+      const pieces: RunPiece[] = runs.flatMap((r) => layRun(r, lengthOf));
+      const byId = new Map<string, RunPiece[]>();
+      for (const p of pieces) {
+        const list = byId.get(p.id) ?? [];
+        list.push(p);
+        byId.set(p.id, list);
+      }
+      for (const [id, list] of byId) {
+        const asset = kit(id);
+        if (!asset) continue;
+        const source = await models.scene(asset.glb);
+        const base: Array<{ mesh: Mesh; m: Matrix4 }> = [];
+        source.traverse((n) => {
+          const mesh = n as Mesh;
+          if (!mesh.isMesh) return;
+          const lod = /_LOD(\d+)$/.exec(mesh.name) ?? /_LOD(\d+)$/.exec(mesh.parent?.name ?? '');
+          if (lod && Number(lod[1]) > 0) return;
+          base.push({ mesh, m: mesh.matrixWorld.clone() });
+        });
+        const place = new Matrix4();
+        const rot = new Matrix4();
+        const f = footprint(asset);
+        for (const { mesh, m } of base) {
+          const inst = new InstancedMesh(mesh.geometry, mesh.material, list.length);
+          list.forEach((p, i) => {
+            const gy = ground(p.x, p.z) - 0.02;
+            place.makeTranslation(p.x, gy, p.z);
+            rot.makeRotationY(p.rotY);
+            inst.setMatrixAt(i, place.multiply(rot).multiply(m));
+          });
+          inst.instanceMatrix.needsUpdate = true;
+          inst.castShadow = false;
+          inst.receiveShadow = true;
+          inst.name = `${kind}-${id}`;
+          inst.computeBoundingSphere();
+          group.add(inst);
+          stats.instancedDraws++;
+        }
+        for (const p of list) {
+          const half = p.length / 2;
+          const mid = toMap(p.x, p.z, p.rotY, half, 0);
+          const h = Math.min(kind === 'fence' ? 1.2 : 0.9, f.hy * 2);
+          const gy = ground(mid.x, mid.z);
+          addBox(mid.x, gy + h / 2 - 0.05, mid.z, half, h / 2, Math.max(0.3, f.hz), p.rotY);
+        }
+        if (kind === 'wall') stats.wallPieces += list.length;
+        else stats.fencePieces += list.length;
+      }
+    })();
+  runJobs.push(layRuns(layout.walls, 'wall'), layRuns(layout.fences, 'fence'));
+
+  // --- level-side blocks: invisible tall colliders (swamp edges, the line in front of the guns) ---
+  for (const b of layout.blocks ?? []) {
+    for (const k of blockBoxes(b)) {
+      const gy = ground(k.x, k.z);
+      addBox(k.x, gy + k.height / 2 - 1, k.z, k.hx, k.height / 2, k.hz, k.rotY, blockGroups(b));
+    }
+  }
+
+  // --- props, marker visibility ---------------------------------------------------------------------
+  const propsByMarker = new Map<string, Object3D[]>();
+  for (const p of layout.props as readonly PropPlacement[]) {
+    const obj = makeProp(p.kind);
+    obj.position.set(p.x, ground(p.x, p.z), p.z);
+    obj.rotation.y = p.rotY ?? 0;
+    if (p.marker) {
+      obj.visible = false;
+      const list = propsByMarker.get(p.marker) ?? [];
+      list.push(obj);
+      propsByMarker.set(p.marker, list);
+    }
+    group.add(obj);
+    stats.props++;
+  }
+
+  // --- road strips ---------------------------------------------------------------------------------
+  const roadMat = new MeshStandardNodeMaterial({ color: 0x4d3f30, roughness: 1, metalness: 0 });
+  roadMat.side = DoubleSide;
+  roadMat.polygonOffset = true;
+  roadMat.polygonOffsetFactor = -2;
+  roadMat.polygonOffsetUnits = -2;
+  disposers.push(() => roadMat.dispose());
+  for (const r of layout.roads) {
+    const pts = r.points ?? mapDef.paths.find((p) => p.id === r.path)?.points;
+    if (!pts || pts.length < 2) continue;
+    const mesh = roadStrip(pts as readonly Point[], r.width, ground, roadMat);
+    group.add(mesh);
+    stats.roadStrips++;
+  }
+
+  // --- winter ground: dead grass and snow from the layout (the summer look when omitted) ---
+  scene.terrain.setWinter(layout.ground?.dormant ?? 0, layout.ground?.snow ?? 0);
+
+  // --- water: the harbour, the river. Depth-based over the whole map, so it shows where the
+  // layout's basins (terrain.ts) hold the ground below the surface.
+  if (layout.water) {
+    const water = new Water(scene.map, scene.terrain.heightTexture, { level: layout.water.level });
+    const detach = attachWater(engine, render, water);
+    disposers.push(() => {
+      detach();
+      water.mesh.geometry.dispose();
+      water.mesh.material.dispose();
+    });
+    stats.water = layout.water.level;
+  }
+  // E-30: local bodies (a creek in its ravine) at their own levels, each plane limited to its basins.
+  for (const body of layout.waterBodies ?? []) {
+    const bounds = waterBodyBounds(body, scene.map);
+    if (!bounds) continue;
+    const water = new Water(scene.map, scene.terrain.heightTexture, { level: body.level, bounds });
+    const detach = attachWater(engine, render, water);
+    disposers.push(() => {
+      detach();
+      water.mesh.geometry.dispose();
+      water.mesh.material.dispose();
+    });
+    stats.extraWater.push(body.level);
+  }
+
+  // --- interaction -----------------------------------------------------------------------------------
+  const shownMarkers = new Set<string>();
+  const promptFor = (marker: string): string | undefined =>
+    layout.props.find((p) => p.marker === marker)?.prompt;
+  const targets = interactTargets(mission, promptFor);
+  stats.interactTargets = targets.map((t) => t.id);
+  let prompt: InteractPrompt | null = null;
+  let offered: InteractTarget | null = null;
+  const where = (t: InteractTarget): { x: number; z: number } | null => {
+    if (t.kind === 'marker') return shownMarkers.has(t.id) ? { x: t.x, z: t.z } : null;
+    if (!engine.hasCommand('npc')) return null;
+    try {
+      const a = engine.command('npc', 'agent', t.id) as {
+        pos?: number[];
+        dead?: boolean;
+      } | null;
+      return a?.pos && !a.dead ? { x: a.pos[0]!, z: a.pos[2]! } : null;
+    } catch {
+      return null;
+    }
+  };
+  if (targets.length > 0) {
+    prompt = o.createPrompt ? o.createPrompt(o.root) : null;
+    if (prompt) disposers.push(() => prompt?.dispose());
+    disposers.push(
+      engine.addFrameSystem('level-interact', () => {
+        const p = scene.player.pose;
+        offered = engine.controls.view().interact
+          ? null
+          : pickTarget(targets, { x: p.x, z: p.z, heading: scene.player.heading }, where);
+        if (offered && prompt) {
+          prompt.show(keyLabel(scene.player.input?.keybinds['interact']?.[0]), offered.prompt);
+        } else prompt?.hide();
+      }),
+      engine.bus.on('player.interact', (e) => {
+        const t = pickTarget(targets, { x: e.x, z: e.z, heading: e.heading }, where);
+        if (t) engine.bus.emit('mission.event', { type: 'interact', target: t.id });
+      }),
+    );
+  }
+
+  // --- cutscene camera ---------------------------------------------------------------------------------
+  const resolve = makeResolver(mission, ground);
+  // The compass pips: every marker the mission has switched on, unless it opts out.
+  {
+    const known = new Map<string, CompassTarget>();
+    for (const map of [mission.map, ...(mission.stages ?? []).map((s) => s.map)]) {
+      for (const m of map.markers) {
+        if (m.compass === false) continue;
+        const p = resolve(m.id, false);
+        if (p) known.set(m.id, { id: m.id, label: m.label, x: p.x, z: p.z });
+      }
+    }
+    const shownList: CompassTarget[] = [];
+    setCompassSource(() => {
+      shownList.length = 0;
+      for (const id of shownMarkers) {
+        const t = known.get(id);
+        if (t) shownList.push(t);
+      }
+      return shownList;
+    });
+    disposers.push(() => setCompassSource(null));
+  }
+  const cutscenes = new Map<string, ResolvedShot[]>();
+  for (const c of mission.cutscenes) cutscenes.set(c.id, resolveShots(c, resolve));
+  let active: { id: string; shots: ResolvedShot[]; t: number } | null = null;
+  let claim: CameraClaim | null = null;
+  const cover = createShelterReporter(env as ShelterTarget);
+  /**
+   * The player's own body (headless in first person) hangs on the player, not in the shot. The
+   * camera director moves the first-person arms and whatever this returns out of the shot by
+   * layer, so the drivers that set `visible` on their own schedule do not undo it.
+   */
+  const playerBodies = (): Object3D[] => {
+    const f = scene.player.controller.state.feet;
+    const found: Object3D[] = [];
+    for (const child of render.scene.children) {
+      if (!child.name.startsWith('character-')) continue;
+      if (Math.hypot(child.position.x - f.x, child.position.z - f.z) < 0.6) found.push(child);
+    }
+    return found;
+  };
+  const endCutscene = (): void => {
+    active = null;
+    claim?.release();
+    claim = null;
+  };
+  disposers.push(
+    engine.addStepSystem('level-cutscene-time', (_w, dt) => {
+      if (active && !engine.time.isPaused) active.t += dt;
+      if (shelters.length > 0) {
+        const pose = active ? poseAt(active.shots, active.t) : null;
+        cover.update(pose ? isSheltered(pose, shelters) : false);
+      }
+    }),
+    () => endCutscene(),
+  );
+
+  // --- the hour --------------------------------------------------------------------------------------------
+  let glowHour = startHour;
+  const applyGlow = (): void => {
+    const k = windowIntensity(glowHour);
+    for (const l of lit) for (const m of l.materials) m.emissiveIntensity = k;
+    for (const sh of ships) sh.setHour(glowHour);
+  };
+
+  const observers: MissionObservers = {
+    setEnvironment(change) {
+      if (change.weather) env.setWeather(change.weather, change.transitionSeconds);
+      if (change.hour !== undefined) {
+        env.setEnvironment({ hour: change.hour, transitionSeconds: change.transitionSeconds });
+        // The glow follows the hour at the end of the transition; the sky eases meanwhile.
+        glowHour = change.hour;
+        applyGlow();
+      }
+    },
+    showMarker(id) {
+      shownMarkers.add(id);
+      for (const o of propsByMarker.get(id) ?? []) o.visible = true;
+    },
+    hideMarker(id) {
+      shownMarkers.delete(id);
+      for (const o of propsByMarker.get(id) ?? []) o.visible = false;
+    },
+    cutscene(id, started) {
+      if (!started) {
+        if (active?.id === id) endCutscene();
+        return;
+      }
+      const shots = cutscenes.get(id) ?? [];
+      if (shots.length === 0 || totalSeconds(shots) <= 0) return;
+      active = { id, shots, t: 0 };
+      // The director applies the shot before the terrain LOD pass, the sky dome follow and the
+      // pre-render hooks, and hides the arms and the player's body while it holds the camera.
+      claim?.release();
+      const mine = active;
+      claim = render.cameras.claim(() => (active === mine ? poseAt(mine.shots, mine.t) : null), {
+        name: `cutscene-${id}`,
+        blendOut: 0.3,
+        hide: playerBodies,
+      });
+    },
+  };
+
+  // --- wait for everything, then one compile so the reveal does not stall -------------------------
+  await Promise.all([...landmarkJobs, ...shipJobs, ...npcBoatJobs, treeJob, ...runJobs]);
+  stats.phaseMs.place = Math.round(performance.now() - t0) - stats.phaseMs.env;
+  applyGlow();
+  const tCompile = performance.now();
+  await Promise.race([render.compile(), new Promise<void>((r) => setTimeout(r, 10_000))]).catch(
+    (error: unknown) => log.warn('level compile failed', error),
+  );
+  stats.phaseMs.compile = Math.round(performance.now() - tCompile);
+  stats.assembleMs = Math.round(performance.now() - t0);
+  if (stats.missingKitIds.length > 0)
+    log.warn(`level: kit ids not found: ${stats.missingKitIds.join(', ')}`);
+
+  // --- L-06: the player's body and arms (E-27) ------------------------------------------------
+  // The host resolves the look (`sex: 'choice'` roles take the saved pick) and announces it on
+  // `mission.look`. The first-person arms follow `arms` through the `fp` command; the body
+  // is the one rig, so a female pick without its own arms or body wears the outfit's arms.
+  let look: { sex: string; outfit: string; arms: string; role: string } | null = null;
+  disposers.push(
+    engine.bus.on('mission.look', (l) => {
+      look = { sex: l.sex, outfit: l.outfit, arms: l.arms, role: l.role };
+      if (!engine.hasCommand('fp')) return;
+      try {
+        engine.command('fp', 'outfit', l.arms);
+      } catch {
+        // No arms for this look: the outfit's own arms (or the placeholder) stay on.
+      }
+    }),
+  );
+  /** The pick saved for this mission (Campaign save), or null: the host then defaults to male. */
+  const savedPick = await readSexPick(mission.id);
+
+  const view = (): Record<string, unknown> => ({
+    ...stats,
+    look,
+    offered: offered?.id ?? null,
+    prompt: prompt?.shown() ?? null,
+    markersShown: [...shownMarkers],
+    cutscene: active ? { id: active.id, t: Math.round(active.t * 100) / 100 } : null,
+    hour: glowHour,
+    cover: { covered: cover.covered, hooked: cover.hooked, boxes: shelters.length },
+    ships: ships.map((sh) => ({ id: sh.kit.id, ...sh.stats() })),
+  });
+  disposers.push(
+    engine.addStateSection('level', view),
+    engine.addCommand('level', (op, a, b) => {
+      switch (op) {
+        case undefined:
+        case 'state':
+          break;
+        case 'markers':
+          return {
+            shown: [...shownMarkers],
+            props: [...propsByMarker].map(([k, v]) => [k, v.map((x) => x.visible)]),
+          };
+        case 'bodies':
+          // Debug: what the camera director is holding out of the shot.
+          return {
+            camera: render.cameras.state(),
+            feet: [scene.player.controller.state.feet.x, scene.player.controller.state.feet.z],
+          };
+        case 'look':
+          // Debug: face a compass heading in degrees (0 north, 90 east) and a pitch in degrees.
+          scene.player.heading = Number(a ?? 0) * DEG;
+          scene.player.pitch = Number(b ?? 0) * DEG;
+          break;
+        case 'glow':
+          // Debug: set the lit windows' emissive intensity now (the hour sets it again on its next change).
+          for (const l of lit) for (const m of l.materials) m.emissiveIntensity = Number(a);
+          break;
+        case 'show':
+          observers.showMarker?.(String(a));
+          break;
+        case 'hide':
+          observers.hideMarker?.(String(a));
+          break;
+        default:
+          throw new Error(`level: unknown op ${String(op)}`);
+      }
+      return view();
+    }),
+    engine.debug.register('Level', (ui) => {
+      ui.text('terrain', () => layout.terrain);
+      ui.text(
+        'placed',
+        () =>
+          `${stats.landmarks} buildings, ${stats.trees} trees, ${stats.wallPieces + stats.fencePieces} wall and fence pieces`,
+      );
+      ui.text('colliders', () => `${stats.colliders} (${stats.trunks} trunks)`);
+      ui.text(
+        'lit windows',
+        () => `${stats.litBuildings} buildings, ${stats.litWindowMaterials} materials`,
+      );
+      ui.text('ships', () => (ships.length > 0 ? ships.map((s) => s.kit.id).join(', ') : '-'));
+      ui.text('offered', () => offered?.id ?? '-');
+      ui.text('cutscene', () => active?.id ?? '-');
+    }),
+  );
+
+  log.info(`level ${layout.terrain} assembled in ${stats.assembleMs} ms`);
+  return {
+    layout,
+    env,
+    observers,
+    sexPick: savedPick,
+    get offered() {
+      return offered;
+    },
+    stats: () => ({ ...stats }),
+    dispose() {
+      for (const d of disposers.splice(0).reverse()) d();
+    },
+  };
+}
+
+/** A flat ribbon along a path, laid on the ground (each point at the terrain, a little above it). */
+function roadStrip(
+  points: readonly Point[],
+  width: number,
+  ground: (x: number, z: number) => number,
+  material: MeshStandardNodeMaterial,
+): Mesh {
+  // Resample so the ribbon follows the ground: a point every 4 m along the polyline.
+  const samples: Point[] = [];
+  for (let i = 0; i + 1 < points.length; i++) {
+    const a = points[i]!;
+    const b = points[i + 1]!;
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 4));
+    for (let k = 0; k < n; k++) {
+      samples.push({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n });
+    }
+  }
+  samples.push(points[points.length - 1]!);
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const half = width / 2;
+  for (let i = 0; i < samples.length; i++) {
+    const p = samples[i]!;
+    const prev = samples[Math.max(0, i - 1)]!;
+    const next = samples[Math.min(samples.length - 1, i + 1)]!;
+    const dx = next.x - prev.x;
+    const dz = next.z - prev.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const nx = -dz / len;
+    const nz = dx / len;
+    for (const side of [-1, 1]) {
+      const x = p.x + nx * half * side;
+      const z = p.z + nz * half * side;
+      pos.push(x, ground(x, z) + 0.06, z);
+    }
+    if (i > 0) {
+      const a = (i - 1) * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mesh = new Mesh(geo, material);
+  mesh.name = 'road';
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  return mesh;
+}

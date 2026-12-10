@@ -1,0 +1,22 @@
+{
+  "$comment": "Typecheck for the runtime helpers only (npx tsc -p assets-src/pipelines/runtime). Same strict options as the game's tsconfig.json.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "useDefineForClassFields": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "types": [],
+    "typeRoots": ["../../../node_modules/@types"]
+  },
+  "include": ["*.ts"]
+}

@@ -1,0 +1,55 @@
+{
+  "$comment": "Epaulette on the right shoulder (R-08 section 3.4: battalion officers a single epaulette on the right shoulder, grenadier officers one on each; corporals and, in the Continental service, sergeants carry worsted ones, colours not settled here): a flat strap 5.5 cm wide and about 11 cm long over the shoulder seam. The fringe is not modelled. Overlay on the coat (25 method 'overlay'). Group tint by pool: gold or silver lace for officers, a worsted colour for sergeants.",
+  "id": "epaulette",
+  "name": "Epaulette, right shoulder, 1775",
+  "builder": "coat",
+  "method": "overlay",
+  "r08": "section 3.4 Officers (V [19][3]); Corporals: a silk epaulette on the right shoulder [19]",
+  "fabric": "wool_broadcloth",
+  "layer": 7,
+  "drape": {
+    "character": "hero_m",
+    "collideWith": [
+      "coat_regimental"
+    ],
+    "clearanceM": 0.008
+  },
+  "pieces": {
+    "strap": {
+      "rect": [
+        5.5,
+        11
+      ],
+      "grid": [
+        4,
+        8
+      ],
+      "place": {
+        "axis": "torso",
+        "diag": {
+          "path": [
+            [
+              -58,
+              [
+                "shoulderZ",
+                0.035
+              ]
+            ],
+            [
+              -90,
+              [
+                "shoulderZ",
+                0.0
+              ]
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "edges": null,
+  "deleteBody": {
+    "marginCm": 6,
+    "maxGapCm": 1
+  }
+}

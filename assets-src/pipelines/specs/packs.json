@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "$comment": "Pack plan for 80_pack.mjs (ART-14). One entry per pack id; ids follow src/core/assets/pack-format.ts packKind(): common, title, set-<nn>-<name> (location set), anything else is a mission pack. An asset key (the first two path segments, e.g. characters/hero_m) belongs to exactly one pack. Source root is assets-src/out; pack paths mirror it.",
+  "defaults": {
+    "$comment": "Tiers listed here are written to assets-src/blob-packs/<id>/<hash>/ (not public/) and marked in the manifest blobTiers; the loader falls back to the static 512 tier when the storage origin is off or not configured (ADR 0010 section 3). Move 1k to git by setting blobTiers to [\"2k\"] (costs about 9 MB of git for common).",
+    "blobTiers": [
+      "1k",
+      "2k"
+    ]
+  },
+  "packs": {
+    "common": {
+      "enabled": true,
+      "label": "Slice characters: five pools (militia-man, civilian-farmer, redcoat-line-infantry, redcoat-light-infantry, redcoat-gunner), their heads, bodies and outfits, the locomotion clips, shared fabric and skin textures",
+      "pools": [
+        "militia-man",
+        "civilian-farmer",
+        "redcoat-line-infantry",
+        "redcoat-light-infantry",
+        "redcoat-gunner",
+        "continental-private",
+        "continental-sapper",
+        "rifleman",
+        "loyalist-provincial",
+        "loyalist-militia",
+        "hessian-musketeer",
+        "brunswick-grenadier",
+        "french-grenadier",
+        "french-pioneer",
+        "camp-water-carrier",
+        "camp-water-carrier-f",
+        "woman-with-army",
+        "continental-sergeant",
+        "continental-officer",
+        "continental-artillery",
+        "continental-dragoon",
+        "continental-light-infantry",
+        "continental-line",
+        "redcoat-officer",
+        "redcoat-grenadier",
+        "redcoat-drummer",
+        "redcoat-sergeant",
+        "british-dragoon",
+        "british-dragoon-officer",
+        "french-officer",
+        "brunswick-officer",
+        "militia-officer",
+        "militia-winter",
+        "civilian-gentleman",
+        "civilian-artisan",
+        "sailor",
+        "civilian-woman-working",
+        "civilian-woman-middling"
+      ],
+      "$comment-pools": "A pool entry pulls its manifest (pools/<id>/<id>.pool.json), every glb the manifest names (base body, heads, outfits) and, for each glb, the KTX2 textures it points at, at all three tiers.",
+      "assets": [
+        "anim/loco_base",
+        "anim/loco_base_f",
+        "anim/loco_pose",
+        "shared/skin",
+        "shared/sky",
+        "fp/guns",
+        "fp/drill",
+        "fp/arms",
+        "shared/hair",
+        "horse"
+      ],
+      "$comment-assets": "Asset keys taken whole (every runtime file under assets-src/out/<key>: glb, ktx2, json; previews, check sheets, budget reports and texture build manifests are left out).",
+      "$comment-art09": "ART-09 added fp/guns (five long arms, LOD0-2, walnut/iron/brass KTX2 maps), fp/drill (23 first-person clips plus the @variant stage clips, fp.manifest.json) and fp/arms (arms-only skinned view-models per outfit, sharing the fabric textures).",
+      "$comment-art12": "ART-12 added shared/sky (colour-grade LUTs, moon atlas, Milky Way haze, cloud tile, starfield catalogue inside skies.json): every location set and mission uses it, so it lives in common.",
+      "$comment-art15": "ART-15 added shared/hair (strand and curl maps for the period hair); the heads the pools name are now the hair variants characters/<head>/<head>.hair-<variant>.glb.",
+      "$comment-art10": "ART-10 added horse (bay saddle horse, articulated rigid parts on pivot empties, LOD0-2 plus horse.kit.json with anchors, pivots and gait data; own work). The engine horse view replaces its placeholder with it.",
+      "$comment-art17": "ART-17 added the later cast: pools continental-private (Rhode Island heads), continental-sapper, rifleman, loyalist-provincial, loyalist-militia, hessian-musketeer, brunswick-grenadier, french-grenadier, french-pioneer, camp-water-carrier, camp-water-carrier-f, woman-with-army (hero_f body, three women heads), and the retargeted clip set anim/loco_base_f. The common Low ceiling was raised from 30 to 42 MB for this (lead decision, ADR 0010 table).",
+      "$comment-art21": "ART-21 added the character backlog: 21 pools for the mission character ids that had none (officers of five armies and the militia, Continental sergeants, artillery, dragoons, light infantry, grenadiers, drummers, winter militia, sailors, artisans, gentlemen, two women's pools) on the built outfits plus the new officer-coat outfit; and 7 first-person arms variants (fp/arms)."
+    },
+    "set-05-lexington": {
+      "enabled": true,
+      "label": "Lexington and Concord location set, M10 stage 2 to M12 (ART-11 kit + ART-12 landmarks, trees and impostors): Buckman Tavern, meetinghouse and belfry, Hancock-Clarke house, Old Manse, farm buildings, walls, fences, North Bridge, Elm Brook bridge, headstones, milestone, hand lantern, eight early-spring trees with LOD1 and billboard impostors.",
+      "assets": [
+        "env",
+        "shared/env"
+      ],
+      "blobTiers": [
+        "1k",
+        "2k"
+      ]
+    },
+    "set-04-boston": {
+      "enabled": true,
+      "label": "Boston North End and the Charles shore, M10 stage 1 (ART-12): Old North Church 1740 spire, North End brick and wood houses, Revere House, wharves, Copp's Hill headstones, burying-ground gate, hand lanterns. Self-contained texture copy (a pack never points outside itself), so the library subset repeats ART-11 textures that set-05 also carries. Also carries the HMS Somerset (ART-13), the M10 stage 1 and title-scene set dressing.",
+      "assets": [
+        "env-boston",
+        "shared/env-boston",
+        "ships/somerset"
+      ],
+      "$comment-art13": "ART-13 added ships/somerset (HMS Somerset: glb with LOD0-2, ring impostor, its own canvas and ratline textures, ship.kit.json). The ship's hull, deck and spars point at the boards and timber textures already in shared/env-boston, so the ship adds no second copy of them.",
+      "blobTiers": [
+        "1k",
+        "2k"
+      ]
+    },
+    "set-03-frontier": {
+      "enabled": true,
+      "label": "Frontier location set (ART-05e/ART-10 merged pass): log cabin and crib, stockade with gate, shed, farmhouse, rail fences and post-and-rail, grain crop, five summer trees (oak, chestnut, pine) with LOD1 and billboard impostors. Serves the frontier mission maps (set-03-frontier-m1). Self-contained texture copy.",
+      "assets": [
+        "env-frontier",
+        "shared/env-frontier"
+      ],
+      "blobTiers": [
+        "1k",
+        "2k"
+      ]
+    },
+    "set-08-saratoga": {
+      "enabled": true,
+      "label": "Saratoga location set (ART-05e/ART-10 merged pass): Neilson house, barn, outbuilding and log cabin, breastworks, abatis, wheat crops, rail fences and post-and-rail, autumn oak, maple and pine trees with LOD1 and billboard impostors. Serves the Saratoga mission maps (set-08-saratoga-m1). Self-contained texture copy.",
+      "assets": [
+        "env-saratoga",
+        "shared/env-saratoga"
+      ],
+      "blobTiers": [
+        "1k",
+        "2k"
+      ]
+    },
+    "set-11-props": {
+      "enabled": true,
+      "label": "Shared prop kit (ART-18): three bare winter trees (white oak, red oak, elm; M15 Delaware and any December or January map) with LOD1 and billboard impostors, a rock family (round boulder, angular boulder, flat ledge, six-stone cluster) and the log corduroy road (intact 6 m, worn 6 m, 3 m sinking end). Self-contained texture copy. Not in common (common sits near its 42 MB Low ceiling); a mission or map that places these kits lists this pack beside its location set.",
+      "assets": [
+        "env-props",
+        "shared/env-props"
+      ],
+      "blobTiers": [
+        "1k",
+        "2k"
+      ]
+    },
+    "set-07-delaware": {
+      "enabled": true,
+      "label": "Delaware winter location set, M15 (ART-19): stone, brick and frame houses of a New Jersey river town, the barracks, a church, outbuildings and stable with snow on the roofs, the Assunpink bridge stand-in, rail and post fences, a fieldstone wall, the Durham boat (18 m) with its oar, three ice floes, snow drifts and the snow-covered bank edge, plus the procedural snow and river-ice materials (also the ground layers for the terrain). Serves the Trenton and ferry maps (set-07-delaware-m1, set-07-delaware-m2). Bare winter trees and rocks are in set-11-props, which the mission lists beside this pack. Self-contained texture copy.",
+      "assets": [
+        "env-delaware",
+        "shared/env-delaware"
+      ],
+      "blobTiers": [
+        "1k",
+        "2k"
+      ]
+    },
+    "set-09-carolinas": {
+      "enabled": true,
+      "label": "Carolinas backcountry location set, M20 Camden, M21 Kings Mountain, M22 Cowpens (ART-20): round-log cabins (single pen, two pens under one roof, small tenant cabin), log barn, stable, corn crib and smokehouse, a frame farmhouse, frame barn and thatched outbuilding, rough log stockade panel and gate, log breastwork, split-rail and post-and-rail fences, fieldstone field walls. Serves the Carolinas maps (set-09-carolinas-m1 Kings Mountain, -m2 Cowpens, -m3 Camden). Trees and rocks are in set-11-props, which the missions list beside this pack. Self-contained texture copy.",
+      "assets": [
+        "env-carolinas",
+        "shared/env-carolinas"
+      ],
+      "blobTiers": [
+        "1k",
+        "2k"
+      ]
+    },
+    "set-06-new-york": {
+      "enabled": true,
+      "label": "New York location set, M14 the Brooklyn ferry shore (August 1776) and M24 lower Manhattan (November 1783) (ART-21): brick row houses, a gentry house, a Fraunces Tavern type, the Corporation House, a City Hall type, warehouses, shipyard and market sheds, wharves and the Hudson quay; the burned district (house and church shells, standing chimneys, burnt foundations, canvas huts); the empty plinth and iron railing of Bowling Green; a dismounted gun and Fort George wall pieces; fences and a fieldstone wall. Serves set-06-new-york-m1 (Brooklyn ferry) and -m2 (lower Manhattan). Elms and oaks come from the shared tree kits; a transport ship at the quay is in the ships pack. Self-contained texture copy.",
+      "assets": [
+        "env-newyork",
+        "shared/env-newyork"
+      ],
+      "blobTiers": [
+        "1k",
+        "2k"
+      ]
+    },
+    "set-10-yorktown": {
+      "enabled": true,
+      "label": "Yorktown location set, M23 Redoubt 10 and Surrender Field (ART-22): earth parapets with fascine or gabion facing, a corner piece and a battery parapet with embrasures, fraise, palisade, abatis, gabion rows and fascine stacks, canvas tents, a field gun, army wagons, Tidewater farm and brick houses, a shell-damaged house, rail fences and the river bluff strip. Serves set-10-yorktown-m1 (the Redoubts) and -m2 (Surrender Field). Trees are in set-11-props and the tree kits. Self-contained texture copy.",
+      "assets": [
+        "env-yorktown",
+        "shared/env-yorktown"
+      ],
+      "blobTiers": [
+        "1k",
+        "2k"
+      ]
+    }
+  }
+}

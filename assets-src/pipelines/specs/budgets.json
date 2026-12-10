@@ -1,0 +1,149 @@
+{
+  "$comment": "Per-asset budgets checked by 70_optimize.mjs (docs/research/art-pipeline.md §1.6; texture tiers per ADR 0007: 512/1k/2k, no 4K). Triangle caps are per LOD and count every mesh in that LOD. Pack-size budgets (ADR 0007) are enforced later by 80_pack.mjs. maxGlbBytes = the .glb alone (geometry, skin, morphs; textures are external). maxMorphGlbBytes = what the face morphs add to it. maxMorphTextureBytes = GPU memory of three.js WebGL2 morph textures (RGBA32F, position + normal) per geometry set.",
+  "version": 1,
+  "characters": {
+    "hero": {
+      "trisPerLod": [
+        60000,
+        25000,
+        10000,
+        3000
+      ],
+      "maxBones": 64,
+      "maxMorphs": 35,
+      "maxMaterials": 6,
+      "maxTextureSize": {
+        "512": 512,
+        "1k": 1024,
+        "2k": 2048
+      },
+      "maxGlbBytes": 2097152,
+      "maxMorphGlbBytes": 1048576,
+      "maxMorphTextureBytes": 8388608
+    },
+    "named": {
+      "trisPerLod": [
+        35000,
+        15000,
+        6000,
+        2000
+      ],
+      "maxBones": 64,
+      "maxMorphs": 35,
+      "maxMaterials": 4,
+      "maxTextureSize": {
+        "512": 512,
+        "1k": 1024,
+        "2k": 1024
+      },
+      "maxGlbBytes": 1572864,
+      "maxMorphGlbBytes": 786432,
+      "maxMorphTextureBytes": 6291456
+    },
+    "pool": {
+      "$comment": "ART-06 pool heads (70 with spec.pool.headOnly): the head and face parts at LOD0 and LOD1 only (the body and LOD2/3 come from the base character's outfit and glb). Faces carry the full morph contract, because named actors such as Barrett and Brown speak with pool faces (ADR 0012 S-35). Skin normal and ORM are shared with the base character, so a head ships its geometry and one skin colour map. Textures stop at 1024 (High uses the 1k map). ART-15: one more material, the hair (maps shared in out/shared/hair), so the cap is 7; hair variants are separate head glbs (79_hair_attach.mjs) of at most 1 MB.",
+      "trisPerLod": [
+        15000,
+        6000,
+        0,
+        0
+      ],
+      "maxBones": 64,
+      "maxMorphs": 35,
+      "maxMaterials": 7,
+      "maxTextureSize": {
+        "512": 512,
+        "1k": 1024,
+        "2k": 1024
+      },
+      "maxGlbBytes": 786432,
+      "maxMorphGlbBytes": 655360,
+      "maxMorphTextureBytes": 6291456
+    },
+    "crowd": {
+      "trisPerLod": [
+        15000,
+        6000,
+        2000,
+        800
+      ],
+      "maxBones": 52,
+      "maxMorphs": 2,
+      "maxMaterials": 2,
+      "maxTextureSize": {
+        "512": 512,
+        "1k": 1024,
+        "2k": 1024
+      },
+      "maxGlbBytes": 524288,
+      "maxMorphGlbBytes": 65536,
+      "maxMorphTextureBytes": 1048576
+    }
+  },
+  "anim": {
+    "$comment": "Clips-only animation sets checked by 75_optimize_anim.mjs. ADR 0010 common pack plans 30 MB Low / 80 MB High in total; all animation for the campaign should stay near 1.5 MB, so one set is capped at 256 KiB.",
+    "set": {
+      "maxGlbBytes": 262144,
+      "maxClips": 24
+    }
+  },
+  "skinShader": {
+    "$comment": "Shared skin-shader textures (detail normal + mask) checked by 45_skin_shader.mjs. One set serves every MPFB character, so it is a one-off cost in the common pack (ADR 0010). GPU bytes assume UASTC transcoded to a 1 byte/texel format (BC7, ASTC 4x4, ETC2 RGBA) with mips.",
+    "maxDownloadBytes": {
+      "512": 262144,
+      "1k": 524288,
+      "2k": 1048576
+    },
+    "maxGpuBytes": {
+      "512": 524288,
+      "1k": 1048576,
+      "2k": 2097152
+    }
+  },
+  "fabric": {
+    "$comment": "Shared fabric library (71_fabric_textures.mjs): tiled detail albedo, normal and ORM per fabric, one set for every outfit in the common pack (ADR 0010). Download bytes for the whole library per tier.",
+    "maxDownloadBytes": {
+      "512": 524288,
+      "1k": 1572864,
+      "2k": 4194304
+    }
+  },
+  "pools": {
+    "$comment": "ART-06 character pools (78_pool_manifest.mjs): the head library every pool shares (pool head glbs plus their own textures, per tier; shared maps count with their owner), in the common pack (ADR 0010: 30 MB Low / 80 MB High). The slice's militia and civilian pools use one library of 8 heads; later pools (ART-07, ART-08) add to it, so this cap is raised only with a pack plan. ART-15: the library is counted as shipped: every hair-variant head glb (18: 8 natural, 5 club, 5 plait; each carries the head and its 32 morphs, about 0.72 MB), each head's own textures once, and the shared hair maps (out/shared/hair) once. Caps raised from 8 / 13 / 13 MB to 17 / 22 / 24 MB for that reason; pack ceilings (ADR 0010) are what binds. ART-17: raised again to 14 heads / 23 / 31 / 33 MB for the three Rhode Island and women-with-army additions (pool_m09, m10, m11 and pool_f01 to f03); the pack plan is in docs/workers/art-director.md.",
+    "maxHeads": 14,
+    "maxHeadLibraryBytes": {
+      "512": 23000000,
+      "1k": 31000000,
+      "2k": 33000000
+    }
+  },
+  "outfits": {
+    "$comment": "Outfit glbs (72_optimize_outfit.mjs): garments per LOD plus the character body with hidden faces removed (it replaces the character glb body). garmentTrisPerLod caps the garments alone; the dressed character (character glb minus its body plus this glb) must also stay within characters.<tier>.trisPerLod. maxMaterials counts garment materials plus the body placeholder. Textures are the shared fabric library, not counted here.",
+    "hero": {
+      "garmentTrisPerLod": [
+        30000,
+        12000,
+        4500,
+        1400
+      ],
+      "maxMaterials": 6,
+      "maxBones": 64,
+      "maxGlbBytes": 1572864
+    }
+  },
+  "hair": {
+    "$comment": "ART-15 hair variants of the pool heads (79_hair_attach.mjs): hair triangles per LOD (the head glb must also stay inside characters.pool), glb bytes of one variant, and the shared strand maps per tier (76_hair_textures.mjs).",
+    "trisPerLod": [
+      3200,
+      1200,
+      450,
+      130
+    ],
+    "maxVariantGlbBytes": 1000000,
+    "maxSharedDownloadBytes": {
+      "512": 400000,
+      "1k": 1100000,
+      "2k": 3000000
+    }
+  }
+}

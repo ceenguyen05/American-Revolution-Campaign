@@ -1,0 +1,484 @@
+{
+  "$comment": "ART-12 budgets (checked by 74_env2_optimize.mjs, summed by env2_run.mjs). Triangle caps are per LOD (0 = no cap, the LOD need not exist). Sized for Low on an Intel UHD 620: the Lexington green block ran 8.8k tris by distance at 60 fps (ART-11), landmarks are seen alone or in twos. Set pack ceilings (ADR 0010): 10 MB Low, 30 MB High, planning average 7 / 20.",
+  "version": 1,
+  "assets": {
+    "building": {
+      "trisPerLod": [
+        9000,
+        3200,
+        600
+      ],
+      "maxGlbBytes": 262144,
+      "maxMaterials": 8
+    },
+    "barn": {
+      "trisPerLod": [
+        3500,
+        1200,
+        300
+      ],
+      "maxGlbBytes": 131072,
+      "maxMaterials": 6
+    },
+    "bridge": {
+      "trisPerLod": [
+        4500,
+        1400,
+        300
+      ],
+      "maxGlbBytes": 131072,
+      "maxMaterials": 3
+    },
+    "wall": {
+      "trisPerLod": [
+        1600,
+        450,
+        80
+      ],
+      "maxGlbBytes": 65536,
+      "maxMaterials": 2
+    },
+    "tavern": {
+      "trisPerLod": [
+        9000,
+        3200,
+        600
+      ],
+      "maxGlbBytes": 262144,
+      "maxMaterials": 11
+    },
+    "landmark": {
+      "trisPerLod": [
+        14000,
+        4500,
+        900
+      ],
+      "maxGlbBytes": 393216,
+      "maxMaterials": 10
+    },
+    "belfry": {
+      "trisPerLod": [
+        1200,
+        450,
+        100
+      ],
+      "maxGlbBytes": 65536,
+      "maxMaterials": 5
+    },
+    "wharf": {
+      "trisPerLod": [
+        3800,
+        1200,
+        200
+      ],
+      "maxGlbBytes": 98304,
+      "maxMaterials": 3
+    },
+    "headstones": {
+      "trisPerLod": [
+        1800,
+        600,
+        170
+      ],
+      "maxGlbBytes": 49152,
+      "maxMaterials": 2
+    },
+    "gate": {
+      "trisPerLod": [
+        500,
+        200,
+        0
+      ],
+      "maxGlbBytes": 24576,
+      "maxMaterials": 3
+    },
+    "milestone": {
+      "trisPerLod": [
+        160,
+        60,
+        0
+      ],
+      "maxGlbBytes": 16384,
+      "maxMaterials": 1
+    },
+    "lantern": {
+      "trisPerLod": [
+        380,
+        110,
+        0
+      ],
+      "maxGlbBytes": 24576,
+      "maxMaterials": 4
+    },
+    "tree": {
+      "trisPerLod": [
+        5200,
+        1500,
+        0
+      ],
+      "maxGlbBytes": 196608,
+      "maxMaterials": 3
+    },
+    "impostor": {
+      "trisPerLod": [
+        4,
+        0,
+        0
+      ],
+      "maxGlbBytes": 4096,
+      "maxMaterials": 1
+    },
+    "fence": {
+      "trisPerLod": [
+        900,
+        300,
+        0
+      ],
+      "maxGlbBytes": 40960,
+      "maxMaterials": 1
+    },
+    "logcabin": {
+      "trisPerLod": [
+        5200,
+        1800,
+        420
+      ],
+      "maxGlbBytes": 196608,
+      "maxMaterials": 5
+    },
+    "stockade": {
+      "trisPerLod": [
+        1900,
+        800,
+        120
+      ],
+      "maxGlbBytes": 65536,
+      "maxMaterials": 2
+    },
+    "breastwork": {
+      "trisPerLod": [
+        1700,
+        520,
+        100
+      ],
+      "maxGlbBytes": 65536,
+      "maxMaterials": 3
+    },
+    "abatis": {
+      "trisPerLod": [
+        1500,
+        520,
+        0
+      ],
+      "maxGlbBytes": 65536,
+      "maxMaterials": 1
+    },
+    "crop": {
+      "trisPerLod": [
+        1500,
+        460,
+        120
+      ],
+      "maxGlbBytes": 49152,
+      "maxMaterials": 2
+    },
+    "rock": {
+      "trisPerLod": [
+        900,
+        320,
+        90
+      ],
+      "maxGlbBytes": 40960,
+      "maxMaterials": 1
+    },
+    "rockcluster": {
+      "trisPerLod": [
+        2200,
+        800,
+        200
+      ],
+      "maxGlbBytes": 81920,
+      "maxMaterials": 1
+    },
+    "corduroy": {
+      "trisPerLod": [
+        1500,
+        600,
+        160
+      ],
+      "maxGlbBytes": 65536,
+      "maxMaterials": 2
+    },
+    "durham": {
+      "trisPerLod": [
+        7000,
+        2600,
+        700
+      ],
+      "maxGlbBytes": 163840,
+      "maxMaterials": 4
+    },
+    "oar": {
+      "trisPerLod": [
+        260,
+        110,
+        40
+      ],
+      "maxGlbBytes": 16384,
+      "maxMaterials": 2
+    },
+    "floe": {
+      "trisPerLod": [
+        500,
+        220,
+        70
+      ],
+      "maxGlbBytes": 24576,
+      "maxMaterials": 1
+    },
+    "drift": {
+      "trisPerLod": [
+        1400,
+        500,
+        160
+      ],
+      "maxGlbBytes": 32768,
+      "maxMaterials": 1
+    },
+    "ruin": {
+      "trisPerLod": [
+        5200,
+        1800,
+        450
+      ],
+      "maxGlbBytes": 98304,
+      "maxMaterials": 5
+    },
+    "ruinbig": {
+      "trisPerLod": [
+        9500,
+        3200,
+        800
+      ],
+      "maxGlbBytes": 196608,
+      "maxMaterials": 5
+    },
+    "chimney": {
+      "trisPerLod": [
+        700,
+        260,
+        70
+      ],
+      "maxGlbBytes": 40960,
+      "maxMaterials": 3
+    },
+    "foundation": {
+      "trisPerLod": [
+        1600,
+        600,
+        150
+      ],
+      "maxGlbBytes": 49152,
+      "maxMaterials": 4
+    },
+    "hut": {
+      "trisPerLod": [
+        1500,
+        560,
+        140
+      ],
+      "maxGlbBytes": 49152,
+      "maxMaterials": 4
+    },
+    "plinth": {
+      "trisPerLod": [
+        420,
+        160,
+        40
+      ],
+      "maxGlbBytes": 24576,
+      "maxMaterials": 2
+    },
+    "rail": {
+      "trisPerLod": [
+        900,
+        320,
+        80
+      ],
+      "maxGlbBytes": 49152,
+      "maxMaterials": 2
+    },
+    "gun": {
+      "trisPerLod": [
+        700,
+        260,
+        90
+      ],
+      "maxGlbBytes": 40960,
+      "maxMaterials": 2
+    },
+    "fortwall": {
+      "trisPerLod": [
+        3200,
+        900,
+        100
+      ],
+      "maxGlbBytes": 98304,
+      "maxMaterials": 2
+    },
+    "quay": {
+      "trisPerLod": [
+        3800,
+        1200,
+        320
+      ],
+      "maxGlbBytes": 98304,
+      "maxMaterials": 3
+    },
+    "earthwork": {
+      "trisPerLod": [
+        2600,
+        900,
+        160
+      ],
+      "maxGlbBytes": 65536,
+      "maxMaterials": 4
+    },
+    "fraise": {
+      "trisPerLod": [
+        900,
+        320,
+        140
+      ],
+      "maxGlbBytes": 40960,
+      "maxMaterials": 2
+    },
+    "gabion": {
+      "trisPerLod": [
+        2200,
+        800,
+        300
+      ],
+      "maxGlbBytes": 65536,
+      "maxMaterials": 3
+    },
+    "fascines": {
+      "trisPerLod": [
+        700,
+        280,
+        130
+      ],
+      "maxGlbBytes": 40960,
+      "maxMaterials": 2
+    },
+    "tent": {
+      "trisPerLod": [
+        700,
+        300,
+        160
+      ],
+      "maxGlbBytes": 40960,
+      "maxMaterials": 3
+    },
+    "fieldgun": {
+      "trisPerLod": [
+        3200,
+        1100,
+        340
+      ],
+      "maxGlbBytes": 81920,
+      "maxMaterials": 3
+    },
+    "wagon": {
+      "trisPerLod": [
+        3600,
+        1300,
+        380
+      ],
+      "maxGlbBytes": 98304,
+      "maxMaterials": 4
+    },
+    "limber": {
+      "trisPerLod": [
+        2600,
+        900,
+        300
+      ],
+      "maxGlbBytes": 65536,
+      "maxMaterials": 3
+    },
+    "bluff": {
+      "trisPerLod": [
+        700,
+        260,
+        90
+      ],
+      "maxGlbBytes": 40960,
+      "maxMaterials": 3
+    }
+  },
+  "sets": {
+    "lexington": {
+      "pack": "set-05-lexington",
+      "keyDir": "env",
+      "libDir": "shared/env",
+      "kit": "env/env2.kit.json"
+    },
+    "boston": {
+      "pack": "set-04-boston",
+      "keyDir": "env-boston",
+      "libDir": "shared/env-boston",
+      "kit": "env-boston/env-boston.kit.json",
+      "selfContained": true
+    },
+    "frontier": {
+      "pack": "set-03-frontier",
+      "keyDir": "env-frontier",
+      "libDir": "shared/env-frontier",
+      "kit": "env-frontier/env-frontier.kit.json",
+      "selfContained": true
+    },
+    "saratoga": {
+      "pack": "set-08-saratoga",
+      "keyDir": "env-saratoga",
+      "libDir": "shared/env-saratoga",
+      "kit": "env-saratoga/env-saratoga.kit.json",
+      "selfContained": true
+    },
+    "props": {
+      "pack": "set-11-props",
+      "keyDir": "env-props",
+      "libDir": "shared/env-props",
+      "kit": "env-props/env-props.kit.json",
+      "selfContained": true
+    },
+    "delaware": {
+      "pack": "set-07-delaware",
+      "keyDir": "env-delaware",
+      "libDir": "shared/env-delaware",
+      "kit": "env-delaware/env-delaware.kit.json",
+      "selfContained": true
+    },
+    "carolinas": {
+      "pack": "set-09-carolinas",
+      "keyDir": "env-carolinas",
+      "libDir": "shared/env-carolinas",
+      "kit": "env-carolinas/env-carolinas.kit.json",
+      "selfContained": true
+    },
+    "newyork": {
+      "pack": "set-06-new-york",
+      "keyDir": "env-newyork",
+      "libDir": "shared/env-newyork",
+      "kit": "env-newyork/env-newyork.kit.json",
+      "selfContained": true
+    },
+    "yorktown": {
+      "pack": "set-10-yorktown",
+      "keyDir": "env-yorktown",
+      "libDir": "shared/env-yorktown",
+      "kit": "env-yorktown/env-yorktown.kit.json",
+      "selfContained": true
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "$comment": "ART-08 women's garment, built by 26_female_build.py (common/femalegen.py, kind body_region). section 4.1 Open-front gown: fitted body, sleeves just below the elbow with small cuffs, scoop neckline over the stays (V [25])",
+  "id": "bodice_f",
+  "name": "Gown body, 1770s",
+  "builder": "female",
+  "r08": "section 4.1 Open-front gown: fitted body, sleeves just below the elbow with small cuffs, scoop neckline over the stays (V [25])",
+  "fabric": "wool_broadcloth",
+  "layer": 3,
+  "method": "procedural",
+  "procedural": {
+    "kind": "body_region",
+    "zMin": [
+      "waistZ",
+      -0.035
+    ],
+    "neckline": {
+      "z": [
+        "neckZ",
+        -0.012
+      ],
+      "frontDepthM": 0.075,
+      "halfWidthM": 0.115,
+      "backDropM": 0.01
+    },
+    "sleeveToElbowPlusM": 0.05,
+    "offsetMm": 6
+  },
+  "drape": {
+    "character": "hero_f",
+    "collideWith": [],
+    "clearanceM": 0
+  },
+  "decimate": {
+    "ratio": 0.4
+  },
+  "edges": {
+    "smoothIterations": 10,
+    "thickMm": 2.5,
+    "hemMm": 6
+  },
+  "deleteBody": {
+    "marginCm": 1.5,
+    "maxGapCm": 2.5
+  }
+}

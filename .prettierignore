@@ -5,3 +5,4 @@ assets-src
 docs
 *.md
 package-lock.json
+dist-*

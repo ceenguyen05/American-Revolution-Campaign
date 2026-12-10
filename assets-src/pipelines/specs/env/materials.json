@@ -1,0 +1,267 @@
+{
+  "$comment": "ART-11 environment material library. source = Poly Haven CC0 scan id (50_env_fetch.mjs) or null for a procedural material made by 51_env_textures.mjs (own work, no third-party data). tileM = real size in metres of one texture repeat, which the generators use for world-scale UVs. mode neutral = desaturated, mean-normalised albedo so a paint colour in baseColorFactor gives the colour (painted siding, trim, plaster); natural = the scan as it is. Tier pixel sizes: base follows the tier (512/1024/2048), normals run at half the base size (1024 on the 2k tier; materials flagged lowNormal, which are seen mostly at a distance or are soft, use a smaller normal) and ORM is smaller (ADR 0007 tiers, no 4K). Period colours follow docs/research/art-pipeline.md section 5 and 8 (weathered, never saturated).",
+  "version": 1,
+  "tierPx": {
+    "512": 512,
+    "1k": 1024,
+    "2k": 2048
+  },
+  "normalTierPx": {
+    "512": 256,
+    "1k": 512,
+    "2k": 1024
+  },
+  "ormTierPx": {
+    "512": 256,
+    "1k": 512,
+    "2k": 1024
+  },
+  "paints": {
+    "lime_white": "#cfc9b8",
+    "red_ochre": "#7d3a2b",
+    "yellow_ochre": "#a98b52",
+    "barn_red": "#5f2b22",
+    "weathered_grey": "#77726a",
+    "weathered_brown": "#6b5a48",
+    "stain_brown": "#54412f",
+    "door_green": "#34443a",
+    "black": "#242321"
+  },
+  "materials": {
+    "clapboard": {
+      "title": "Lap siding",
+      "source": "brown_planks_07",
+      "tileM": [
+        1.0,
+        1.0
+      ],
+      "mode": "neutral",
+      "albedo": {
+        "saturation": 0.1,
+        "meanLuminance": 0.8,
+        "contrast": 1.0
+      },
+      "roughness": {
+        "min": 0.6,
+        "max": 0.95
+      },
+      "normalScale": 1.0,
+      "tint": "weathered_grey"
+    },
+    "boards": {
+      "title": "Plain boards (barn, doors, deck, trim)",
+      "source": "old_planks_02",
+      "tileM": [
+        2.0,
+        2.0
+      ],
+      "mode": "neutral",
+      "albedo": {
+        "saturation": 0.1,
+        "meanLuminance": 0.8,
+        "contrast": 1.0
+      },
+      "roughness": {
+        "min": 0.6,
+        "max": 0.95
+      },
+      "normalScale": 1.0,
+      "tint": "weathered_grey"
+    },
+    "timber": {
+      "title": "Rough sawn and split timber (rails, posts, bridge frame)",
+      "source": "rough_wood",
+      "tileM": [
+        0.5,
+        0.5
+      ],
+      "mode": "natural",
+      "albedo": {
+        "saturation": 1,
+        "meanLuminance": 0.5,
+        "contrast": 1.0
+      },
+      "roughness": {
+        "min": 0.6,
+        "max": 0.95
+      },
+      "normalScale": 1.0,
+      "tint": null,
+      "lowNormal": true
+    },
+    "plaster": {
+      "title": "Lime plaster and whitewash",
+      "source": "plastered_wall",
+      "tileM": [
+        2.0,
+        2.0
+      ],
+      "mode": "neutral",
+      "albedo": {
+        "saturation": 0.08,
+        "meanLuminance": 0.82,
+        "contrast": 1.0
+      },
+      "roughness": {
+        "min": 0.75,
+        "max": 0.97
+      },
+      "normalScale": 0.8,
+      "tint": "lime_white"
+    },
+    "brick": {
+      "title": "Soft-fired red brick",
+      "source": "red_brick",
+      "tileM": [
+        1.4,
+        1.4
+      ],
+      "mode": "natural",
+      "albedo": {
+        "saturation": 1,
+        "meanLuminance": 0.5,
+        "contrast": 1.0
+      },
+      "roughness": {
+        "min": 0.7,
+        "max": 0.97
+      },
+      "normalScale": 1.0,
+      "tint": null
+    },
+    "stone": {
+      "title": "Fieldstone, grey granite",
+      "source": "rock_08",
+      "tileM": [
+        1.5,
+        1.5
+      ],
+      "mode": "natural",
+      "adjustAlbedo": true,
+      "albedo": {
+        "saturation": 0.3,
+        "meanLuminance": 0.42,
+        "contrast": 1.15
+      },
+      "roughness": {
+        "min": 0.7,
+        "max": 0.97
+      },
+      "normalScale": 1.0,
+      "tint": null
+    },
+    "thatch": {
+      "title": "Straw thatch",
+      "source": "thatch_roof_angled",
+      "tileM": [
+        0.54,
+        0.54
+      ],
+      "mode": "natural",
+      "albedo": {
+        "saturation": 1,
+        "meanLuminance": 0.5,
+        "contrast": 1.0
+      },
+      "roughness": {
+        "min": 0.8,
+        "max": 0.98
+      },
+      "normalScale": 1.0,
+      "tint": null,
+      "lowNormal": true
+    },
+    "dirt_road": {
+      "title": "Packed dirt road (spring, damp)",
+      "source": "dirt",
+      "tileM": [
+        2.0,
+        2.0
+      ],
+      "mode": "natural",
+      "albedo": {
+        "saturation": 1,
+        "meanLuminance": 0.5,
+        "contrast": 1.0
+      },
+      "roughness": {
+        "min": 0.75,
+        "max": 0.97
+      },
+      "normalScale": 1.0,
+      "tint": null,
+      "lowNormal": true
+    },
+    "grass_field": {
+      "title": "Field grass, early spring",
+      "source": "leafy_grass",
+      "tileM": [
+        2.0,
+        2.0
+      ],
+      "mode": "natural",
+      "albedo": {
+        "saturation": 1,
+        "meanLuminance": 0.5,
+        "contrast": 1.0
+      },
+      "roughness": {
+        "min": 0.8,
+        "max": 0.98
+      },
+      "normalScale": 1.0,
+      "tint": null,
+      "factor": [0.72, 0.9, 0.5],
+      "lowNormal": true
+    },
+    "shingle": {
+      "title": "Split wood shingles (procedural)",
+      "source": null,
+      "tileM": [
+        1.0,
+        1.0
+      ],
+      "mode": "natural",
+      "roughness": {
+        "min": 0.8,
+        "max": 0.95
+      },
+      "normalScale": 1.0,
+      "tint": null,
+      "procedural": {
+        "courses": 8,
+        "seed": 17751
+      }
+    },
+    "window": {
+      "title": "Sash window atlas (procedural): 6/6, 9/6, 12/12, 4-pane in a 2x2 atlas",
+      "source": null,
+      "tileM": [
+        1,
+        1
+      ],
+      "mode": "natural",
+      "roughness": {
+        "min": 0.2,
+        "max": 0.7
+      },
+      "normalScale": 1.0,
+      "tint": null,
+      "emissive": true,
+      "procedural": {
+        "cells": [
+          "6x6",
+          "9x6",
+          "12x12",
+          "4x4"
+        ],
+        "seed": 1775
+      }
+    }
+  },
+  "lowNormalTierPx": {
+    "512": 256,
+    "1k": 256,
+    "2k": 512
+  }
+}

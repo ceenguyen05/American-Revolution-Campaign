@@ -1,0 +1,68 @@
+{
+  "$comment": "Waist sash (R-08 section 3.4: crimson silk sash of a British officer; the same band in black leather is the sword belt of a Continental officer or sergeant, recoloured by the pool): a ring about 9 cm tall round the waist, closed but for a 2 cm gap at the front, lying on the coat's outer surface (25 method 'overlay', no cloth sim). The knot and tassels are not modelled.",
+  "id": "sash_waist",
+  "name": "Officer sash / sword belt, 1775",
+  "builder": "coat",
+  "method": "overlay",
+  "r08": "section 3.4 Officers: crimson silk sash and crimson sword-knot (V [19][3])",
+  "fabric": "wool_broadcloth",
+  "layer": 7,
+  "drape": {
+    "character": "hero_m",
+    "collideWith": [
+      "coat_regimental"
+    ],
+    "clearanceM": 0.008
+  },
+  "pieces": {
+    "sash": {
+      "rect": [
+        88,
+        9
+      ],
+      "grid": [
+        56,
+        4
+      ],
+      "place": {
+        "axis": "torso",
+        "u": [
+          [
+            0,
+            3
+          ],
+          [
+            88,
+            357
+          ]
+        ],
+        "station": [
+          [
+            0,
+            [
+              "waistZ",
+              -0.055
+            ]
+          ],
+          [
+            9,
+            [
+              "waistZ",
+              0.035
+            ]
+          ]
+        ]
+      }
+    }
+  },
+  "edges": {
+    "smoothIterations": 4,
+    "thickMm": 2.5,
+    "hemMm": 3,
+    "repairPasses": 4
+  },
+  "deleteBody": {
+    "marginCm": 6,
+    "maxGapCm": 1
+  }
+}

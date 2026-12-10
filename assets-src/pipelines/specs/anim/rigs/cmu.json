@@ -1,0 +1,46 @@
+{
+  "$comment": "Bone map from the CMU Graphics Lab mocap skeleton (ASF names, every subject uses the same 31 bones; T-pose-like rest facing +Z in CMU axes, -Y after the Y-up -> Z-up swap) to the 64-bone hero rig. 30_retarget_anim.py builds the source armature from the subject's .asf (common/cmu_amc.py): one Blender bone per ASF segment (head = segment start, tail = segment end), `root` = the pelvis (ASF root, no length) and a synthetic `ground` bone that carries the clip's root motion (straight-line travel between the loop's first and last frames, plus a constant yaw that turns the travel to the clip's travelDeg). Modes as in ual1.json. CMU hands have no finger chains, so the hero's fingers stay at rest (or get the clip's grip pose). feet: ankle and toe tip landmarks for the foot-slide metric.",
+  "version": 1,
+  "id": "cmu",
+  "rootBone": "ground",
+  "hipsBone": "root",
+  "targetHips": "Hips",
+  "legChain": {
+    "src": ["lfemur", "ltibia", "lfoot"],
+    "tgt": ["LeftUpLeg", "LeftLeg", "LeftFoot"]
+  },
+  "feet": {
+    "left": { "src": ["lfoot", "@tail:ltoes"], "tgt": ["LeftFoot", "@tail:LeftToeBase"] },
+    "right": { "src": ["rfoot", "@tail:rtoes"], "tgt": ["RightFoot", "@tail:RightToeBase"] }
+  },
+  "bones": [
+    { "src": "root", "tgt": "Hips", "mode": "rest" },
+    { "src": "lowerback", "tgt": "Spine", "mode": "rest" },
+    { "src": "upperback", "tgt": "Spine1", "mode": "rest" },
+    { "src": "thorax", "tgt": "Spine2", "mode": "rest" },
+    { "src": "lowerneck", "tgt": "Neck", "mode": "rest" },
+    { "src": "head", "tgt": "Head", "mode": "rest" },
+    { "src": "lclavicle", "tgt": "LeftShoulder", "mode": "rest" },
+    { "src": "lhumerus", "tgt": "LeftArm", "mode": "aim", "srcAim": "lradius", "tgtAim": "LeftForeArm" },
+    { "src": "lradius", "tgt": "LeftForeArm", "mode": "aim", "srcAim": "lwrist", "tgtAim": "LeftHand" },
+    { "src": "lhand", "tgt": "LeftHand", "mode": "aim", "srcAim": "@tail", "tgtAim": "LeftHandMiddle1" },
+    { "src": "rclavicle", "tgt": "RightShoulder", "mode": "rest" },
+    { "src": "rhumerus", "tgt": "RightArm", "mode": "aim", "srcAim": "rradius", "tgtAim": "RightForeArm" },
+    { "src": "rradius", "tgt": "RightForeArm", "mode": "aim", "srcAim": "rwrist", "tgtAim": "RightHand" },
+    { "src": "rhand", "tgt": "RightHand", "mode": "aim", "srcAim": "@tail", "tgtAim": "RightHandMiddle1" },
+    { "src": "lfemur", "tgt": "LeftUpLeg", "mode": "aim", "srcAim": "ltibia", "tgtAim": "LeftLeg" },
+    { "src": "ltibia", "tgt": "LeftLeg", "mode": "aim", "srcAim": "lfoot", "tgtAim": "LeftFoot" },
+    { "src": "lfoot", "tgt": "LeftFoot", "mode": "aim", "srcAim": "ltoes", "tgtAim": "LeftToeBase", "srcSide": "+X", "tgtSide": "+X" },
+    { "src": "ltoes", "tgt": "LeftToeBase", "mode": "aim", "srcAim": "@tail", "tgtAim": "@tail", "srcSide": "+X", "tgtSide": "+X" },
+    { "src": "rfemur", "tgt": "RightUpLeg", "mode": "aim", "srcAim": "rtibia", "tgtAim": "RightLeg" },
+    { "src": "rtibia", "tgt": "RightLeg", "mode": "aim", "srcAim": "rfoot", "tgtAim": "RightFoot" },
+    { "src": "rfoot", "tgt": "RightFoot", "mode": "aim", "srcAim": "rtoes", "tgtAim": "RightToeBase", "srcSide": "+X", "tgtSide": "+X" },
+    { "src": "rtoes", "tgt": "RightToeBase", "mode": "aim", "srcAim": "@tail", "tgtAim": "@tail", "srcSide": "+X", "tgtSide": "+X" }
+  ],
+  "fidelityJoints": [
+    { "name": "elbow_l", "src": ["lhumerus", "lradius", "lwrist"], "tgt": ["LeftArm", "LeftForeArm", "LeftHand"] },
+    { "name": "elbow_r", "src": ["rhumerus", "rradius", "rwrist"], "tgt": ["RightArm", "RightForeArm", "RightHand"] },
+    { "name": "knee_l", "src": ["lfemur", "ltibia", "lfoot"], "tgt": ["LeftUpLeg", "LeftLeg", "LeftFoot"] },
+    { "name": "knee_r", "src": ["rfemur", "rtibia", "rfoot"], "tgt": ["RightUpLeg", "RightLeg", "RightFoot"] }
+  ]
+}

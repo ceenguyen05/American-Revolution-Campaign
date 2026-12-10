@@ -1,0 +1,788 @@
+{
+  "$comment": "Man's sleeveless wool waistcoat, 1775 New England (docs/research/uniforms-and-clothing.md §1.1 Waistcoat, V [1]): hip length for a young man (the hem covers the breeches waistband and reaches the top of the thigh), worn over the shirt and under the coat, all buttons fastened. Pattern in cm: u left to right seen from outside, v from the side hem up. front_L is the wearer's left front (+X). ART-05d: the centre front is an OPEN seam (sewn and welded for the sim so the fronts hang closed, then split): the wearer's left front laps 16 mm over the right (men's garments close left over right), its edge lifted by the cloth thickness, so the opening reads as an edge, not a pullover; 10 pewter buttons sit on the centre line from the neck point to the waist (all fastened, R-08), and the fronts slope away below the waist (a cut-away of 4.5 cm each side at the hem). Armholes are a smooth U at the underarm (the side seam meets two near-horizontal curves; ART-05c's V corner made a notch). The back is 3 cm shorter at the centre back than at the sides (a waistcoat back is cut shorter than the fronts; at full length it fell in under the seat, at 5 cm it showed the breeches seat). Grid density is 1.5x ART-05c (fronts 14 x 45, backs 20 x 45) so openings are smooth curves at close range. ART-05c: skirts flare from about 98 cm at the waist to about 113 cm at the hem so the hem passes over the breeches seat; the waistcoat drapes over the shirt and breeches pressed to compressLowerMm from the body (21_fit_outfit pulls them under it the same way). The shoulder seams end part way from the shoulder ridge to the shoulder point. ART-05g: clearanceM 0.012 -> 0.006: with compressLowerMm the placement sits on the body shell pushed out by cap + clearance, and the pinned yoke rows never move, so at 0.012 the yoke hung 19 mm off the shoulder and the armhole edge stood off the shirt as a rolled lip; at 0.006 it starts at 13 mm, where the thickened collider (cap + 2 mm) plus the 4 mm collision distance holds the free cloth anyway.",
+  "id": "waistcoat_wool",
+  "name": "Waistcoat, wool, sleeveless, 1775",
+  "r08": "§1.1 Waistcoat: wool, hip length for young men, worn over the shirt and under the coat, all buttons fastened; white, blue, grey, black or cloth colour; pewter or horn buttons (V [1])",
+  "fabric": "wool_broadcloth",
+  "layer": 4,
+  "drape": {
+    "character": "hero_m",
+    "collideWith": [
+      "shirt_linen",
+      "breeches_wool"
+    ],
+    "frames": 45,
+    "clearanceM": 0.006,
+    "compressLowerMm": 7,
+    "settleFrames": 15
+  },
+  "sim": {
+    "mass": 0.35,
+    "tension": 40,
+    "compression": 25,
+    "shear": 15,
+    "bending": 14.0,
+    "air": 1.0,
+    "quality": 10,
+    "collisionDistance": 0.004,
+    "sewingForceMax": 30.0,
+    "gravity": 1.0,
+    "selfCollision": true
+  },
+  "pieces": {
+    "front_L": {
+      "sides": {
+        "bottom": [
+          [
+            4.5,
+            3
+          ],
+          [
+            12,
+            1
+          ],
+          [
+            30,
+            0
+          ]
+        ],
+        "right": {
+          "pts": [
+            [
+              30,
+              0
+            ],
+            [
+              26.5,
+              25
+            ],
+            [
+              27,
+              41
+            ],
+            [
+              25.5,
+              44
+            ],
+            [
+              23,
+              48.5
+            ],
+            [
+              20.5,
+              54
+            ],
+            [
+              17,
+              67
+            ]
+          ],
+          "n": [
+            14,
+            11,
+            3,
+            4,
+            5,
+            8
+          ]
+        },
+        "top": [
+          [
+            9,
+            69
+          ],
+          [
+            17,
+            67
+          ]
+        ],
+        "left": {
+          "pts": [
+            [
+              4.5,
+              3
+            ],
+            [
+              1.2,
+              12
+            ],
+            [
+              0,
+              25
+            ],
+            [
+              0,
+              41
+            ],
+            [
+              0,
+              57
+            ],
+            [
+              5,
+              65
+            ],
+            [
+              9,
+              69
+            ]
+          ],
+          "n": [
+            6,
+            8,
+            11,
+            11,
+            5,
+            4
+          ]
+        }
+      },
+      "grid": [
+        14,
+        45
+      ],
+      "place": {
+        "axis": "torso",
+        "u": [
+          [
+            0,
+            0
+          ],
+          [
+            28,
+            90
+          ]
+        ],
+        "station": [
+          [
+            0,
+            [
+              "hipZ",
+              -0.1
+            ]
+          ],
+          [
+            41,
+            [
+              "shoulderZ",
+              -0.175
+            ]
+          ],
+          [
+            57,
+            [
+              "shoulderZ",
+              -0.015
+            ]
+          ],
+          [
+            69,
+            [
+              "shoulderZ",
+              0.04
+            ]
+          ]
+        ],
+        "cap": {
+          "fromV": 51,
+          "toV": 69,
+          "top": [
+            [
+              9,
+              "neck_L"
+            ],
+            [
+              17,
+              "ridge_L>shoulder_L:0.3"
+            ]
+          ]
+        }
+      }
+    },
+    "front_R": {
+      "sides": {
+        "bottom": [
+          [
+            -8,
+            0
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            17.5,
+            3
+          ]
+        ],
+        "right": {
+          "pts": [
+            [
+              17.5,
+              3
+            ],
+            [
+              20.8,
+              12
+            ],
+            [
+              22,
+              25
+            ],
+            [
+              22,
+              41
+            ],
+            [
+              22,
+              57
+            ],
+            [
+              17,
+              65
+            ],
+            [
+              13,
+              69
+            ]
+          ],
+          "n": [
+            6,
+            8,
+            11,
+            11,
+            5,
+            4
+          ]
+        },
+        "top": [
+          [
+            5,
+            67
+          ],
+          [
+            13,
+            69
+          ]
+        ],
+        "left": {
+          "pts": [
+            [
+              -8,
+              0
+            ],
+            [
+              -4.5,
+              25
+            ],
+            [
+              -5,
+              41
+            ],
+            [
+              -3.5,
+              44
+            ],
+            [
+              -1,
+              48.5
+            ],
+            [
+              1.5,
+              54
+            ],
+            [
+              5,
+              67
+            ]
+          ],
+          "n": [
+            14,
+            11,
+            3,
+            4,
+            5,
+            8
+          ]
+        }
+      },
+      "grid": [
+        14,
+        45
+      ],
+      "place": {
+        "axis": "torso",
+        "u": [
+          [
+            -6,
+            -90
+          ],
+          [
+            22,
+            0
+          ]
+        ],
+        "station": [
+          [
+            0,
+            [
+              "hipZ",
+              -0.1
+            ]
+          ],
+          [
+            41,
+            [
+              "shoulderZ",
+              -0.175
+            ]
+          ],
+          [
+            57,
+            [
+              "shoulderZ",
+              -0.015
+            ]
+          ],
+          [
+            69,
+            [
+              "shoulderZ",
+              0.04
+            ]
+          ]
+        ],
+        "cap": {
+          "fromV": 51,
+          "toV": 69,
+          "top": [
+            [
+              5,
+              "ridge_R>shoulder_R:0.3"
+            ],
+            [
+              13,
+              "neck_R"
+            ]
+          ]
+        }
+      }
+    },
+    "back_L": {
+      "sides": {
+        "bottom": [
+          [
+            -6,
+            0
+          ],
+          [
+            8,
+            1
+          ],
+          [
+            22,
+            3
+          ]
+        ],
+        "right": [
+          [
+            22,
+            3
+          ],
+          [
+            22,
+            72
+          ]
+        ],
+        "top": {
+          "pts": [
+            [
+              6,
+              69
+            ],
+            [
+              14,
+              71
+            ],
+            [
+              22,
+              72
+            ]
+          ],
+          "n": [
+            14,
+            6
+          ]
+        },
+        "left": {
+          "pts": [
+            [
+              -6,
+              0
+            ],
+            [
+              -2,
+              25
+            ],
+            [
+              -4,
+              41
+            ],
+            [
+              -2.5,
+              44
+            ],
+            [
+              0,
+              48.5
+            ],
+            [
+              3,
+              54
+            ],
+            [
+              6,
+              69
+            ]
+          ],
+          "n": [
+            14,
+            11,
+            3,
+            4,
+            5,
+            8
+          ]
+        }
+      },
+      "grid": [
+        20,
+        45
+      ],
+      "place": {
+        "axis": "torso",
+        "u": [
+          [
+            -4,
+            90
+          ],
+          [
+            22,
+            180
+          ]
+        ],
+        "station": [
+          [
+            0,
+            [
+              "hipZ",
+              -0.1
+            ]
+          ],
+          [
+            41,
+            [
+              "shoulderZ",
+              -0.175
+            ]
+          ],
+          [
+            57,
+            [
+              "shoulderZ",
+              -0.015
+            ]
+          ],
+          [
+            71,
+            [
+              "shoulderZ",
+              0.04
+            ]
+          ]
+        ],
+        "cap": {
+          "fromV": 51,
+          "toV": 71,
+          "top": [
+            [
+              6,
+              "ridge_L>shoulder_L:0.3"
+            ],
+            [
+              14,
+              "neck_L"
+            ],
+            [
+              22,
+              "nape"
+            ]
+          ]
+        }
+      }
+    },
+    "back_R": {
+      "sides": {
+        "bottom": [
+          [
+            0,
+            3
+          ],
+          [
+            14,
+            1
+          ],
+          [
+            28,
+            0
+          ]
+        ],
+        "right": {
+          "pts": [
+            [
+              28,
+              0
+            ],
+            [
+              24,
+              25
+            ],
+            [
+              26,
+              41
+            ],
+            [
+              24.5,
+              44
+            ],
+            [
+              22,
+              48.5
+            ],
+            [
+              19,
+              54
+            ],
+            [
+              16,
+              69
+            ]
+          ],
+          "n": [
+            14,
+            11,
+            3,
+            4,
+            5,
+            8
+          ]
+        },
+        "top": {
+          "pts": [
+            [
+              0,
+              72
+            ],
+            [
+              8,
+              71
+            ],
+            [
+              16,
+              69
+            ]
+          ],
+          "n": [
+            6,
+            14
+          ]
+        },
+        "left": [
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            72
+          ]
+        ]
+      },
+      "grid": [
+        20,
+        45
+      ],
+      "place": {
+        "axis": "torso",
+        "u": [
+          [
+            0,
+            180
+          ],
+          [
+            26,
+            270
+          ]
+        ],
+        "station": [
+          [
+            0,
+            [
+              "hipZ",
+              -0.1
+            ]
+          ],
+          [
+            41,
+            [
+              "shoulderZ",
+              -0.175
+            ]
+          ],
+          [
+            57,
+            [
+              "shoulderZ",
+              -0.015
+            ]
+          ],
+          [
+            71,
+            [
+              "shoulderZ",
+              0.04
+            ]
+          ]
+        ],
+        "cap": {
+          "fromV": 51,
+          "toV": 71,
+          "top": [
+            [
+              0,
+              "nape"
+            ],
+            [
+              8,
+              "neck_R"
+            ],
+            [
+              16,
+              "ridge_R>shoulder_R:0.3"
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "seams": [
+    {
+      "name": "centre front (button line: wearer's left over right, waist to neck point)",
+      "a": "front_L.left[14:36]",
+      "b": "front_R.right[14:36]",
+      "open": {
+        "over": "a",
+        "overlapMm": 16,
+        "liftMm": 3.0,
+        "sinkMm": 1.0,
+        "rows": 3
+      }
+    },
+    {
+      "name": "left shoulder",
+      "a": "front_L.top[0:14]",
+      "b": "back_L.top[14:0]"
+    },
+    {
+      "name": "right shoulder",
+      "a": "front_R.top[14:0]",
+      "b": "back_R.top[6:20]"
+    },
+    {
+      "name": "left side",
+      "a": "front_L.right[0:25]",
+      "b": "back_L.left[0:25]"
+    },
+    {
+      "name": "right side",
+      "a": "front_R.left[0:25]",
+      "b": "back_R.right[0:25]"
+    },
+    {
+      "name": "centre back",
+      "a": "back_L.right[0:45]",
+      "b": "back_R.left[0:45]"
+    }
+  ],
+  "seamSnap": {
+    "rows": 3,
+    "minGapCm": 0.5
+  },
+  "pins": [
+    {
+      "piece": "front_L",
+      "rows": [
+        39,
+        45
+      ],
+      "note": "yoke held on the shoulders: the waistcoat hangs from them (ART-05d tried leaving the armhole columns free: they folded over the shoulder)"
+    },
+    {
+      "piece": "front_R",
+      "rows": [
+        39,
+        45
+      ]
+    },
+    {
+      "piece": "back_L",
+      "rows": [
+        39,
+        45
+      ]
+    },
+    {
+      "piece": "back_R",
+      "rows": [
+        39,
+        45
+      ]
+    }
+  ],
+  "postSmooth": {
+    "iterations": 2,
+    "factor": 0.5
+  },
+  "untangle": {
+    "passes": 12,
+    "rings": 2,
+    "iterations": 3,
+    "factor": 0.5
+  },
+  "edges": {
+    "smoothIterations": 16,
+    "thickMm": 3.0,
+    "hemMm": 7.0,
+    "repairPasses": 8
+  },
+  "buttons": {
+    "$comment": "R-08 §1.1: pewter or horn buttons, all fastened. Pewter, about 5/8 inch (16 mm) across, a low dome; 10 from the neck point to the waist (about 3.4 cm apart). Built by 21_fit_outfit on the fitted garment from the anchors in work/garments/<id>/<id>.trims.json; one shared trim material.",
+    "count": 10,
+    "topCm": 1.2,
+    "bottomCm": 0.8,
+    "insetMm": 8,
+    "diameterMm": 15,
+    "heightMm": 2.6,
+    "segments": 12,
+    "material": {
+      "name": "pewter",
+      "baseColor": "#8E8C85",
+      "metallic": 1.0,
+      "roughness": 0.42
+    }
+  },
+  "deleteBody": {
+    "marginCm": 4,
+    "maxGapCm": 10
+  }
+}

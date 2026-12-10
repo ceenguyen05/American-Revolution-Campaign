@@ -1,0 +1,33 @@
+{
+  "$comment": "Headwear built procedurally by 25_coat_build.py (method 'procedural') from the character's head size; part of the outfit (the accessories library has no attach convention yet). section 3.3 Light infantry: the cocked hat cut down into a leather cap with a short peak and the regiment's front plate (G for 1775: the cap came in with the 1770s light-company orders); the plate and the white feather are not modelled",
+  "id": "cap_light",
+  "name": "Light-company cap, black leather, 1775",
+  "builder": "coat",
+  "r08": "section 3.3 Light infantry: the cocked hat cut down into a leather cap with a short peak and the regiment's front plate (G for 1775: the cap came in with the 1770s light-company orders); the plate and the white feather are not modelled",
+  "fabric": "linen",
+  "layer": 9,
+  "method": "procedural",
+  "procedural": {
+    "kind": "light_cap",
+    "part": "body",
+    "heightM": 0.14,
+    "peakM": 0.045,
+    "lineBelowTopM": 0.072,
+    "clearanceM": 0.008,
+    "tiltForwardDeg": 3.0,
+    "frontRiseM": 0.035,
+    "around": 36,
+    "brimRings": 5,
+    "thicknessM": 0
+  },
+  "drape": {
+    "character": "hero_m",
+    "collideWith": [],
+    "clearanceM": 0.0
+  },
+  "edges": null,
+  "deleteBody": {
+    "marginCm": 0.0,
+    "maxGapCm": 2.5
+  }
+}

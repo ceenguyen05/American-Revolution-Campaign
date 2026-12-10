@@ -1,0 +1,103 @@
+/* Pause menu (UI-02b): a dimmed veil over the frozen game with a parchment-and-ink panel. */
+.arc-pause {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgba(3, 5, 10, 0.68);
+  font-family: 'Libre Caslon Text', 'Caslon', Georgia, 'Times New Roman', serif;
+  font-size: clamp(0.95rem, 2vh, 1.35rem);
+  line-height: 1.4;
+  color: #f3ead3;
+  user-select: none;
+}
+.arc-pause [hidden],
+.arc-pause[hidden] {
+  display: none !important;
+}
+.arc-pause__panel {
+  min-width: min(22rem, 86vw);
+  max-width: 94vw;
+  max-height: 92vh;
+  box-sizing: border-box;
+  padding: 3vh 3vw;
+  background: rgba(10, 8, 6, 0.9);
+  border: 1px solid rgba(217, 182, 101, 0.5);
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.7);
+  text-align: center;
+}
+.arc-pause__panel:has(.arc-set) {
+  text-align: left;
+  padding: 2.4vh 2.4vw;
+}
+.arc-pause__heading {
+  margin: 0 0 0.6vh;
+  font-size: 1.7em;
+  font-weight: normal;
+  letter-spacing: 0.12em;
+}
+.arc-pause__sub {
+  margin: 0 0 2.4vh;
+  font-style: italic;
+  color: #d9b665;
+}
+.arc-pause__menu {
+  display: grid;
+  gap: 1.2vh;
+}
+.arc-pause__menu .arc-btn {
+  text-align: center;
+}
+.arc-pause__confirm {
+  display: grid;
+  gap: 1vh;
+  padding: 1.2vh 1vw;
+  border: 1px solid rgba(217, 182, 101, 0.4);
+}
+.arc-pause__confirm-text {
+  margin: 0;
+  font-size: 0.92em;
+}
+.arc-pause__objectives {
+  list-style: none;
+  margin: 2vh 0;
+  padding: 0;
+  text-align: left;
+  min-width: min(30rem, 80vw);
+}
+.arc-pause__objective {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 0.7em;
+  padding: 0.5em 0;
+  border-bottom: 1px solid rgba(217, 182, 101, 0.2);
+}
+.arc-pause__mark {
+  width: 0.7em;
+  height: 0.7em;
+  border: 1px solid #d9b665;
+  transform: rotate(45deg);
+}
+.arc-pause__objective[data-state='complete'] .arc-pause__mark {
+  background: #d9b665;
+}
+.arc-pause__objective[data-state='complete'] .arc-pause__otext {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+.arc-pause__objective[data-state='failed'] .arc-pause__mark {
+  border-color: #c0392b;
+  background: #8b1e1e;
+}
+.arc-pause__ostatus {
+  font-size: 0.8em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(243, 234, 211, 0.65);
+}
+.arc-pause__none {
+  font-style: italic;
+  color: rgba(243, 234, 211, 0.7);
+}

@@ -1,0 +1,52 @@
+{
+  "$comment": "ART-08 women's garment, built by 26_female_build.py (common/femalegen.py, kind body_region). section 4.1 Handkerchief: white linen folded diagonally, crossed over the front, drapes the shoulders and sits high at the neck (V [4][25])",
+  "id": "kerchief_f",
+  "name": "Handkerchief, linen, 1770s",
+  "builder": "female",
+  "r08": "section 4.1 Handkerchief: white linen folded diagonally, crossed over the front, drapes the shoulders and sits high at the neck (V [4][25])",
+  "fabric": "linen",
+  "layer": 6,
+  "method": "procedural",
+  "procedural": {
+    "kind": "body_region",
+    "zMin": [
+      "chestZ",
+      -0.03
+    ],
+    "neckline": {
+      "z": [
+        "neckZ",
+        0
+      ]
+    },
+    "fichu": {
+      "apexZ": [
+        "chestZ",
+        -0.02
+      ],
+      "slope": 1.25,
+      "backZMin": [
+        "chestZ",
+        0.06
+      ]
+    },
+    "offsetMm": 9
+  },
+  "drape": {
+    "character": "hero_f",
+    "collideWith": [],
+    "clearanceM": 0
+  },
+  "decimate": {
+    "ratio": 0.4
+  },
+  "edges": {
+    "smoothIterations": 10,
+    "thickMm": 1.5,
+    "hemMm": 5
+  },
+  "deleteBody": {
+    "marginCm": 1,
+    "maxGapCm": 2.5
+  }
+}

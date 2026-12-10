@@ -1,0 +1,30 @@
+{
+  "$comment": "ART-10 horse spec: budget gate, rest-pose anchors (Blender space: +Y nose, +X right, Z up; the kit converts to glTF/three space) and gait data for the engine's gait sim. Own work, see CREDITS.md.",
+  "id": "horse",
+  "title": "Saddle horse, bay (about 14.3 hands), articulated rigid parts",
+  "budget": { "trisPerLod": [8900, 4300, 2150], "maxMaterials": 1, "maxGlbBytes": 400000 },
+  "lodDistances": [0, 18, 45],
+  "anchors": {
+    "saddleSeat": [0, 0.05, 1.5],
+    "withers": [0, 0.48, 1.5],
+    "girth": [0, 0.3, 0.95],
+    "bit": [0, 1.43, 1.46],
+    "stirrupL": [-0.3, 0.1, 0.8],
+    "stirrupR": [0.3, 0.1, 0.8],
+    "eyeL": [-0.1, 1.26, 1.86],
+    "eyeR": [0.1, 1.26, 1.86],
+    "mountPointL": [-0.55, 0.1, 0.0],
+    "reinHandL": [-0.13, 0.45, 1.83],
+    "reinHandR": [0.13, 0.45, 1.83],
+    "bitRingL": [-0.088, 1.43, 1.455],
+    "bitRingR": [0.088, 1.43, 1.455]
+  },
+  "gaits": {
+    "$comment": "Speeds match src/gameplay/horse/horse-profiles.ts. phase = footfall time as a fraction of the stride cycle (FL front left, FR, HL hind left, HR). swing = peak shoulder or hip pitch about the side axis in degrees (positive = foot forward), flex = peak knee or hock bend in degrees, stride = metres per cycle.",
+    "walk":   { "speed": 1.8,  "stride": 1.75, "phase": { "HL": 0.0, "FL": 0.25, "HR": 0.5, "FR": 0.75 }, "swingFront": 20, "swingHind": 18, "flexFront": 38, "flexHind": 30, "bob": 0.012 },
+    "trot":   { "speed": 3.8,  "stride": 2.6,  "phase": { "FL": 0.0, "HR": 0.0, "FR": 0.5, "HL": 0.5 }, "swingFront": 28, "swingHind": 24, "flexFront": 60, "flexHind": 45, "bob": 0.03 },
+    "canter": { "speed": 6.0,  "stride": 3.9,  "phase": { "HR": 0.0, "HL": 0.33, "FR": 0.33, "FL": 0.66 }, "swingFront": 34, "swingHind": 30, "flexFront": 70, "flexHind": 55, "bob": 0.05 },
+    "gallop": { "speed": 11.5, "stride": 5.6,  "phase": { "HR": 0.0, "HL": 0.1, "FR": 0.5, "FL": 0.6 }, "swingFront": 46, "swingHind": 40, "flexFront": 85, "flexHind": 70, "bob": 0.08 }
+  },
+  "tailSwing": { "walk": 6, "trot": 10, "canter": 14, "gallop": 22 }
+}

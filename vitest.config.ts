@@ -12,5 +12,9 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.ts', 'src/**/*.test.ts'],
     environment: 'node',
+    // Wall-clock budgets in a few tests slow down 10x under CPU load; the default 5 s is for
+    // quiet machines only (E-12c).
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

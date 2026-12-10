@@ -1,0 +1,181 @@
+/**
+ * The art horse (E-28): `horse/horse.glb` and `horse/horse.kit.json` from the common pack
+ * (ART-10). The glb is articulated rigid parts, not a skinned rig: a body, a tail pivot and
+ * four legs, each a hip pivot (`leg_FL`) over a knee or hock pivot (`knee_FL`, `hock_HL`),
+ * every part in three LOD nodes (`horse_body_LOD0..2`). The kit json carries the saddle and
+ * bit anchors and the gait tables (footfall phase per leg, swing and flex in degrees, bob
+ * in metres) at the engine's profile speeds.
+ *
+ * Loading is lazy and tolerant: `requestHorseKit()` starts one load for the session and
+ * `horseKit()` answers null until it lands (or for good when the build has no common pack,
+ * or the glb is not in it); `HorseVisual` then keeps its placeholder figure.
+ *
+ * No renderer is needed: the glb has no textures (one white-base material, bay coat in
+ * COLOR_0), so the loader runs with a stub KTX2 reader.
+ */
+import type { Object3D } from 'three/webgpu';
+import { getPackLoader, type PackLoader } from '../../core/assets/pack-loader';
+import { log } from '../../core/log';
+import { loadPackGltf, type KtxLike } from '../../render/pack-gltf';
+
+export const HORSE_GLB = 'horse/horse.glb';
+export const HORSE_KIT_JSON = 'horse/horse.kit.json';
+
+/** The four gaits the kit tables cover. */
+export type KitGait = 'walk' | 'trot' | 'canter' | 'gallop';
+export const KIT_GAITS: readonly KitGait[] = ['walk', 'trot', 'canter', 'gallop'];
+export type LegId = 'FL' | 'FR' | 'HL' | 'HR';
+export const LEG_IDS: readonly LegId[] = ['FL', 'FR', 'HL', 'HR'];
+
+export interface GaitTable {
+  /** Metres per second the table was authored for (the engine's profile speeds). */
+  speed: number;
+  /** Metres per stride cycle. */
+  stride: number;
+  /** Footfall time as a share of the stride, per leg. */
+  phase: Record<LegId, number>;
+  /** Peak hip or shoulder swing, radians (positive = foot toward the nose). */
+  swingFront: number;
+  swingHind: number;
+  /** Peak knee or hock bend, radians. */
+  flexFront: number;
+  flexHind: number;
+  /** Peak body bob, metres. */
+  bob: number;
+  /** Peak tail swing, radians. */
+  tail: number;
+}
+
+export interface HorseKitData {
+  gaits: Record<KitGait, GaitTable>;
+  /** Anchors in glTF space (`saddleSeat`, `withers`, `bit`, stirrups). */
+  anchors: Record<string, readonly [number, number, number]>;
+  /** Distances (m) at which LOD0, LOD1, LOD2 start. */
+  lodDistances: readonly number[];
+}
+
+export interface HorseKit {
+  /** The loaded glb scene (shared: clone it per horse). */
+  scene: Object3D;
+  data: HorseKitData;
+}
+
+const DEG = Math.PI / 180;
+
+function num(v: unknown, fallback: number): number {
+  return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+}
+
+/** Reads `horse.kit.json`; null when it carries no usable gait table. */
+export function parseHorseKit(raw: unknown): HorseKitData | null {
+  const r = raw as Record<string, unknown> | null;
+  const g = r?.gaits as Record<string, unknown> | undefined;
+  if (!g || typeof g !== 'object') return null;
+  const tail = (r?.tailSwing ?? {}) as Record<string, unknown>;
+  const gaits = {} as Record<KitGait, GaitTable>;
+  for (const id of KIT_GAITS) {
+    const t = g[id] as Record<string, unknown> | undefined;
+    const ph = t?.phase as Record<string, unknown> | undefined;
+    if (!t || !ph) return null;
+    const phase = {} as Record<LegId, number>;
+    for (const leg of LEG_IDS) {
+      if (typeof ph[leg] !== 'number') return null;
+      phase[leg] = ph[leg] as number;
+    }
+    gaits[id] = {
+      speed: num(t.speed, 0),
+      stride: num(t.stride, 1),
+      phase,
+      swingFront: num(t.swingFront, 0) * DEG,
+      swingHind: num(t.swingHind, 0) * DEG,
+      flexFront: num(t.flexFront, 0) * DEG,
+      flexHind: num(t.flexHind, 0) * DEG,
+      bob: num(t.bob, 0),
+      tail: num(tail[id], 0) * DEG,
+    };
+  }
+  const anchors: Record<string, readonly [number, number, number]> = {};
+  const a = r?.anchors as Record<string, unknown> | undefined;
+  if (a)
+    for (const [k, v] of Object.entries(a))
+      if (Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number'))
+        anchors[k] = v as [number, number, number];
+  const lods = Array.isArray(r?.lodDistances) ? (r!.lodDistances as unknown[]).map(Number) : [];
+  return { gaits, anchors, lodDistances: lods.length > 0 ? lods : [0, 18, 45] };
+}
+
+/** The LOD level (0..2) for a distance in metres, given the kit's switch distances. */
+export function horseLodFor(distance: number, distances: readonly number[]): number {
+  let lod = 0;
+  for (let i = 1; i < distances.length; i++) if (distance >= distances[i]!) lod = i;
+  return lod;
+}
+
+const NO_TEXTURES: KtxLike = {
+  load(_url, _onLoad, _onProgress, onError) {
+    onError?.(new Error('the horse glb has no textures'));
+  },
+};
+
+let loaded: HorseKit | null = null;
+let pending: Promise<HorseKit | null> | null = null;
+let failure: string | null = null;
+
+/** The kit once it has loaded, else null. */
+export function horseKit(): HorseKit | null {
+  return loaded;
+}
+
+/** Why the kit is not there (no pack, load failure), or null. */
+export function horseKitStatus(): { ready: boolean; failure: string | null } {
+  return { ready: loaded !== null, failure };
+}
+
+/**
+ * Starts (once) loading the horse glb and kit json. Resolves to the kit, or null when this
+ * build has no pack holding them; never rejects.
+ */
+export function requestHorseKit(packs: PackLoader = getPackLoader()): Promise<HorseKit | null> {
+  if (pending) return pending;
+  pending = (async () => {
+    try {
+      if (!packs.has(HORSE_GLB, HORSE_KIT_JSON)) {
+        failure = 'no pack holds horse/horse.glb';
+        return null;
+      }
+      const pack = packs.packFor(HORSE_KIT_JSON)!;
+      const [json, gltf] = await Promise.all([
+        packs.json<unknown>(pack, HORSE_KIT_JSON),
+        loadPackGltf(null, packs, HORSE_GLB, '512', { ktx2: NO_TEXTURES }),
+      ]);
+      const data = parseHorseKit(json);
+      if (!data) {
+        failure = 'horse.kit.json has no gait tables';
+        return null;
+      }
+      gltf.gltf.scene.updateMatrixWorld(true);
+      loaded = { scene: gltf.gltf.scene, data };
+      failure = null;
+      return loaded;
+    } catch (error) {
+      failure = error instanceof Error ? error.message : 'horse load failed';
+      log.warn('horse glb failed to load; the placeholder horse stays', error);
+      return null;
+    }
+  })();
+  return pending;
+}
+
+/** Test hook: forget the cached kit. */
+export function resetHorseKit(): void {
+  loaded = null;
+  pending = null;
+  failure = null;
+}
+
+/** Test hook: install a kit without loading (used by unit tests with a fake scene). */
+export function installHorseKit(kit: HorseKit | null): void {
+  loaded = kit;
+  pending = kit ? Promise.resolve(kit) : null;
+  failure = null;
+}

@@ -1,0 +1,52 @@
+{
+  "$comment": "Knitted wool stockings, 1775 New England (docs/research/uniforms-and-clothing.md §1.1 Stockings, V [1][6]): grey or blue yarn for everyday, pulled up over the breeches knee band, held with garters (garters are ART-06 accessories). Knit stretches to the leg, so the stocking is not simulated: method 'fit' takes the body's lower leg and foot surface, closes the toes, offsets it by offsetMm and lifts the top over the knee band of the layers in 'over'. The pattern below is the real flat stocking (leg, heel, foot, in cm, for one stocking); it drives the UV layout (a cylindrical unwrap with the back seam at the back of the leg, as on frame-knit stockings) and the top height. ART-05c: the top is cut with a plane across the leg axis (one smooth ring) and rolled into a 4 mm welt by the edge pass.",
+  "id": "stockings_wool",
+  "name": "Stockings, knitted wool, grey, 1775",
+  "r08": "§1.1 Stockings: knitted wool, grey and blue yarn for everyday, pulled over the knee band, garters; never red, yellow or green for these men (V [1][6][36])",
+  "fabric": "wool_knit",
+  "layer": 3,
+  "method": "fit",
+  "drape": {
+    "character": "hero_m",
+    "collideWith": [],
+    "over": [
+      "breeches_wool"
+    ],
+    "clearanceM": 0.0
+  },
+  "pattern": {
+    "legLengthCm": 52,
+    "topGirthCm": 38,
+    "calfGirthCm": 37,
+    "ankleGirthCm": 23,
+    "footLengthCm": 26,
+    "note": "Flat knitted measurements of one stocking for this body; the knit stretches about 5 percent at the calf."
+  },
+  "fit": {
+    "top": [
+      "kneeZ",
+      -0.045
+    ],
+    "offsetMm": 2.0,
+    "overOffsetMm": 2.5,
+    "toeSmoothIterations": 12,
+    "toeSmoothBelowM": 0.06,
+    "seamAngleDeg": 180
+  },
+  "deleteBody": {
+    "marginCm": 2,
+    "maxGapCm": 3
+  },
+  "untangle": {
+    "passes": 12,
+    "rings": 2,
+    "iterations": 3,
+    "factor": 0.5,
+    "minOffMm": 2.0
+  },
+  "edges": {
+    "smoothIterations": 6,
+    "thickMm": 4.0,
+    "hemMm": 15.0
+  }
+}
