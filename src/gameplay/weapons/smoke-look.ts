@@ -1,6 +1,6 @@
 /**
  * How the smoke field is drawn, per quality preset (E-12a). Render only: the field in
- * smoke.ts (puff count, radius, opacity) is the same on every preset, so AI sight lines,
+ * smoke.ts (puff count, radius, opacity) is the same on every preset, so NPC sight lines,
  * the smoke-bank cone penalty and checkpoints never depend on what the screen shows.
  *
  * Each muzzle puff is drawn as up to three soft blobs (a centre and two offset lobes). On

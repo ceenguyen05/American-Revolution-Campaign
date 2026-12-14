@@ -21,6 +21,7 @@ import type {
   Weather,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M23, Redoubt 10 (14 to 19 October 1781, Yorktown, Virginia). Source of truth for the beats,
@@ -1132,7 +1133,7 @@ const cutscenes: MissionDef['cutscenes'] = [
       shot(p3(-100, 6, -250), p3(-200, 2, -300), 20),
       shot(p3(150, 3, -100), p3(100, 1, -60), 20),
       shot(p3(-20, 2, 20), p3(-20, 1, 120), 19),
-      shot(p3(250, 4, 150), p3(150, 2, 200), 19),
+      shot(p3(250, 4, 150), p3(150, 2, 200), 22),
     ],
   },
 ];
@@ -1762,7 +1763,7 @@ export const M23: MissionDef = {
   intro: { cutscene: 'c-intro', seconds: INTRO_SECONDS },
   actors,
   groups,
-  dialogue,
+  dialogue: splitCaptions(dialogue, 210),
   cutscenes,
   objectives,
   choices,

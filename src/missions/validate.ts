@@ -512,6 +512,13 @@ export function validateMission(
         if (a.hour !== undefined && !(a.hour >= 0 && a.hour < 24)) err(path, 'hour must be 0–24');
         if (!(a.transitionSeconds >= 0)) err(path, 'transitionSeconds must be ≥ 0');
         break;
+      case 'setWater':
+        if (!Number.isFinite(a.level)) err(path, 'setWater level must be a number');
+        if (!(a.transitionSeconds >= 0)) err(path, 'transitionSeconds must be ≥ 0');
+        break;
+      case 'powderDry':
+        if (typeof a.dry !== 'boolean') err(path, 'powderDry dry must be true or false');
+        break;
       case 'showMarker':
       case 'hideMarker':
         ref(ns.marker, a.marker, 'marker', path);
@@ -545,6 +552,12 @@ export function validateMission(
         else inRegistry(registries.sounds, a.sound, 'sound', `${path}.sound`);
         if (a.at !== undefined && !ns.marker.has(a.at) && !ns.zone.has(a.at))
           err(path, `unknown marker or zone "${a.at}"`);
+        if (a.loop !== undefined && typeof a.loop !== 'boolean')
+          err(`${path}.loop`, 'loop must be true or false');
+        break;
+      case 'stopSound':
+        if (!a.sound) err(path, 'empty sound id');
+        else inRegistry(registries.sounds, a.sound, 'sound', `${path}.sound`);
         break;
       case 'casualty':
         if (ns.actor.has(a.target)) {

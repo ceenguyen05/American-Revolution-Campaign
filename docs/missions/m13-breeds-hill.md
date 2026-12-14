@@ -62,7 +62,7 @@ The outline sheet is the proposal; these differences are deliberate and are list
 | `role` | `{ title: 'A Massachusetts militiaman of Prescott\'s regiment (composite)', sex: 'male', side: 'patriot', outfit: 'militia-minuteman', loadout: ['militia-musket', 'cartridge-box', 'powder-horn'], rounds: 15 }` (15 rounds, G from the militia law of 20 and the box block of 17 to 19, BR Game numbers 1; **no bayonet**, because few men had one) |
 | Sex | **Male, fixed.** Militia service was by law for men 16 to 60. No female pick is offered |
 | `targetMinutes` | `[12, 15]` |
-| `map` (stage `start`) | `pack: 'set-04-boston'`, `terrain: 'set-04-boston-m6'` (ADR 0012 S-50: S6d is the sixth crop of set #4; the level builder confirms the number), `sizeMeters: [1000, 1000]` (1.0 km2), `spawn: { position: (-95, 0, 152), headingDeg: 90 }` |
+| `map` (stage `start`) | `pack: 'set-04-boston'`, `terrain: 'set-04-boston-m6'` (ADR 0012 S-50: S6d is the sixth crop of set #4), `sizeMeters: [1000, 1000]` (1.0 km2), `spawn: { position: (-95, 0, 152), headingDeg: 90 }` |
 | `stages` | None. One map. The Neck, the landing and the ships' berths are off the crop |
 | `segments` | One: `seg-poor`. `role: { title: 'Salem Poor, free man of Andover', historicalFigure: 'poor-salem', sex: 'male', side: 'patriot', outfit: 'militia-minuteman', loadout: ['militia-musket', 'cartridge-box', 'powder-horn'], rounds: 2 }` (2 rounds: the box is nearly empty, G). `card`: `date: { start: '1775-06-17', label: 'June 17, 1775, late afternoon' }`, `place: { name: "Breed's Hill, Charlestown", region: 'Massachusetts Bay' }`. `spawn: (-120, 0, 124)`, heading 270. Card text on screen: **SALEM POOR** / *Breed's Hill, 17 June 1775, late afternoon* |
 | `environment` | `{ startHour: 21.0, weather: 'clear', season: 'summer' }`, no `timeScale` (time moves by `setEnvironment`, section 12.2). Clear, warm and humid, with no heat mechanic and no misfire change (BR Weather; the `weather` value stays `clear`) |
@@ -202,7 +202,7 @@ The outline's old "hold the redoubt through the assaults and fall back with your
 | `o-place` | Keep your place in the line | `z-redoubt` | Flag `a3-live` true and not flag `left-line` | `left-line` is set by N1 `boxes` and N2 `fall` and `left` |
 | `o-wounded` | Help a wounded neighbour behind the wall | `m-neighbour-1` to `z-rear-wall` | all of: flag `n1-helped`, actor `neighbour-1` in `z-rear-wall` | Interact with `neighbour-1` (wounded by `casualty` at `tr-a2-fire`); he follows with the assisted walk (S-20); a composite (G; BR Game use notes). Replaces "share powder" (change 2) |
 | `o-rounds` | Keep six rounds for the third assault | `z-redoubt` | Flag `kept-rounds` true | Set once by `tr-kept-rounds` at the start of assault 3 if the player has at least six rounds (`not ammoAtMost 5`). Starting from 15, this means no more than nine shots in the first two assaults |
-| `o-brown` | Bring Peter Brown out | `z-rear-out` | Flag `brown-out` true | Set when Brown and the player are both in `z-rear-out` after the breach. Not available after N2 `left` (Brown stays) |
+| `o-brown` | Bring Peter Brown out | `z-rear-out` | Flag `brown-out` true | Active from the breach (`tr-breach-brown`). Set when Brown and the player are both in `z-rear-out` after the breach. Not available after N2 `left` (Brown stays) |
 | `o-neighbour` | Help Poor's neighbour to the west edge | `z-neighbour` to `z-west-edge` | all of: flag `poor-helped`, actor `neighbour-poor` in `z-west-edge`, not actor `neighbour-poor` dead | Set active at `tr-switch`; completes only with N3 `help` |
 
 ### 3.3 Fail conditions (`failConditions`)
@@ -319,7 +319,7 @@ Every outcome is reachable: `o-wi-parapet` by `parapet`, `o-fail-killed` by `fc-
 - **Spelling:** modern American, with the attested quotations keeping their own spelling ("Intrenchmant", "Amunition", "exausted", "Jump'd").
 - **Lines kept out on purpose:** "Don't fire until you see the whites of their eyes" as a fact or as any named man's order (it appears only as "It is said", `d-a1-form` line 4); any sourced Peter Salem line (none exists); any speech for Salem Poor beyond plain commands (the petition is his voice, read on the end card); any Native character's speech; the Abercrombie shot; the Putnam cannon-ball anecdote (a single secondary source); "I have no command here" as Warren's speech (the narrator says he took no command, tagged S); the claim that the Americans were out of powder because they were badly led (Brown's suspicion of "treachery" is one soldier's letter).
 - **Real people's lines.** Prescott's and Brown's captions are modern wordings of what their own letters say, or the letters' exact fragments in quotation marks with an `attested` ref (V). **Prescott never says an invented word:** his spoken lines (`d-lively` line 3, `d-a1-form` line 2, `d-a3-form` line 3, `d-breach` line 2) restate the content of his letter to John Adams (the shot cannot reach them, the enemy within 30 yards, powder nearly gone, retreat through them) and are tagged P. Brown's spoken lines in `d-dig` and `d-a1-after`, `d-a2-after` are I. Everything else the named men say is I or P and the History Notes say so.
-- **Counts:** 80 lines (main path 333.3 s, about 5 min 33 s of caption time, 117.5 s of it inside cutscenes; branch lines 77.8 s more, of which about a quarter play in one run). Tags: V 8, P 35, I 36, S 1, no R, no G.
+- **Counts:** 80 lines as scripted (82 caption parts in the data after the splitter cut two long lines) (main path 333.3 s, about 5 min 33 s of caption time, 117.5 s of it inside cutscenes; branch lines 77.8 s more, of which about a quarter play in one run). Tags: V 8, P 35, I 36, S 1, no R, no G.
 
 
 #### 0 Intro (cutscene `c-intro`)
@@ -878,7 +878,7 @@ ADR 0010 planning averages: mission-unique pack **2 MB Low and 5 MB High**; loca
 | Militia officer outfit (`militia-officer`), a shirtsleeves British variant, mixed pool heads and skin tones for the Black and Native men | All | 0.20 | 0.40 | Pool heads are a shared art ask (ART-06) |
 | Animations: dig, kneel and rest on a wall, butt stroke (player and NPC pair), assisted walk, melee at the wall, open-order run, fall | All | 0.28 | 0.45 | The assisted-walk pair is the same ask as M11 and M12 (S-20, S-33) |
 | Audio (no voice): ship guns and impacts, drums, volleys, melee at the wall, a town burning, shouts at the fence, a cart and a spade | All | 0.45 | 0.90 | Web Audio, Opus or Ogg; no `.wav` ships; CC0 credits row needed |
-| Mission data chunk (80 captions, about 55 triggers, three nodes) | All | 0.06 | 0.06 | About 55 KB minified (G) |
+| Mission data chunk (82 caption parts, about 55 triggers, three nodes) | All | 0.06 | 0.06 | About 55 KB minified (G) |
 | **Total (sum of the rows above)** | | **1.52** | **2.92** | Inside the 2 and 5 averages |
 
 ### 11.2 Set #4 pack share (the S6d crop; not counted above)
@@ -956,7 +956,7 @@ Conditions use only schema kinds. The player's own shot is the `playerFired` con
 | `tr-fire-free-1` | `inZone` `z-band-1` who `g-assault-1` | `setFlag fire-free-1 true` |
 | `tr-a1-open` | `inZone` `z-open-1` who `g-assault-1` | `setAlertness 3` |
 | `tr-a1-fire` | `inZone` `z-band-1` who `g-assault-1` | `playDialogue d-a1-volley`; `playSound snd-volley-bridge-militia at m-redoubt`; `casualty g-assault-1 dead` (count 7); `casualty g-assault-1 wounded` (count 4); `startTimer t-a1-break 12` |
-| `tr-a1-break` | timer `t-a1-break` elapsed | `checkpoint cp-a1-done`; `setFlag a1-done true`; `setBehavior g-assault-1 retreat:p-british-fall-back`; `setBehavior g-light-beach retreat:p-beach-back`; `setAlertness 2`; `playDialogue d-a1-after`; `startTimer t-a2 10` |
+| `tr-a1-break` | timer `t-a1-break` elapsed | `checkpoint cp-a1-done`; `setFlag a1-done true`; `setBehavior g-assault-1 retreat:p-british-fall-back`; `setBehavior g-light-beach retreat:p-beach-back`; `setAlertness 2`; `playDialogue d-a1-after`; `startTimer t-a2 13` |
 | `tr-a2-form` | timer `t-a2` elapsed | `despawnGroup g-assault-1`; `spawnGroup g-assault-2`; `setBehavior g-assault-2 line-advance:m-redoubt-east`; `setBehavior g-light-beach line-advance:m-beach-wall`; `setObjective o-hold2 active`; `setFlag a2-live true`; `setAlertness 2`; `setEnvironment hour 15.4, 15 s`; `playSound snd-drum-advance at m-landing`; `playDialogue d-a2-form` |
 | `tr-a2-open` | `inZone` `z-open-1` who `g-assault-2` | `setAlertness 3` |
 | `tr-a2-fire` | `inZone` `z-band-2` who `g-assault-2` | `playDialogue d-a2-volley`; `playSound snd-volley-bridge-militia at m-redoubt`; `casualty g-assault-2 dead` (count 8); `casualty g-assault-2 wounded` (count 4); `casualty neighbour-1 wounded`; `startTimer t-a2-break 14` |
@@ -1086,3 +1086,9 @@ The typed file is written, validated (no errors, no warnings against `A4_REGISTR
 7. **Quotations re-checked on the source pages** (WebFetch, 2026-12-09): Prescott (MHS) "we began the Intrenchmant about 12, o Clock", "advanced within 30 yards when we gave them such a hot fire", "We having very few Bayonets", "Our Amunition being nearly exausted could keep up only a scattering Fire", "about one hour and twenty Minutes"; Brown (ABT) all three phrases; Abigail Adams (MHS) "fell gloriously fighting for his Country". The petition wording and its December 1775 date are on the ABT Salem Poor page; the NPS page has only "behaved like an experienced officer", so the caption attests the ABT page. `d-end` line 3 (the 80 minutes) now carries the Prescott `attested` ref too (9 attested lines, not 8).
 8. **Intro staging.** Cambridge Common is not on the crop, so the intro's march is staged at the west edge of the map; the camera positions are blockout values.
 9. **R-25 (Lead's rulings).** No caption, card or History Note names a regiment number or wing for the 5th Foot or the Marines; "of the Marines" appears once, on the breach card, as Pitcairn's corps. Pitcairn and Mitchell are not actors and do not speak. The third-assault facing mask (uniforms-and-clothing 3.7 D) is a design note for the art team only and is not in the data; `g-assault-3`'s unit string says "line companies and Marines" and is not player-visible. The grenadier line `d-a2-volley` still names the 4th, 10th and 52nd Foot as the script has it.
+
+
+**Update 2026-12-11 (MD-13).** `o-brown` is now activated in `tr-breach-brown`; it was never active, so "Bring Peter Brown out" could not be earned.
+
+
+**Update 2026-12-11 (MD-16).** `t-a2` 10 to 13 s, so `d-a2-form` follows `d-a1-after`.

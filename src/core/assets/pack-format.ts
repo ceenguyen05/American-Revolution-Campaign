@@ -17,7 +17,8 @@ export type TierId = '512' | '1k' | '2k';
 /** Lowest first. */
 export const TIER_IDS: readonly TierId[] = ['512', '1k', '2k'];
 
-export type PackKind = 'common' | 'title' | 'location' | 'mission' | 'dev';
+/** `cast` (ART-26): the second half of the shared characters, fetched after the starter (`common`) and per mission. */
+export type PackKind = 'common' | 'cast' | 'title' | 'location' | 'mission' | 'dev';
 export type PackOrigin = 'static' | 'blob';
 
 export const PACK_FORMAT = 1;
@@ -43,6 +44,11 @@ export interface PackManifest {
   files: PackFile[];
   /** Tiers whose texture files live on the storage origin only. Default: none. */
   blobTiers?: TierId[];
+  /**
+   * Pack ids this pack's files point into (ART-26): a glb here may reference a file that another pack holds, resolved by asset key
+   * like every cross-pack lookup. The loader must have those packs before it composes anything from this one. Default: none.
+   */
+  requires?: string[];
 }
 
 /** One pack as the build-time index lists it (no file list: that stays in the manifest). */
@@ -57,6 +63,8 @@ export interface PackSummary {
   /** Tiers with at least one file. */
   tiers: TierId[];
   blobTiers: TierId[];
+  /** Pack ids this pack needs loaded first (manifest `requires`, ART-26). */
+  requires: string[];
   /** Asset keys the pack holds (`assetKey()` of every file), sorted. */
   provides: string[];
   fileCount: number;
@@ -105,12 +113,16 @@ export function withTier(path: string, tier: TierId): string {
  */
 export function assetKey(path: string): string {
   const parts = path.split('/');
+  // ART-26: each first-person arms set is its own asset (`fp/arms/<outfit>`), so the starter pack can hold the few the first mission needs
+  if (parts.length >= 3 && parts[0] === 'fp' && parts[1] === 'arms')
+    return `fp/arms/${(parts[2] ?? '').replace(/\.glb$/, '')}`;
   if (parts.length >= 3) return `${parts[0]}/${parts[1]}`;
   return parts[0] ?? path;
 }
 
 export function packKind(id: string): PackKind {
   if (id === 'common') return 'common';
+  if (id === 'cast' || id.startsWith('cast-')) return 'cast'; // ART-34: cast-m10 is the first mission's slice of the cast
   if (id === 'title') return 'title';
   if (id === DEV_PACK_ID) return 'dev';
   if (id.startsWith('set-')) return 'location';
@@ -173,6 +185,10 @@ export function validateManifest(value: unknown): string[] {
   if (m.blobTiers !== undefined) {
     if (!Array.isArray(m.blobTiers) || !m.blobTiers.every(isTierId)) out.push('bad blobTiers');
   }
+  if (m.requires !== undefined) {
+    if (!Array.isArray(m.requires) || !m.requires.every((r) => typeof r === 'string' && ID.test(r)))
+      out.push('bad requires');
+  }
   return out;
 }
 
@@ -195,6 +211,7 @@ export function summarizePack(m: PackManifest, manifestBytes = 0): PackSummary {
     tierBytes,
     tiers: TIER_IDS.filter((t) => tierBytes[t] > 0),
     blobTiers: [...(m.blobTiers ?? [])].sort((a, b) => tierRank(a) - tierRank(b)),
+    requires: [...(m.requires ?? [])].sort(),
     provides: [...provides].sort(),
     fileCount: m.files.length,
   };
@@ -240,7 +257,10 @@ const MB = 1_000_000;
 export const PACK_BUDGETS = {
   ceilings: {
     // ART-17 (lead decision): common Low 30 -> 42 MB for the later cast and the women's body (ADR 0010 amendment)
-    common: { low: 42 * MB, high: 80 * MB },
+    // ART-26: `common` is the starter (the slice cast M10 to M12, hero, locomotion, first-person arms): the first mission must download 25 MB or less
+    // with its location sets, so common Low is 18 MB; `cast` holds the other characters and is fetched after the first mission starts.
+    common: { low: 15 * MB, high: 30 * MB },
+    cast: { low: 40 * MB, high: 90 * MB },
     title: { low: 12 * MB, high: 30 * MB },
     location: { low: 10 * MB, high: 30 * MB },
     mission: { low: 5 * MB, high: 15 * MB },
@@ -250,7 +270,7 @@ export const PACK_BUDGETS = {
   lowPlaythrough: 150 * MB,
   highPlaythrough: 400 * MB,
   maxStaticFileBytes: 40 * MB,
-  counts: { location: 10, mission: 24 },
+  counts: { location: 11, mission: 24 },
 } as const;
 
 export interface BudgetReport {

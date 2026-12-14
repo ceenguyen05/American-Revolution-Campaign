@@ -20,6 +20,7 @@ import type {
   Weather,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M18, The Winter Camp (23 to 28 February 1778, Valley Forge, Pennsylvania). Source of truth for
@@ -866,7 +867,7 @@ const cutscenes: MissionDef['cutscenes'] = [
     cues: [{ at: 0, sound: 'snd-axe-chop' }],
   },
   {
-    // The what-if: a silhouette leaving along a hedgerow, the camp's fires behind. No face is
+    // The leaving: a silhouette going along a hedgerow, the camp's fires behind. No face is
     // held, no pursuit and no punishment.
     id: 'c-desert',
     dialogue: 'd-desert',
@@ -975,9 +976,9 @@ const objectives: MissionDef['objectives'] = [
 
 // ---------------------------------------------------------------------------
 // Choice nodes (script 4). `historical` marks what the record shows happening, not what scores
-// best. A what-if is a dark option that ends the mission in a cutscene and carries no grade.
-// Nothing here changes M19. Every other option and hesitate result ends with the node's `done`
-// flag; the what-if option sets none, because it ends the mission.
+// best. Leaving in the night is the historical option: it ends the mission in a cutscene as a
+// pass capped at C, with no verdict. Nothing here changes M19. Every other option and hesitate
+// result ends with the node's `done` flag; the leaving option sets none, because it ends the mission.
 // ---------------------------------------------------------------------------
 
 const choices: MissionDef['choices'] = [
@@ -990,6 +991,7 @@ const choices: MissionDef['choices'] = [
         id: 'pay',
         label: "Offer the army's paper and ask what he will sell",
         tone: 'heroic',
+        historical: true,
         gradeWeight: 1,
         summary: "You offered the army's paper, and the farmer sold you meal and turnips.",
         do: [say('d-fa-pay'), setFlag('has-food'), setFlag('paid'), setFlag('n1-done')],
@@ -1027,6 +1029,7 @@ const choices: MissionDef['choices'] = [
         id: 'join',
         label: 'Step into the front file of the model company',
         tone: 'heroic',
+        historical: true,
         gradeWeight: 1,
         summary: "You stood in the front file of Steuben's model company.",
         do: [
@@ -1058,7 +1061,7 @@ const choices: MissionDef['choices'] = [
           setFlag('skipped'),
           { do: 'setObjective', objective: 'o-drill', state: 'failed' },
           setFlag('n2-done'),
-          startTimer('t-cmd-1', 5),
+          startTimer('t-cmd-1', 15),
         ],
       },
     ],
@@ -1100,7 +1103,7 @@ const choices: MissionDef['choices'] = [
         ],
       },
       {
-        // The what-if. Desertion is recorded in both directions (historical marks the kind of act
+        // Desertion is recorded in both directions (historical marks the kind of act
         // the record shows, never a verdict); no source says what became of a man who left.
         id: 'slip',
         label: 'Slip away toward the road',
@@ -1108,7 +1111,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 0,
         summary: 'You left the camp in the night.',
-        do: [cutscene('c-desert'), end('o-wi-desert')],
+        do: [cutscene('c-desert'), end('o-pass-desert')],
       },
     ],
     hesitate: {
@@ -1306,7 +1309,7 @@ const triggers: MissionDef['triggers'] = [
   {
     id: 'tr-wash-done',
     when: all(flag('shirts-gathered'), inZone('z-sick-hut')),
-    do: [setFlag('wash-done'), hide('m-sick-hut'), say('d-wash-end'), startTimer('t-night', 3)],
+    do: [setFlag('wash-done'), hide('m-sick-hut'), say('d-wash-end'), startTimer('t-night', 5)],
   },
   // --- Beat 4: the hungry night ---
   {
@@ -1458,7 +1461,7 @@ export const M18: MissionDef = {
   intro: { cutscene: 'c-intro', seconds: INTRO_SECONDS },
   actors,
   groups,
-  dialogue,
+  dialogue: splitCaptions(dialogue, 210),
   cutscenes,
   objectives,
   choices,
@@ -1497,11 +1500,12 @@ export const M18: MissionDef = {
         'You died at Valley Forge. Nearly 2,000 men did that winter, most of them of disease.',
     },
     {
-      id: 'o-wi-desert',
-      kind: 'whatif',
+      id: 'o-pass-desert',
+      kind: 'pass',
       title: 'The Road Away',
       summary:
         'You left the camp in the night. Desertion is recorded in both directions, and no source used here says what became of you.',
+      gradeCap: 'C',
     },
   ],
   grading: {
@@ -1515,7 +1519,10 @@ export const M18: MissionDef = {
   historyNotes: {
     whatHappened: WHAT_HAPPENED,
     dramatized: DRAMATIZED,
-    limits: LIMITS,
+    limits: [
+      ...LIMITS,
+      'What "historical" means at the farm and the drill. No source records what any one soldier offered a farmer for food or how he stood in the model company, so the option marked historical there, offering the army\'s paper and stepping into the front file, is the likeliest reading and not an act on record. The game does not say it happened to you.',
+    ],
     sources: SOURCES,
   },
 };

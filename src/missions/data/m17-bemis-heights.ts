@@ -20,6 +20,7 @@ import type {
   Weather,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M17, Bemis Heights (7 October 1777, the Barber wheatfields and the Breymann redoubt, Saratoga,
@@ -1162,15 +1163,16 @@ const choices: MissionDef['choices'] = [
         tone: 'heroic',
         gradeWeight: 1,
         summary: 'You aimed at the line, and the British right gave way.',
-        do: [say('d-fr-line'), setFlag('n2-done'), startTimer('t-fraser', 5)],
+        do: [say('d-fr-line'), setFlag('n2-done'), startTimer('t-fraser', 6)],
       },
       {
         id: 'officer',
         label: 'Aim at the officer on the horse',
         tone: 'neutral',
+        historical: true,
         gradeWeight: 0,
         summary: 'You aimed at the officer on the horse. Nobody knows who shot Fraser.',
-        do: [say('d-fr-officer'), setFlag('n2-done'), startTimer('t-fraser', 5)],
+        do: [say('d-fr-officer'), setFlag('n2-done'), startTimer('t-fraser', 6)],
       },
       {
         id: 'refuse',
@@ -1178,7 +1180,7 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: 0,
         summary: 'You lowered your rifle.',
-        do: [say('d-fr-refuse'), cutscene('c-lowered'), end('o-wi-lowered')],
+        do: [say('d-fr-refuse')],
       },
     ],
     hesitate: {
@@ -1228,7 +1230,7 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: 0,
         summary: 'You stayed behind on the hill.',
-        do: [say('d-rd-stay'), cutscene('c-behind'), end('o-wi-behind')],
+        do: [say('d-rd-stay')],
       },
     ],
     hesitate: {
@@ -1367,6 +1369,10 @@ const choices: MissionDef['choices'] = [
 // ---------------------------------------------------------------------------
 
 const triggers: MissionDef['triggers'] = [
+  // The two what-if endings that follow a spoken answer (refusing Fraser, staying behind the redoubt)
+  // start their cutscene when that answer has been heard, so the two sets of captions do not stack.
+  { id: 'tr-end-lowered', when: done('d-fr-refuse'), do: [cutscene('c-lowered'), end('o-wi-lowered')] },
+  { id: 'tr-end-behind', when: done('d-rd-stay'), do: [cutscene('c-behind'), end('o-wi-behind')] },
   // --- Beat 1: the wheat ---
   {
     id: 'tr-start',
@@ -1469,7 +1475,7 @@ const triggers: MissionDef['triggers'] = [
       checkpoint('cp-cut'),
       objectiveOn('o-hill'),
       say('d-cut'),
-      startTimer('t-approach', 28),
+      startTimer('t-approach', 32),
     ],
   },
   {
@@ -1579,7 +1585,7 @@ const triggers: MissionDef['triggers'] = [
   {
     id: 'tr-bru-end',
     when: timer('t-bru-end'),
-    do: [setFlag('bru-end'), say('d-bru-end'), startTimer('t-back', 12)],
+    do: [setFlag('bru-end'), say('d-bru-end'), startTimer('t-back', 13)],
   },
   // --- Beat 4: inside the redoubt at dusk ---
   {
@@ -1743,7 +1749,7 @@ export const M17: MissionDef = {
   intro: { cutscene: 'c-intro', seconds: INTRO_SECONDS },
   actors,
   groups,
-  dialogue,
+  dialogue: splitCaptions(dialogue, 210),
   cutscenes,
   objectives,
   choices,
@@ -1806,7 +1812,10 @@ export const M17: MissionDef = {
   historyNotes: {
     whatHappened: WHAT_HAPPENED,
     dramatized: DRAMATIZED,
-    limits: LIMITS,
+    limits: [
+      ...LIMITS,
+      'What "historical" means at the officer on the horse. No source records which man any one rifleman aimed at when Fraser fell, so the option marked historical there, aiming at the officer on the horse, is the likeliest reading and not an act on record. The game does not say it happened to you.',
+    ],
     sources: SOURCES,
   },
 };

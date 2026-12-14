@@ -1,0 +1,50 @@
+{
+  "$comment": "ART-30 women's shoes for the woman-with-army outfit: dark leather, closed foot, ankle high (a few cm over the ankle bone), fitted like the leggings (method fit, the body foot surface offset by offsetMm). docs/research/uniforms-and-clothing.md women: plain leather shoes (buckles and heels are not modelled). Hidden under the floor-length skirt except the toes.",
+  "id": "shoes_f",
+  "name": "Women's leather shoes, 1770s",
+  "r08": "women's plain leather shoes, dark",
+  "fabric": "wool_broadcloth",
+  "layer": 1,
+  "method": "fit",
+  "drape": {
+    "character": "hero_f",
+    "collideWith": [],
+    "over": [],
+    "clearanceM": 0
+  },
+  "fit": {
+    "top": [
+      "ankleZ",
+      0.07
+    ],
+    "offsetMm": 5,
+    "overOffsetMm": 2.5,
+    "toeSmoothIterations": 12,
+    "toeSmoothBelowM": 0.06,
+    "seamAngleDeg": 180
+  },
+  "deleteBody": {
+    "marginCm": 2,
+    "maxGapCm": 3
+  },
+  "untangle": {
+    "passes": 12,
+    "rings": 2,
+    "iterations": 3,
+    "factor": 0.5,
+    "minOffMm": 2
+  },
+  "edges": {
+    "smoothIterations": 6,
+    "thickMm": 3,
+    "hemMm": 12
+  },
+  "pattern": {
+    "legLengthCm": 78,
+    "topGirthCm": 52,
+    "calfGirthCm": 36,
+    "ankleGirthCm": 23,
+    "footLengthCm": 26,
+    "note": "Flat measurements of one legging; broadcloth does not stretch, so the fit offset carries the ease."
+  }
+}

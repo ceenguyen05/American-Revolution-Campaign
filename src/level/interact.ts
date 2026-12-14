@@ -22,6 +22,8 @@ export interface InteractTarget {
 
 /** Furthest the player can be from a target to use it, metres. */
 export const INTERACT_REACH = 2.6;
+/** The same from the saddle: a rider stops a horse's length from a door, metres. */
+export const MOUNTED_INTERACT_REACH = 7;
 /** Half the width of the cone in front of the player in which a target counts, radians. */
 export const INTERACT_HALF_ANGLE = (75 * Math.PI) / 180;
 

@@ -16,6 +16,7 @@ import type {
   Vec3,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M11, The Green (19 April 1775, about 4:30 to 5:20 in the morning). Source of truth for the
@@ -111,6 +112,11 @@ const SUTHERLAND: SourceRef = {
   title:
     'Lt. William Sutherland, letter on the Lexington skirmish, as printed by Derek W. Beck (Journal of the American Revolution)',
   url: 'https://allthingsliberty.com/2014/04/who-shot-first-the-americans/',
+};
+
+const NPS_REVENGE: SourceRef = {
+  title: "National Park Service, Minute Man NHP, Parker's Revenge: Lexington's Lost Battlefield",
+  url: 'https://home.nps.gov/mima/learn/historyculture/parker-s-revenge-lexington-s-lost-battlefield.htm',
 };
 
 // ---------------------------------------------------------------------------
@@ -260,6 +266,12 @@ const dialogue: Record<string, CaptionLine[]> = {
       'narrator',
       'The column marched on for Concord. Before the day was out, the road behind it would be lined with militia.',
       'neutral',
+    ),
+    l(
+      'narrator',
+      'Nathan Munroe recalled fifty years later that Captain Parker, "having collected part of his company," went out to meet the regulars on their way back. The Park Service page gives no count for the men.',
+      'neutral',
+      { attested: NPS_REVENGE },
     ),
   ],
 };
@@ -745,7 +757,7 @@ const choices: MissionDef['choices'] = [
         setFlag('disperse', 'froze'),
         say('d-froze'),
         say('d-pitcairn-hold'),
-        startTimer('t-shot', 4),
+        startTimer('t-shot', 5),
       ],
     },
   },
@@ -1126,7 +1138,7 @@ export const M11: MissionDef = {
   intro: { cutscene: 'c-intro', seconds: INTRO_SECONDS },
   actors,
   groups,
-  dialogue,
+  dialogue: splitCaptions(dialogue),
   cutscenes: [
     {
       id: 'c-intro',
@@ -1276,7 +1288,9 @@ export const M11: MissionDef = {
     limits: [
       'British accounts have Pitcairn ordering his men not to fire. American depositions, printed in Coburn, have him shouting "Fire, damn you, fire!" The sources cannot settle which is right.',
       "Every source gives eight killed and ten wounded on the Green. Coburn's list of Lexington dead is longer because it also counts men who died later in the day.",
+      'What "historical" means in the choices. No source records what any one man of Parker\'s company did when the drum beat, when the order to disperse came, or after the firing began. The marked option at each choice is the likeliest reading, not an act on record: answering the drum with a musket, walking off across the Green as ordered, and falling back with the company. The game does not say any of these things happened to the player.',
       "The only British loss on the Green comes from Pitcairn's own letter: one private wounded and his horse hit twice.",
+      "Parker's company later in the day. The Park Service's page on Parker's Revenge quotes Nathan Munroe, writing about fifty years afterward, that Parker \"collected part of his company\" and met the regulars in the bounds of Lincoln. The page gives no count, other accounts put the hour differently, and no source says what any one man did. The game gives one caption and shows nothing of it.",
     ],
     sources: [
       {
@@ -1307,6 +1321,7 @@ export const M11: MissionDef = {
         title: 'Frank Warren Coburn, The Battle of April 19, 1775 (1912)',
         url: 'https://archive.org/details/battleofapril00cobu',
       },
+      NPS_REVENGE,
     ],
   },
 };

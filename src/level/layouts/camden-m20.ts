@@ -85,7 +85,7 @@ const BLOCKS: Block[] = [
 
 export const CAMDEN_M20: LevelLayout = {
   terrain: 'set-09-carolinas-m3',
-  packs: ['set-09-carolinas', 'set-11-props'],
+  packs: ['set-09-carolinas', 'set-11-props', 'set-05-lexington'],
   // Sand ground, nearly flat.
   relief: 0.12,
   seed: 'terrain-carolinas-m3',
@@ -101,7 +101,11 @@ export const CAMDEN_M20: LevelLayout = {
     { x: 60, z: 150, r: 110, height: 2 },
   ],
 
-  landmarks: [],
+  // The baggage wagon and the hospital wagon at the north edge (script: (-140, -330) and (-170, -345)).
+  landmarks: [
+    { id: 'pr_wagon_open', x: -140, z: -330, rotY: 1.5, pad: 2 },
+    { id: 'pr_wagon_covered', x: -170, z: -345, rotY: 1.7, pad: 2 },
+  ],
   walls: [],
   fences: [],
   blocks: BLOCKS,
@@ -149,8 +153,6 @@ export const CAMDEN_M20: LevelLayout = {
   props: [
     // The baggage wagons and the hospital wagon at the north edge (script: (-140, -330) and
     // (-170, -345)); barrels on one, blanket rolls on the road.
-    { kind: 'cart', x: -140, z: -330, rotY: 1.5 },
-    { kind: 'cart', x: -170, z: -345, rotY: 1.7 },
     { kind: 'barrel', x: -134, z: -334 },
     { kind: 'barrel', x: -176, z: -338 },
     { kind: 'bundle', x: -158, z: -310 },

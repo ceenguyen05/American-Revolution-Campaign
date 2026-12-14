@@ -97,6 +97,8 @@ export function readSpec(file = SPEC_FILE) {
       pools: p.pools ?? [],
       assets: p.assets ?? [],
       files: p.files ?? [],
+      // ART-26: pack ids whose files this pack's glbs may point into (asset keys held by a required pack are left out of this pack)
+      requires: p.requires ?? [],
       blobTiers: TIER_IDS.filter((t) => blobTiers.includes(t)),
     };
   }
@@ -171,7 +173,8 @@ function collectGlbStrings(value, into) {
  * source. Pools pull their manifest and the glbs it names; every glb pulls the textures it references at
  * all three tiers; `assets` take whole asset-key folders.
  */
-export function planPack(spec, roots = DEFAULT_ROOTS) {
+export function planPack(spec, roots = DEFAULT_ROOTS, required = new Map()) {
+  // `required`: Map<asset key, Set<pack path>> of the packs this one requires (ART-26)
   const plan = new Map();
   const add = (packPath, json = false) => {
     const src = path.join(roots.out, ...packPath.split('/'));
@@ -214,6 +217,15 @@ export function planPack(spec, roots = DEFAULT_ROOTS) {
       for (const twin of tierTwins(ref)) add(twin);
     }
   }
+  // ART-26: a file whose asset key a required pack holds is that pack's, not ours (it must be in that pack, or the split is incomplete)
+  if (required.size > 0) {
+    for (const p of [...plan.keys()]) {
+      const held = required.get(assetKey(p));
+      if (!held) continue;
+      if (!held.has(p)) throw new Error(`${spec.id}: ${p} is needed, but the required pack that holds ${assetKey(p)} lacks it (list the whole key in that pack's assets)`);
+      plan.delete(p);
+    }
+  }
   return plan;
 }
 
@@ -231,7 +243,7 @@ export function buildEntries(plan) {
 }
 
 /** Problems in a pack's entries (empty when fine). Run before anything is written. */
-export function checkEntries(spec, entries) {
+export function checkEntries(spec, entries, external = new Set()) {
   const problems = [];
   const names = new Map();
   const byPath = new Map(entries.map((e) => [e.path, e]));
@@ -270,7 +282,7 @@ export function checkEntries(spec, entries) {
       }
       try {
         for (const ref of glbReferences(e.path, gl.json)) {
-          if (!byPath.has(ref)) problems.push(`${e.path}: points at ${ref}, which is not in the pack`);
+          if (!byPath.has(ref) && !external.has(ref)) problems.push(`${e.path}: points at ${ref}, which is not in the pack`);
         }
       } catch (error) {
         problems.push(error.message);
@@ -292,6 +304,7 @@ export function checkEntries(spec, entries) {
 export function makeManifest(spec, entries) {
   const hashFiles = entries.map(({ path: p, sha256: s }) => ({ path: p, sha256: s }));
   if (spec.blobTiers.length > 0) hashFiles.push({ path: '#blobTiers', sha256: sha256(spec.blobTiers.join(',')) });
+  if ((spec.requires ?? []).length > 0) hashFiles.push({ path: '#requires', sha256: sha256([...spec.requires].sort().join(',')) });
   const hash = sha256(packHashInput(hashFiles)).slice(0, 12);
   const manifest = {
     format: PACK_FORMAT,
@@ -300,6 +313,7 @@ export function makeManifest(spec, entries) {
     files: entries.map(({ path: p, bytes }) => ({ path: p, bytes })),
   };
   if (spec.blobTiers.length > 0) manifest.blobTiers = [...spec.blobTiers];
+  if ((spec.requires ?? []).length > 0) manifest.requires = [...spec.requires].sort();
   const problems = validateManifest(manifest);
   if (problems.length > 0) throw new Error(`${spec.id}: manifest invalid: ${problems.join('; ')}`);
   return { manifest, text: `${JSON.stringify(manifest)}\n`, hash };
@@ -535,6 +549,7 @@ export function verifyPackOnDisk(pack, roots = DEFAULT_ROOTS) {
   }
   if (problems.length === 0) {
     if (blob.size > 0) hashFiles.push({ path: '#blobTiers', sha256: sha256([...blob].join(',')) });
+    if ((m.requires ?? []).length > 0) hashFiles.push({ path: '#requires', sha256: sha256([...m.requires].sort().join(',')) });
     const hash = sha256(packHashInput(hashFiles)).slice(0, 12);
     if (hash !== m.hash) problems.push(`${m.id}: content hash is ${hash}, folder says ${m.hash}`);
   }
@@ -542,3 +557,25 @@ export function verifyPackOnDisk(pack, roots = DEFAULT_ROOTS) {
 }
 
 export { assetKey, packKind };
+
+/**
+ * ART-26: plans a pack together with the packs it requires. Returns { plan, external }: `plan` is this pack's files with the required packs' asset keys
+ * left out, `external` is every path the required packs hold (a glb here may point at them). Required packs are planned first, recursively.
+ */
+export function planWithRequires(specs, id, roots = DEFAULT_ROOTS, seen = new Set()) {
+  const spec = specs[id];
+  if (!spec) throw new Error(`no pack ${id} in specs/packs.json`);
+  if (seen.has(id)) throw new Error(`${id}: requires cycle`);
+  const required = new Map();
+  const external = new Set();
+  for (const r of spec.requires ?? []) {
+    const sub = planWithRequires(specs, r, roots, new Set([...seen, id]));
+    for (const p of [...sub.plan.keys(), ...sub.external]) {
+      external.add(p);
+      const k = assetKey(p);
+      if (!required.has(k)) required.set(k, new Set());
+      required.get(k).add(p);
+    }
+  }
+  return { plan: planPack(spec, roots, required), external };
+}

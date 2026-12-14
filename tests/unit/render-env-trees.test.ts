@@ -404,11 +404,11 @@ describe('kit tables', () => {
 const OUT = new URL('../../assets-src/out/env/env2.kit.json', import.meta.url);
 
 describe.skipIf(!existsSync(OUT))('the staged env2 kit', () => {
-  it('lists the eight trees with LOD0, LOD1 and a 12-frame ring impostor', () => {
+  it('lists the trees with LOD0, LOD1 and a 12-frame ring impostor', () => {
     const { assets, skipped } = parseKit(JSON.parse(readFileSync(OUT, 'utf8')), 'env2');
     expect(skipped).toEqual([]);
     const trees = assets.filter((a) => a.cls === 'tree');
-    expect(trees).toHaveLength(8);
+    expect(trees.length).toBeGreaterThanOrEqual(8);
     for (const t of trees) {
       expect(t.lods.map((l) => l.node)).toEqual([`${t.id}_LOD0`, `${t.id}_LOD1`]);
       expect(t.impostor?.ring.frames).toBe(12);

@@ -227,6 +227,15 @@ export class RenderSystem {
 
   private compileChain: Promise<void> = Promise.resolve();
 
+  /**
+   * Resolves once no compile is in flight, at most `timeoutMs`. Anything that disposes meshes (a stage
+   * swap) waits for it first: three polls a pending `compileAsync` program every frame, and a
+   * program deleted under it is read forever (a GL error per frame, a promise that never ends).
+   */
+  compileSettled(timeoutMs: number = COMPILE_TIMEOUT_MS): Promise<void> {
+    return guardCompile(this.compileChain, { timeoutMs }).then(() => undefined);
+  }
+
   private async compileNow(): Promise<void> {
     const r = this.renderer;
     if (!r) return;
@@ -397,6 +406,13 @@ export class RenderSystem {
       internal: c ? `${c.width}x${c.height}` : null,
       drawCalls: this.lastDraws,
       triangles: this.lastTriangles,
+      // GPU resources the renderer holds now (a stage swap that leaks shows as growth here).
+      memory: this.renderer
+        ? {
+            geometries: this.renderer.info.memory.geometries,
+            textures: this.renderer.info.memory.textures,
+          }
+        : null,
       framesRendered: this.framesRendered,
       rendererErrors: log.errorCount('renderer'),
       deviceLosses: this.deviceLosses,

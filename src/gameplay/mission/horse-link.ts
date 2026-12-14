@@ -146,7 +146,12 @@ export class MissionHorseLink {
     const spot = spotOf(spawn);
     this.when((h) => {
       if (mount) h.mountRole(mount, spot);
-      else h.footRole();
+      else
+        h.footRole(
+          spawn
+            ? { x: spawn.position.x, z: spawn.position.z, headingDeg: spawn.headingDeg ?? 0 }
+            : undefined,
+        );
     });
   }
 

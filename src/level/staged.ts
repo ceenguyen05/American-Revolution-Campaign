@@ -14,7 +14,7 @@
  */
 import type { Heightmap } from '../core/terrain/heightmap';
 import { log } from '../core/log';
-import { START_STAGE, type MapDef, type MissionDef } from '../missions/schema';
+import { START_STAGE, type EnvironmentDef, type MapDef, type MissionDef } from '../missions/schema';
 import type { MissionObservers } from '../gameplay/mission/mission-host';
 import { assembleLevel, type AssembleOptions, type LevelHandle } from './assemble';
 import { layoutFor } from './layouts';
@@ -55,6 +55,8 @@ export interface StagePlan {
   layout: LevelLayout;
   /** Hour the stage's sky starts at. */
   hour: number;
+  /** The stage's own environment (season, weather), when it sets one. */
+  environment?: Partial<EnvironmentDef>;
 }
 
 /**
@@ -72,13 +74,14 @@ export function stagePlans(def: MissionDef): StagePlan[] {
     });
   }
   for (const s of def.stages ?? []) {
-    const layout = layoutFor(s.map.terrain, def.id);
+    const layout = layoutFor(s.map.terrain, def.id, s.id);
     if (!layout) continue;
     plans.push({
       stage: s.id,
       map: s.map,
       layout,
       hour: s.environment?.startHour ?? def.environment.startHour,
+      ...(s.environment ? { environment: s.environment } : {}),
     });
   }
   return plans;
@@ -145,10 +148,18 @@ export async function assembleStaged(o: StagedOptions): Promise<LevelHandle> {
     swapping = true;
     try {
       const map = levelHeightmap(plan.layout, plan.map.sizeMeters);
+      // Nothing is taken down while a shader compile is polling its programs (see compileSettled).
+      await (
+        o.scene as unknown as { render?: { compileSettled?: () => Promise<void> } }
+      ).render?.compileSettled?.();
       cur.dispose();
       await swap(map);
       cur = await assembleLevel({
         ...o,
+        // The stage's season dresses its trees and sky (M7's December scene on the August crop).
+        mission: plan.environment
+          ? { ...mission, environment: { ...mission.environment, ...plan.environment } }
+          : mission,
         layout: plan.layout,
         map: plan.map,
         hour: hour ?? plan.hour,
@@ -189,6 +200,11 @@ export async function assembleStaged(o: StagedOptions): Promise<LevelHandle> {
       return cur.env;
     },
     observers,
+    get beds() {
+      return cur.beds;
+    },
+    previewCutscene: (id, seconds) => cur.previewCutscene(id, seconds),
+    endCutscenePreview: () => cur.endCutscenePreview(),
     get offered() {
       return cur.offered;
     },

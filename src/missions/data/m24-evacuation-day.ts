@@ -18,6 +18,7 @@ import type {
   Vec3,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M24, Evacuation Day (25 November 1783, afternoon; a late-November segment at the North River
@@ -845,7 +846,7 @@ const actors: ActorDef[] = [
     character: 'continental-officer',
     mount: 'horse-officer',
     side: 'patriot',
-    spawn: at(40, -172, 180),
+    spawn: at(42.5, -167, 180),
     behavior: 'idle',
     essential: true,
     historicalFigure: 'knox-henry',
@@ -1373,6 +1374,7 @@ const choices: MissionDef['choices'] = [
         id: 'ignore',
         label: 'Keep your place and say nothing',
         tone: 'neutral',
+        historical: true,
         gradeWeight: 0,
         summary: 'You kept your place in the line and said nothing.',
         do: [say('d-n2-ignore'), setFlag('n2-done')],
@@ -1956,7 +1958,7 @@ export const M24: MissionDef = {
   intro: { cutscene: 'c-intro', seconds: INTRO_SECONDS },
   actors,
   groups,
-  dialogue,
+  dialogue: splitCaptions(dialogue, 210),
   cutscenes,
   objectives,
   choices,
@@ -2039,7 +2041,10 @@ export const M24: MissionDef = {
   historyNotes: {
     whatHappened: WHAT_HAPPENED,
     dramatized: DRAMATIZED,
-    limits: LIMITS,
+    limits: [
+      ...LIMITS,
+      'What "historical" means at the quay. No source records what any one soldier in the file did about a woman at the table, so the option marked historical there, keeping your place and saying nothing, is the likeliest reading and not an act on record. The game does not say it happened to you.',
+    ],
     sources: SOURCES,
   },
 };

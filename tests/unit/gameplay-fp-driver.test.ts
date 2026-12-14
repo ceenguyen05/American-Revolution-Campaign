@@ -128,7 +128,11 @@ describe('fp contract tables', () => {
   });
 
   it('item ids: every firearm has a gun, the Continental musket is the charleville', () => {
-    for (const id of Object.keys(FIREARMS)) expect(FP_ITEM_VARIANTS[id], id).toBeDefined();
+    // The trade gun has no glb of its own yet: it draws as the militia piece (variantForItem falls back).
+    const noGunYet = new Set(['trade-gun']);
+    for (const id of Object.keys(FIREARMS))
+      if (!noGunYet.has(id)) expect(FP_ITEM_VARIANTS[id], id).toBeDefined();
+    expect(variantForItem('trade-gun')).toBe('militia-musket');
     expect(variantForItem('continental-musket')).toBe('charleville');
     expect(variantForItem('long-rifle')).toBe('long-rifle');
     expect(variantForItem('mystery')).toBe('militia-musket');

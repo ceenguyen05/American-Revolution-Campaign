@@ -22,6 +22,7 @@ import type {
   Weather,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M15, Crossing the Ice (night of 25 December and morning of 26 December 1776, McConkey's Ferry
@@ -1503,6 +1504,7 @@ const choices: MissionDef['choices'] = [
         id: 'help',
         label: 'Put your shoulder to the wheel',
         tone: 'heroic',
+        historical: true,
         gradeWeight: 1,
         summary: 'You helped push a stuck gun up the ramp.',
         do: [say('d-gun-help'), setFlag('gun-help'), setFlag('n1-done'), startTimer('t-gun', 14)],
@@ -1568,7 +1570,7 @@ const choices: MissionDef['choices'] = [
           say('d-st-fence'),
           setFlag('street-live'),
           setFlag('n2-done'),
-          startTimer('t-street', 8),
+          startTimer('t-street', 15),
         ],
       },
       {
@@ -1582,7 +1584,7 @@ const choices: MissionDef['choices'] = [
           setFlag('left-line'),
           setFlag('street-live'),
           setFlag('n2-done'),
-          startTimer('t-street', 10),
+          startTimer('t-street', 14),
         ],
       },
     ],
@@ -1745,7 +1747,7 @@ const triggers: MissionDef['triggers'] = [
       hide('m-gun'),
       show('m-boat'),
       say('d-board'),
-      startTimer('t-cast', 16),
+      startTimer('t-cast', 18),
     ],
   },
   {
@@ -1839,7 +1841,7 @@ const triggers: MissionDef['triggers'] = [
       behave('g-column', 'line-advance:m-knox-guns'),
       sound('snd-shot-distant', 'm-pickets'),
       say('d-picket'),
-      startTimer('t-trot', 14),
+      startTimer('t-trot', 21),
     ],
   },
   {
@@ -1956,7 +1958,7 @@ const triggers: MissionDef['triggers'] = [
       behave('g-seg-hess', 'charge-bayonet:m-hess-guns'),
       casualty('hess-comrade', 'wounded'),
       say('d-hess-counter'),
-      startTimer('t-n4', 14),
+      startTimer('t-n4', 18),
     ],
   },
   {
@@ -2164,7 +2166,7 @@ export const M15: MissionDef = {
   intro: { cutscene: 'c-intro', seconds: INTRO_SECONDS },
   actors,
   groups,
-  dialogue,
+  dialogue: splitCaptions(dialogue),
   cutscenes,
   objectives,
   choices,
@@ -2239,7 +2241,10 @@ export const M15: MissionDef = {
   historyNotes: {
     whatHappened: WHAT_HAPPENED,
     dramatized: DRAMATIZED,
-    limits: LIMITS,
+    limits: [
+      ...LIMITS,
+      'What "historical" means at the ramp. No source records a soldier lending a hand with a gun at the ramp, so the option marked historical there, putting your shoulder to the wheel, is the likeliest reading and not an act on record. The game does not say it happened to you.',
+    ],
     sources: SOURCES,
   },
 };

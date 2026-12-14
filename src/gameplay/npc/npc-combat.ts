@@ -83,7 +83,7 @@ import type { NpcAgent, NpcEvent } from './npc-world';
 
 export type CombatDifficulty = 'story' | 'standard' | 'veteran';
 
-/** AI accuracy (ADR 0005 s11: x0.6 / 1.0 / 1.3) as a cone multiplier. */
+/** NPC accuracy (ADR 0005 s11: x0.6 / 1.0 / 1.3) as a cone multiplier. */
 const AI_CONE: Readonly<Record<CombatDifficulty, number>> = {
   story: 1 / 0.6,
   standard: 1,

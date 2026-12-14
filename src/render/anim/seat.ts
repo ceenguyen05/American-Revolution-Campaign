@@ -11,6 +11,7 @@
 import { Vector3, type Object3D } from 'three/webgpu';
 import type { AnimatedCharacter, AnimOverride } from './character';
 import { applyHold, armSegments, legSegments, type LimbHold, type LimbSet } from './pose';
+import { RiderMotion } from './rider-motion';
 
 /** Seated hold, model space, left side (the right mirrors x). */
 export const RIDE_HOLD: { legs: LimbHold; arms: LimbHold } = {
@@ -26,6 +27,8 @@ export class SeatedPose implements AnimOverride {
   readonly suspendsLocomotion = false;
   readonly suspendsFootIk = true;
   weight = 0;
+  /** The trunk's lean with the horse (E-15); drive it with `motion.drive`. */
+  readonly motion = new RiderMotion();
   private legs: LimbSet | null = null;
   private arms: LimbSet | null = null;
 
@@ -42,9 +45,16 @@ export class SeatedPose implements AnimOverride {
     ch.params.speed = 0;
     ch.params.vx = 0;
     ch.params.vz = 0;
+    this.motion.step(dt);
+  }
+
+  dispose(ch: AnimatedCharacter): void {
+    this.motion.release(ch.model);
   }
 
   afterPose(ch: AnimatedCharacter): void {
+    ch.root.updateWorldMatrix(true, true);
+    this.motion.apply(ch.model, this.weight);
     ch.root.updateWorldMatrix(true, true);
     if (this.legs) applyHold(this.legs, this.hold.legs, ch.model, this.weight);
     if (this.arms) applyHold(this.arms, this.hold.arms, ch.model, this.weight);

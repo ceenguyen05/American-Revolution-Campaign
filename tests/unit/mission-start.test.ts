@@ -204,3 +204,47 @@ describe('start failed notice wording', () => {
     expect(text).not.toContain('—');
   });
 });
+
+describe('ART-26: the pack fetch behind the loading screen', () => {
+  it('runs after the loading screen is up and before the boot', async () => {
+    const f = fake({
+      fetchPacks: async () => {
+        f.events.push('packs');
+      },
+    });
+    expect(await startGuarded('a4-lexington-green', false, f.steps)).toEqual({ ok: true });
+    expect(f.events.slice(0, 4)).toEqual(['prepare', 'loading up', 'packs', 'boot']);
+  });
+
+  it('a failed or late fetch is logged and the mission starts anyway', async () => {
+    const f = fake({
+      fetchPacks: async () => {
+        throw new Error('offline');
+      },
+    });
+    expect(await startGuarded('a4-lexington-green', false, f.steps)).toEqual({ ok: true });
+    expect(f.events).toContain('boot');
+    expect(f.events).not.toContain('notice');
+    expect(
+      f.logs.some((l) => l.includes('packs were not all fetched') && l.includes('offline')),
+    ).toBe(true);
+  });
+});
+
+describe("ART-26: the mission's own cast is required, not stood in for", () => {
+  it('a fatal fetch error is a failed start with the notice and Retry; the boot never runs', async () => {
+    const f = fake({
+      fetchPacks: async () => {
+        throw Object.assign(new Error("The mission's characters are not downloaded yet (cast)."), {
+          fatal: true,
+        });
+      },
+    });
+    const r = await startGuarded('a1-the-walk', false, f.steps);
+    expect(r.ok).toBe(false);
+    expect(f.events).not.toContain('boot');
+    expect(f.noticeShown()).toBe(true);
+    f.pressRetry();
+    expect(f.retries).toEqual([['a1-the-walk', false]]);
+  });
+});

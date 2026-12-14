@@ -515,7 +515,14 @@ export class Player {
       this.interacts++;
       for (const fn of this.interactListeners) fn();
       const f = this.controller.state.feet;
-      this.engine.bus.emit('player.interact', { x: f.x, y: f.y, z: f.z, heading: this.heading });
+      // Delivered at once, not queued: the level layer may claim the key (a man spoken to from the
+      // saddle) before the horse's own step reads it as a dismount.
+      this.engine.bus.emitNow('player.interact', {
+        x: f.x,
+        y: f.y,
+        z: f.z,
+        heading: this.heading,
+      });
     }
   }
 

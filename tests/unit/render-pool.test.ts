@@ -137,15 +137,87 @@ const BACKLOG_POOLS = [
   'civilian-woman-working',
   'civilian-woman-middling',
 ];
+/** ART-24: the M16 Oriskany people (one plain trade-cloth kit; no paint, feather or regalia). */
+const ORISKANY_POOLS = [
+  'oneida-man',
+  'seneca-man',
+  'mohawk-man',
+  'oneida-woman',
+  'haudenosaunee-trade-cloth',
+  'haudenosaunee-trade-cloth-f',
+];
+/** ART-25: the M1 Lenape pools and the M2/M3 Ulster emigrant pools. */
+const ACT1_POOLS = [
+  'lenape-man',
+  'lenape-woman',
+  'lenape-plain',
+  'lenape-plain-f',
+  'ulster-emigrant',
+  'ulster-emigrant-f',
+  'highland-soldier',
+  'packhorse-driver',
+  'civilian-surtout',
+  'militia-minuteman',
+  'naval-watch',
+  'civilian-boy',
+  'virginia-provincial',
+  'french-marine',
+  'canadian-militia',
+  'trade-cloth-man',
+  'tea-party-man',
+  'tea-party-disguise',
+  'civilian-gown',
+  'militia-farmer',
+  'militia-summer',
+  'civilian-boatman',
+  'british-highlander',
+];
 const african = (m: PoolManifest, e: PoolEntry): boolean => m.heads[e.head]!.ancestry === 'african';
 
 describe('character pools (ART-06)', () => {
   it('has the two civilian slice pools, the three British pools and the later cast, valid', () => {
-    expect(POOL_IDS).toEqual([...CIVILIAN_POOLS, ...REDCOAT_POOLS, ...LATE_POOLS, ...BACKLOG_POOLS].sort());
+    expect(POOL_IDS).toEqual(
+      [
+        ...CIVILIAN_POOLS,
+        ...REDCOAT_POOLS,
+        ...LATE_POOLS,
+        ...BACKLOG_POOLS,
+        ...ORISKANY_POOLS,
+        ...ACT1_POOLS,
+      ].sort(),
+    );
     for (const m of Object.values(MANIFESTS)) expect(validatePoolManifest(m)).toEqual([]);
     expect(Object.keys(MANIFESTS['militia-man']!.heads)).toEqual(
       Object.keys(MANIFESTS['civilian-farmer']!.heads),
     );
+  });
+
+  it('dresses the Oriskany people in one plain kit with a plain hat on about one in four men', () => {
+    for (const id of ORISKANY_POOLS) {
+      const m = MANIFESTS[id]!;
+      expect(Object.values(m.heads).every((h) => h.ancestry === 'native')).toBe(true);
+      expect(Object.keys(m.outfits)[0]!.startsWith('haudenosaunee-trade-cloth')).toBe(true);
+      const spec = readSpec<{
+        colorways: Record<
+          string,
+          { weight?: number; hide?: string[]; parts: Record<string, string> }
+        >;
+      }>(`pools/${id}.json`);
+      let total = 0;
+      let hatted = 0;
+      for (const cw of Object.values(spec.colorways)) {
+        total += cw.weight ?? 1;
+        if (!(cw.hide ?? []).includes('hat')) hatted += cw.weight ?? 1;
+        // nothing sourced: no paint, feather, headband or silver part in any colourway
+        expect(
+          Object.keys(cw.parts).every((p) => !/paint|feather|band|silver|sash|kilt/.test(p)),
+        ).toBe(true);
+      }
+      if (id.endsWith('-man') || id === 'haudenosaunee-trade-cloth') {
+        expect(hatted / total).toBeGreaterThan(0.2);
+        expect(hatted / total).toBeLessThan(0.3);
+      }
+    }
   });
 
   it('spans light to dark skin, with at least three heads of African descent', () => {

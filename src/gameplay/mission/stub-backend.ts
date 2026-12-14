@@ -113,7 +113,9 @@ export class StubMissionBackend {
       switchRole: (change: RoleChange) => {
         return this.job(`switchRole ${change.segment}`, STUB_ROLE_SWAP_SECONDS);
       },
-      playSound: (sound, at) => this.log(`playSound ${sound}${at ? ` at ${at}` : ''}`),
+      playSound: (sound, at, loop) =>
+        this.log(`playSound ${sound}${at ? ` at ${at}` : ''}${loop ? ' loop' : ''}`),
+      stopSound: (sound) => this.log(`stopSound ${sound}`),
       casualty: (target, state, count, horse) =>
         this.log(`casualty ${target} ${state} ${count}${horse ? ` horse ${horse}` : ''}`),
       boat: (order) => this.log(`boat ${JSON.stringify(order)}`),

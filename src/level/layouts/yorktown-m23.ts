@@ -243,8 +243,9 @@ const LANDMARKS: LandmarkPlacement[] = [
 ];
 
 export const YORKTOWN_M23: LevelLayout = {
+  beds: [{ sound: 'snd-wind-harbour' }],
   terrain: 'set-10-yorktown-m1',
-  packs: ['set-10-yorktown', 'set-11-props', 'set-08-saratoga', 'set-05-lexington'],
+  packs: ['set-10-yorktown', 'set-08-saratoga', 'set-05-lexington'],
   relief: 0.16,
   seed: 'terrain-yorktown-m1',
   water: { level: 0.5 },

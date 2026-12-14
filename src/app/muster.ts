@@ -27,6 +27,15 @@ export const MUSTER_STATUS = 'Mustering the men';
 export const MUSTER_DEFAULT_MS = 20_000;
 const GUARD_EXTRA_MS = 3_000;
 
+/**
+ * Missions whose first stage shows dressed men from the first frame (E-16): their start fetches the
+ * cast before it begins and the loading screen waits for the men (a longer muster than the default).
+ * A slow connection falls back to capsules after a bounded wait; the men are dressed in place later.
+ */
+export const DRESSED_FROM_START: ReadonlySet<string> = new Set(['a4-midnight-ride']);
+/** The muster's wait for such a mission, ms (the default is 20 s). */
+export const DRESSED_MUSTER_MS = 40_000;
+
 export type MusterOutcome = 'skipped' | 'ready' | 'timed-out' | 'failed';
 
 export interface MusterSteps {

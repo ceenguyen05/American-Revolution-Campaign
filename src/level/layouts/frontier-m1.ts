@@ -97,7 +97,7 @@ const CAMP: Circle = { x: 260, z: 10, r: 55 };
 
 export const FRONTIER_M1: LevelLayout = {
   terrain: 'set-03-frontier-m1',
-  packs: ['set-03-frontier', 'set-11-props'],
+  packs: ['set-03-frontier', 'set-11-props', 'set-08-saratoga'],
   relief: 0.2,
   seed: 'terrain-frontier-m1',
 

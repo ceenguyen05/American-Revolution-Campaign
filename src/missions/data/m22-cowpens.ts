@@ -18,6 +18,7 @@
   Vec3,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M22, Cowpens (16 to 17 January 1781, the Cowpens, South Carolina). Source of truth for the beats,
@@ -1380,7 +1381,7 @@ const triggers: MissionDef['triggers'] = [
       despawn('g-skirm'),
       sound('snd-volley-bridge-militia'),
       sound('snd-volley-regulars'),
-      startTimer('t-volleys', 22),
+      startTimer('t-volleys', 25),
       say('d-volleys'),
     ],
   },
@@ -1596,7 +1597,7 @@ export const M22: MissionDef = {
   intro: { cutscene: 'c-intro', seconds: INTRO_SECONDS },
   actors,
   groups,
-  dialogue,
+  dialogue: splitCaptions(dialogue, 210),
   cutscenes,
   objectives,
   choices,

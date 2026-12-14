@@ -21,6 +21,7 @@ import {
 import { Rng } from '../../src/core/rng';
 import { LookBook, poolManifestPath, poolsUsed } from '../../src/gameplay/npc/looks';
 import {
+  type CrowdBudget,
   assignLodFloors,
   floorCounts,
   lodFloorForRank,
@@ -30,7 +31,13 @@ import { EXPOSURE_FLAGS, PlayerExposure, RAN_SECONDS } from '../../src/gameplay/
 import { DressedCrowd } from '../../src/gameplay/npc/npc-dressed';
 import { TIMING_TIMEOUT_MS, bestOf, timeMs } from './helpers/timing';
 import { NpcView } from '../../src/gameplay/npc/npc-view';
-import { ColorwayMaterials, PoolDresser, composeMember } from '../../src/gameplay/npc/pool-dress';
+import {
+  ColorwayMaterials,
+  type Composed,
+  PoolDresser,
+  composeMember,
+  hairPathOf,
+} from '../../src/gameplay/npc/pool-dress';
 import { benchBattle } from '../../src/gameplay/npc/npc-system';
 import { NpcWorld } from '../../src/gameplay/npc/npc-world';
 import type { PlayerCues } from '../../src/gameplay/npc/perception';
@@ -173,6 +180,7 @@ describe('pool looks (E-11c)', () => {
     expect(poolsUsed(M12, (id) => MANIFESTS.has(id))).toEqual([
       'civilian-farmer',
       'militia-man',
+      'militia-minuteman',
       'redcoat-gunner',
       'redcoat-light-infantry',
       'redcoat-line-infantry',
@@ -269,13 +277,13 @@ describe('pool looks (E-11c)', () => {
         actor: null,
         group: 'g-guard',
         member: 0,
-        character: 'civilian-boy',
+        character: 'native-man',
       }),
     ).toBeNull();
     expect(book.hasPool('militia-man')).toBe(true);
     expect(book.hasPool('redcoat-line-infantry')).toBe(true);
     expect(book.hasPool('redcoat-grenadier')).toBe(true);
-    expect(book.hasPool('civilian-boy')).toBe(false);
+    expect(book.hasPool('native-man')).toBe(false);
   });
 
   it('describes every group and actor with a pool, and preloads each distinct entry once', () => {
@@ -417,9 +425,11 @@ function headScene(head: string): Group {
   const b = bones();
   const g = new Group();
   g.add(b[0]!);
-  g.add(skinned(`${head}_LOD0_head`, mat(`${head}_skin`), b));
+  // One skin material per head file, shared by its LODs, as in a glb.
+  const skin = mat(`${head}_skin`);
+  g.add(skinned(`${head}_LOD0_head`, skin, b));
   g.add(skinned(`${head}_LOD0_eyes`, mat(`${head}_eyes`), b));
-  g.add(skinned(`${head}_LOD1_head`, mat(`${head}_skin`), b));
+  g.add(skinned(`${head}_LOD1_head`, skin, b));
   return g;
 }
 
@@ -499,6 +509,276 @@ describe('dressed pool members', () => {
     const all = new Set<Object3D>();
     for (const s of skeletons) for (const b of s.bones) all.add(b);
     expect(all.size).toBe(4);
+  });
+
+  it('ART-26: the hair is its own glb, bound to the head skeleton with its own material', () => {
+    const hair = (id: string): Group => {
+      const b = bones();
+      const g = new Group();
+      g.add(b[0]!);
+      for (const lod of [0, 1, 2]) g.add(skinned(`${id}_LOD${lod}_hair`, mat(`${id}_hair`), b));
+      return g;
+    };
+    const mats = new ColorwayMaterials(m);
+    const withHair = composeMember(
+      {
+        head: headScene('pool_m02'),
+        hair: hair('pool_m02'),
+        outfit: outfitScene(),
+        base: baseScene(),
+      },
+      entry,
+      m,
+      mats,
+    );
+    expect(withHair.unbound).toBe(0);
+    const names = meshNames(withHair.template);
+    expect(names.filter((n) => n.endsWith('_hair'))).toEqual([
+      'pool_m02_LOD0_hair',
+      'pool_m02_LOD1_hair',
+      'pool_m02_LOD2_hair',
+    ]);
+    const mesh = withHair.template.getObjectByName('pool_m02_LOD0_hair') as SkinnedMesh;
+    // Its own material (not the skin, not a colourway), on the member's one skeleton.
+    expect((mesh.material as MeshStandardMaterial).name).toBe('pool_m02_hair');
+    const skeletons = new Set<Skeleton>();
+    withHair.template.traverse((o) => {
+      if ((o as SkinnedMesh).isSkinnedMesh) skeletons.add((o as SkinnedMesh).skeleton);
+    });
+    const all = new Set<Object3D>();
+    for (const sk of skeletons) for (const bn of sk.bones) all.add(bn);
+    expect(all.size).toBe(4);
+    // No hair file, a bare head.
+    const bare = composeMember(
+      { head: headScene('pool_m02'), outfit: outfitScene(), base: baseScene() },
+      entry,
+      m,
+      mats,
+    );
+    expect(meshNames(bare.template).some((n) => n.endsWith('_hair'))).toBe(false);
+  });
+
+  it('hairPathOf reads the variant an entry wears, else the head default, else none', () => {
+    const e = {
+      ...entry,
+      lods: [{ files: ['a.head.glb', 'b.hair-club.glb', 'o.glb'], nodes: [] }],
+    };
+    expect(hairPathOf(e as never, undefined)).toBe('b.hair-club.glb');
+    const bald = { ...entry, lods: [{ files: ['a.head.glb', 'o.glb'], nodes: [] }] };
+    expect(hairPathOf(bald as never, undefined)).toBeNull();
+    expect(
+      hairPathOf(
+        bald as never,
+        { hair: { glb: 'h.hair-natural.glb', nodes: {}, bytes: 1 } } as never,
+      ),
+    ).toBe('h.hair-natural.glb');
+  });
+
+  it('the dresser fetches the hair file, waits for it, and makes a bald man if it fails', async () => {
+    const hairEntry = (hairFile: string): PoolEntry =>
+      ({
+        ...entry,
+        id: entry.id + '-hair',
+        lods: [{ files: ['x.head.glb', hairFile, 'outfits/x.glb'], nodes: [] }],
+      }) as PoolEntry;
+    const loads: string[] = [];
+    const dresser = new PoolDresser({
+      renderer: null,
+      packs: null as never,
+      tier: '512',
+      base: baseAsset(),
+      manifests: MANIFESTS,
+      load: async (path) => {
+        loads.push(path);
+        if (path.includes('hair-broken')) throw new Error('missing');
+        if (path.includes('hair')) {
+          const b = bones();
+          const g = new Group();
+          g.add(b[0]!);
+          g.add(skinned('pool_m02_LOD0_hair', mat('pool_m02_hair'), b));
+          return { scene: g };
+        }
+        return { scene: path.includes('outfits') ? outfitScene() : headScene(path.split('/')[1]!) };
+      },
+    });
+    const good = hairEntry('characters/pool_m02/pool_m02.hair-club.glb');
+    expect(dresser.request(good, 'militia-man')).toBeNull();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(loads).toContain('characters/pool_m02/pool_m02.hair-club.glb');
+    const asset = dresser.request(good, 'militia-man')!;
+    expect(meshNames(asset.template)).toContain('pool_m02_LOD0_hair');
+    // A hair file that fails: bald, not a placeholder.
+    const broken: PoolEntry = {
+      ...hairEntry('characters/pool_m02/pool_m02.hair-broken.glb'),
+      id: 'x/broken',
+    };
+    dresser.request(broken, 'militia-man');
+    await new Promise((r) => setTimeout(r, 0));
+    const bald = dresser.request(broken, 'militia-man');
+    expect(bald).not.toBeNull();
+    expect(meshNames(bald!.template).some((n) => n.endsWith('_hair'))).toBe(false);
+  });
+
+  it('a head with a scale scales the whole composed member (a child on the adult rig)', () => {
+    const kid: PoolManifest = {
+      ...m,
+      heads: { ...m.heads, pool_m02: { ...m.heads['pool_m02']!, scale: 0.74 } },
+    };
+    const c = composeMember(
+      { head: headScene('pool_m02'), outfit: outfitScene(), base: baseScene() },
+      entry,
+      kid,
+      new ColorwayMaterials(kid),
+    );
+    expect(c.template.scale.x).toBeCloseTo(0.74, 6);
+    expect(c.template.scale.y).toBeCloseTo(0.74, 6);
+    const adult = composeMember(
+      { head: headScene('pool_m02'), outfit: outfitScene(), base: baseScene() },
+      entry,
+      m,
+      new ColorwayMaterials(m),
+    );
+    expect(adult.template.scale.x).toBe(1);
+  });
+
+  it('a colourway that hides a part leaves that part off every LOD of the outfit', () => {
+    const hidden: PoolManifest = {
+      ...m,
+      colorways: {
+        ...m.colorways,
+        'cw-brown': { ...m.colorways['cw-brown']!, hide: ['waistcoat'] },
+      },
+    };
+    const c = composeMember(
+      { head: headScene('pool_m02'), outfit: outfitScene(), base: baseScene() },
+      entry,
+      hidden,
+      new ColorwayMaterials(hidden),
+    );
+    const names = meshNames(c.template);
+    expect(names.filter((n) => n.endsWith('_waistcoat'))).toEqual([]);
+    expect(names).toContain(`${OUTFIT}_LOD1_shirt`);
+    // The body is never a hideable part, and an unrelated colourway still wears the part.
+    expect(names).toContain('hero_m_LOD1_body');
+    const plain = composeMember(
+      { head: headScene('pool_m02'), outfit: outfitScene(), base: baseScene() },
+      entry,
+      m,
+      new ColorwayMaterials(m),
+    );
+    expect(meshNames(plain.template).filter((n) => n.endsWith('_waistcoat')).length).toBe(4);
+  });
+
+  it('outfit parts of one material are one mesh from LOD1 on; LOD0 is as built, and the geometry is shared', () => {
+    // Shirt and waistcoat wear one original material (as the redcoat's belts, breeches, shirt, ...).
+    const sharedOutfit = (): Group => {
+      const b = bones();
+      const g = new Group();
+      g.add(b[0]!);
+      const white = mat(`${OUTFIT}_shirt`);
+      for (let lod = 0; lod <= 3; lod++) {
+        g.add(skinned(`hero_m_LOD${lod}_body`, mat('hero_m_skin'), b));
+        const shirt = skinned(`${OUTFIT}_LOD${lod}_shirt`, white, b);
+        shirt.geometry.setAttribute(
+          'uv',
+          new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1]), 2),
+        );
+        g.add(shirt);
+        // One part carries a tangent attribute the other lacks, as real glb parts do.
+        const waist = skinned(`${OUTFIT}_LOD${lod}_waistcoat`, white, b);
+        waist.geometry.setAttribute('tangent', new BufferAttribute(new Float32Array(12), 4));
+        // And stores its uv as normalised Uint16 where the shirt has Float32 (quantised glb parts).
+        waist.geometry.setAttribute(
+          'uv',
+          new BufferAttribute(new Uint16Array([0, 0, 65535, 0, 0, 65535]), 2, true),
+        );
+        g.add(waist);
+        g.add(skinned(`${OUTFIT}_LOD${lod}_breeches`, mat(`${OUTFIT}_breeches`), b));
+      }
+      return g;
+    };
+    const mats = new ColorwayMaterials(m);
+    const outfitFile = sharedOutfit();
+    const compose = (e: PoolEntry) =>
+      composeMember({ head: headScene(e.head), outfit: outfitFile, base: baseScene() }, e, m, mats);
+    const a = compose(entry);
+    const count = (c: Composed, lod: number): number =>
+      c.meshes.filter((n) => n.startsWith(`${OUTFIT}_LOD${lod}_`)).length;
+    // LOD0 keeps all three parts; LOD1 to LOD3 draw the two white parts as one.
+    expect(count(a, 0)).toBe(3);
+    for (const lod of [1, 2, 3]) expect(count(a, lod)).toBe(2);
+    expect(mats.mergedAway).toBe(3);
+    const waistcoat = (c: Composed, lod: number): SkinnedMesh | undefined =>
+      c.template.getObjectByName(`${OUTFIT}_LOD${lod}_waistcoat`) as SkinnedMesh | undefined;
+    const shirt1 = a.template.getObjectByName(`${OUTFIT}_LOD1_shirt`) as SkinnedMesh;
+    // The joined mesh keeps the first part's name and carries both parts' vertices.
+    expect(shirt1.geometry.getAttribute('position').count).toBe(6);
+    expect(shirt1.geometry.getAttribute('tangent')).toBeUndefined();
+    // The uv storage mismatch is widened to Float32 with the normalised values, not dropped.
+    const uv = shirt1.geometry.getAttribute('uv');
+    expect(uv.array).toBeInstanceOf(Float32Array);
+    expect(uv.count).toBe(6);
+    expect(uv.getX(3)).toBeCloseTo(0, 5);
+    expect(uv.getX(4)).toBeCloseTo(1, 5);
+    expect(waistcoat(a, 1)).toBeUndefined();
+    expect(waistcoat(a, 0)).toBeDefined();
+    // A second man of the same outfit and colourway reuses the joined geometry, not another copy.
+    const b = compose(other);
+    const shirt1b = b.template.getObjectByName(`${OUTFIT}_LOD1_shirt`) as SkinnedMesh;
+    expect(shirt1b.geometry).toBe(shirt1.geometry);
+  });
+
+  it('a colourway with a skinTint gives face and body one cloned, tinted skin; the shared one is untouched', () => {
+    const tinted: PoolManifest = {
+      ...m,
+      colorways: {
+        ...m.colorways,
+        'cw-brown': { ...m.colorways['cw-brown']!, skinTint: [0.5, 0.25, 1] },
+      },
+    };
+    const head = headScene('pool_m02');
+    const shared = (head.getObjectByName('pool_m02_LOD0_head') as SkinnedMesh)
+      .material as MeshStandardMaterial;
+    shared.color.setRGB(0.8, 0.8, 0.8);
+    const mats = new ColorwayMaterials(tinted);
+    const c = composeMember(
+      { head, outfit: outfitScene(), base: baseScene() },
+      entry,
+      tinted,
+      mats,
+    );
+    const face = (c.template.getObjectByName('pool_m02_LOD0_head') as SkinnedMesh)
+      .material as MeshStandardMaterial;
+    const face1 = (c.template.getObjectByName('pool_m02_LOD1_head') as SkinnedMesh)
+      .material as MeshStandardMaterial;
+    const body = (c.template.getObjectByName('hero_m_LOD1_body') as SkinnedMesh)
+      .material as MeshStandardMaterial;
+    // Face (every LOD) and hands (the body) wear the same tinted clone.
+    expect(face).not.toBe(shared);
+    expect(face1).toBe(face);
+    expect(body).toBe(face);
+    expect([face.color.r, face.color.g, face.color.b]).toEqual([
+      expect.closeTo(0.4, 5),
+      expect.closeTo(0.2, 5),
+      expect.closeTo(0.8, 5),
+    ]);
+    // The shared head material keeps its colour, and a second member reuses the clone.
+    expect([shared.color.r, shared.color.g, shared.color.b]).toEqual([
+      expect.closeTo(0.8, 5),
+      expect.closeTo(0.8, 5),
+      expect.closeTo(0.8, 5),
+    ]);
+    expect(mats.skin(shared, 'cw-brown')).toBe(mats.skin(shared, 'cw-brown'));
+    // An untinted colourway wears the shared skin as before.
+    const plain = composeMember(
+      { head: headScene('pool_m02'), outfit: outfitScene(), base: baseScene() },
+      entry,
+      m,
+      new ColorwayMaterials(m),
+    );
+    expect((plain.template.getObjectByName('hero_m_LOD1_body') as SkinnedMesh).material).toBe(
+      (plain.template.getObjectByName('pool_m02_LOD0_head') as SkinnedMesh).material,
+    );
   });
 
   it('colourway materials are cloned once per colourway and part and carry the manifest colour', () => {
@@ -603,7 +883,7 @@ const CUES: PlayerCues = { x: 0, y: 0, z: 20, speed: 0, crouched: false, seat: n
 describe('the dressed crowd', () => {
   function setup(
     count: number,
-    budget = { fullRig: 24, midLod: 60, shadows: 8 },
+    budget: CrowdBudget = { fullRig: 24, midLod: 60, shadows: 8 },
     extra: Partial<ConstructorParameters<typeof DressedCrowd>[0]> = {},
   ) {
     const def = crowdMission(count);
@@ -921,6 +1201,104 @@ describe('the dressed crowd', () => {
       const p = b.crowd.whenReady({ timeoutMs: 60_000 });
       b.crowd.dispose();
       expect(await p).toMatchObject({ timedOut: true });
+    });
+
+    it('the preset cap holds the dressed men to its number, the rest stay capsules the muster ignores, and a nearer man takes the place of the farthest', async () => {
+      const { world, crowd } = setup(20, { fullRig: 24, midLod: 60, shadows: 8, crowd: 6 });
+      await settle();
+      let done = false;
+      void crowd.whenReady().then(() => (done = true));
+      for (let i = 0; i < 20; i++) {
+        crowd.sync(world, 0, FOCUS);
+        await Promise.resolve();
+      }
+      expect(crowd.count).toBe(6);
+      expect(done).toBe(true);
+      const view = crowd.view() as { capped: number; cap: number };
+      expect(view.cap).toBe(6);
+      expect(view.capped).toBe(14);
+      // A capsule walks up to the player and one dressed man walks far off: they trade places.
+      const militia = world.agents.filter((a) => a.character === 'militia-man');
+      const near = militia.find((a) => !crowd.has(a.id))!;
+      const far = militia.find((a) => crowd.has(a.id))!;
+      near.st.x = 0;
+      near.st.z = 19;
+      far.st.x = 0;
+      far.st.z = -80;
+      for (let i = 0; i < 12; i++) {
+        crowd.sync(world, 0, FOCUS);
+        await settle();
+      }
+      expect(crowd.has(near.id)).toBe(true);
+      expect(crowd.has(far.id)).toBe(false);
+      expect(crowd.count).toBe(6);
+      expect((crowd.view() as { capSwaps: number }).capSwaps).toBeGreaterThan(0);
+      // Lowering the cap at run time sheds the farthest men at once.
+      crowd.budget.crowd = 3;
+      crowd.sync(world, 0, FOCUS);
+      expect(crowd.count).toBe(3);
+      expect(crowd.has(near.id)).toBe(true);
+      // Without a cap everyone is dressed (the existing behaviour).
+      const open = setup(20);
+      await settle();
+      for (let i = 0; i < 40; i++) {
+        open.crowd.sync(open.world, 0, FOCUS);
+        await Promise.resolve();
+      }
+      expect(open.crowd.count).toBe(20);
+    });
+
+    it('men whose pack is held are not waited for, request no files, and are dressed in place once it is released', async () => {
+      const def = crowdMission(4);
+      const manifests = new Map([['militia-man', MANIFESTS.get('militia-man')!]]);
+      const looks = new LookBook(def, manifests);
+      let held = true;
+      const asked: string[] = [];
+      const dresser = new PoolDresser({
+        renderer: null,
+        packs: { isHeld: () => held } as never,
+        tier: '512',
+        base: baseAsset(),
+        manifests,
+        load: async (path) => {
+          asked.push(path);
+          return {
+            scene: path.includes('outfits') ? outfitScene() : headScene(path.split('/')[1]!),
+          };
+        },
+      });
+      for (const e of looks.allEntries()) dresser.preload(e, 'militia-man');
+      expect(asked).toEqual([]);
+      const anim = { add: () => () => undefined } as unknown as AnimSystem;
+      const crowd = new DressedCrowd({
+        scene: new Scene(),
+        anim,
+        dresser,
+        looks,
+        budget: { fullRig: 24, midLod: 60, shadows: 8 },
+        now: () => 0,
+      });
+      const world = new NpcWorld(def);
+      let done = false;
+      void crowd.whenReady().then(() => (done = true));
+      for (let i = 0; i < 8; i++) {
+        crowd.sync(world, 0, FOCUS);
+        await Promise.resolve();
+      }
+      // The muster is released at once: nobody waits for a pack that is still arriving.
+      expect(done).toBe(true);
+      expect(asked).toEqual([]);
+      expect(crowd.count).toBe(0);
+      expect((crowd.view() as { held: number }).held).toBe(4);
+      // The pack is in: the files are asked for, and the same men are dressed where they stand.
+      held = false;
+      for (let i = 0; i < 30 && crowd.count < 4; i++) {
+        crowd.sync(world, 0, FOCUS);
+        await settle();
+      }
+      expect(asked.length).toBeGreaterThan(0);
+      expect(crowd.count).toBe(4);
+      expect((crowd.view() as { held: number }).held).toBe(0);
     });
 
     it('men whose files failed stay capsules and do not hold whenReady', async () => {

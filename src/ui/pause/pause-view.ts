@@ -46,6 +46,16 @@ export interface PauseMenuOptions {
     parent: HTMLElement,
     ctx: FrontContext,
   ) => Promise<unknown>;
+  /**
+   * Adds the "Character" row to Settings (the main build only, which has the picker). A change
+   * made here is saved for the next mission that asks; the one in play keeps its look.
+   */
+  character?: {
+    label(): string;
+    change(done: () => void, parent: HTMLElement): void;
+    hint?: string;
+    available?(): boolean;
+  };
   /** The current objectives, read each time the Objectives screen opens. */
   objectives(): readonly ObjectiveLike[];
   /** The menu opened: stop the sim, lock input, free the pointer. */
@@ -188,9 +198,17 @@ export function createPauseMenu(root: HTMLElement, options: PauseMenuOptions): P
     scale: () => CAPTION_SCALE[options.settings.get().captionSize],
     ...(options.front?.bindings ? { bindings: options.front.bindings } : {}),
   });
+  /** Counts menu openings, so a front screen still loading can tell the menu it was for is gone. */
+  let openings = 0;
   const openFront = async (id: 'how-to-play' | 'notice'): Promise<void> => {
     if (disposed || !opened || !options.openFront) return;
-    await options.openFront(id, element, frontContext());
+    const forOpening = openings;
+    const handle = await options.openFront(id, element, frontContext());
+    // The chunk loads lazily. If Escape (or Resume) closed the menu meanwhile, the screen would
+    // mount into the hidden menu, invisible but still swallowing the next Escape. Close it again.
+    if (disposed || !opened || forOpening !== openings) {
+      (handle as { close?: () => void } | null | undefined)?.close?.();
+    }
   };
 
   function drawSettings(): void {
@@ -202,6 +220,16 @@ export function createPauseMenu(root: HTMLElement, options: PauseMenuOptions): P
         : {}),
       graphics: options.graphics ?? null,
       controls: options.controls ?? null,
+      ...(options.character
+        ? {
+            character: {
+              label: options.character.label,
+              ...(options.character.hint ? { hint: options.character.hint } : {}),
+              ...(options.character.available ? { available: options.character.available } : {}),
+              change: (done: () => void) => options.character?.change(done, element),
+            },
+          }
+        : {}),
       ...(options.clearDownloaded ? { clearDownloaded: options.clearDownloaded } : {}),
       onBack: () => show('menu'),
     });
@@ -236,6 +264,7 @@ export function createPauseMenu(root: HTMLElement, options: PauseMenuOptions): P
   function open(): void {
     if (opened || disposed) return;
     opened = true;
+    openings += 1;
     confirming = null;
     element.hidden = false;
     show('menu');
@@ -251,7 +280,32 @@ export function createPauseMenu(root: HTMLElement, options: PauseMenuOptions): P
     options.onClose();
   }
 
+  /** Tab stays inside the menu: from the last control it wraps to the first, and back. */
+  const trapTab = (e: KeyboardEvent): void => {
+    const stops = [
+      ...panel.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select, [tabindex]:not([tabindex="-1"])',
+      ),
+    ].filter((n) => n.getClientRects().length > 0);
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    if (!first || !last) return;
+    const at = doc.activeElement;
+    const inside = at !== null && panel.contains(at);
+    if (e.shiftKey && (!inside || at === first)) {
+      last.focus();
+      e.preventDefault();
+    } else if (!e.shiftKey && (!inside || at === last)) {
+      first.focus();
+      e.preventDefault();
+    }
+  };
+
   const onKey = (e: KeyboardEvent): void => {
+    if (opened && e.key === 'Tab') {
+      trapTab(e);
+      return;
+    }
     if (!opened || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
     if (current !== 'menu') return;
     const buttons = [...panel.querySelectorAll<HTMLButtonElement>('nav button')];

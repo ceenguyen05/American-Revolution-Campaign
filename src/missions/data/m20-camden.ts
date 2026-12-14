@@ -19,6 +19,7 @@ import type {
   Weather,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M20, Camden (15 to 16 August 1780, near Camden, South Carolina). Source of truth for the beats,
@@ -995,7 +996,7 @@ const choices: MissionDef['choices'] = [
         tone: 'heroic',
         gradeWeight: 1,
         summary: 'You stood and fired as the British came on, and the line went around you.',
-        do: [say('d-li-stand'), setFlag('held'), startTimer('t-break', 14), setFlag('n1-done')],
+        do: [say('d-li-stand'), setFlag('held'), startTimer('t-break', 17), setFlag('n1-done')],
       },
       {
         id: 'fall',
@@ -1004,7 +1005,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 0,
         summary: 'You fell back with the line when it gave way, as most of the Virginians did.',
-        do: [say('d-li-fall'), setFlag('fell-back'), startTimer('t-break', 14), setFlag('n1-done')],
+        do: [say('d-li-fall'), setFlag('fell-back'), startTimer('t-break', 16), setFlag('n1-done')],
       },
       {
         // The what-if: the same act the record shows, done before the British arrive. Not scored,
@@ -1046,7 +1047,7 @@ const choices: MissionDef['choices'] = [
           say('d-rd-join'),
           setFlag('at-road'),
           show('m-second-brigade'),
-          startTimer('t-stand', 10),
+          startTimer('t-stand', 19),
           setFlag('n2-done'),
         ],
       },
@@ -1060,7 +1061,7 @@ const choices: MissionDef['choices'] = [
           say('d-rd-withdraw'),
           setFlag('with-first'),
           show('m-first-line'),
-          startTimer('t-stand', 10),
+          startTimer('t-stand', 17),
           setFlag('n2-done'),
         ],
       },
@@ -1078,7 +1079,7 @@ const choices: MissionDef['choices'] = [
           setFlag('fled-militia'),
           { do: 'setObjective', objective: 'o-road', state: 'failed' },
           show('m-flee'),
-          startTimer('t-stand', 10),
+          startTimer('t-stand', 13),
           setFlag('n2-done'),
         ],
       },
@@ -1471,7 +1472,7 @@ export const M20: MissionDef = {
   intro: { cutscene: 'c-intro', seconds: INTRO_SECONDS },
   actors,
   groups,
-  dialogue,
+  dialogue: splitCaptions(dialogue, 210),
   cutscenes,
   objectives,
   choices,

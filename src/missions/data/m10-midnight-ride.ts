@@ -19,6 +19,7 @@ import type {
   Vec3,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M10, The Midnight Ride (18 to 19 April 1775). Source of truth for the beats, numbers and
@@ -382,11 +383,12 @@ const dialogue: Record<string, CaptionLine[]> = {
   'e-silent': lines('e11'),
   'e-woman': lines('e12', 'e13'),
   'g-arrival': lines('g01', 'g02', 'g03', 'g04', 'g05', 'g06', 'g07', 'g08'),
-  'g-wait': lines('g09'),
+  // Revere's answer, then Dorothy Quincy and Lydia Hancock: one dialogue, so the lines follow each
+  // other instead of showing together.
+  'g-wait': lines('g09', 'g16', 'g17', 'g18'),
   'g-alone': lines('g10', 'g11'),
   'g-stay': lines('g12', 'g13'),
   'g-argue': lines('g14', 'g15'),
-  'g-household': lines('g16', 'g17', 'g18'),
   'h-dawes': lines('h01', 'h02'),
   'j-prescott': lines('j01', 'j02', 'j03'),
   'j-capture': lines('j04', 'j05', 'j06'),
@@ -461,7 +463,9 @@ const segments: SegmentDef[] = [
       'April 19, 1775, between one and two in the morning',
       'The Road to Concord',
     ),
-    spawn: at(20, -135, 270),
+    // On the Bay Road (z about -122 at x 20): the old (20, -135) put the rider on the meetinghouse
+    // roof, 5 m from its centre (layout lm_lexington_meetinghouse at 28, -140), and stuck.
+    spawn: at(20, -122, 270),
   },
   {
     id: 'seg-trunk',
@@ -574,6 +578,9 @@ const stage2Zones: ZoneDef[] = [
 
 const stage2Markers: MarkerDef[] = [
   marker('m-r1-exit', 'The Mystic road', 'z-r1-exit'),
+  marker('m-r2-exit', 'The road to Menotomy', 'z-r2-exit'),
+  marker('m-r3-exit', 'The Bay Road to Lexington', 'z-r3-exit'),
+  marker('m-concord-road', 'The road to Concord', 'z-pasture-approach'),
   marker('m-hall-door', "Captain Hall's door", v(35, 420)),
   marker('m-farm-r2', 'A farmhouse door', v(-60, 470)),
   marker('m-farm-r3', 'A farmhouse door', v(-300, 465)),
@@ -583,8 +590,9 @@ const stage2Markers: MarkerDef[] = [
   marker('m-bundle-1', 'Bundle of linen', s2(855, 695), false),
   marker('m-bundle-2', 'Bundle of silver', s2(857, 700), false),
   marker('m-bundle-3', 'Bundle of papers', s2(853, 703), false),
-  marker('m-chamber', 'Buckman Tavern, upstairs chamber', s2(600, 380)),
-  marker('m-trunk', "Hancock's trunk", s2(603, 377)),
+  // At the tavern door, 2 m off the front wall (the body's collider reaches 4.5 m from the centre, interact reach is 2.6 m).
+  marker('m-chamber', 'Buckman Tavern, upstairs chamber', s2(598, 386.5)),
+  marker('m-trunk', "Hancock's trunk", s2(603.5, 386.5)),
   marker('m-green-edge', 'The edge of the Green', 'z-green-edge'),
   marker('m-pasture', 'The pasture road', v(-340, -125), false),
   marker('m-bay-road', 'The Bay Road, east', s2(1000, 420), false),
@@ -993,9 +1001,13 @@ const groups: GroupDef[] = [
 const waitForDawes = (): Action[] => [
   setFlag('with-dawes'),
   say('g-wait'),
+  // The bundles are hidden props until their markers are shown; nothing showed them, so O-O4 could
+  // not be done.
+  { do: 'showMarker', marker: 'm-bundle-1' },
+  { do: 'showMarker', marker: 'm-bundle-2' },
+  { do: 'showMarker', marker: 'm-bundle-3' },
   behave('dawes', 'ride:p-dawes-arrival'),
   objectiveOn('O-O4'),
-  say('g-household'),
   { do: 'startTimer', timer: 't-dawes', seconds: 40 },
 ];
 
@@ -1325,11 +1337,37 @@ const objectives: MissionDef['objectives'] = [
         text: MARK_TEXT,
         seconds: 5,
       },
+      objectiveOn('O-R2'),
       { do: 'checkpoint', checkpoint: 'cp-neck' },
       hour(23.5, 4),
       { do: 'switchRole', segment: 'seg-medford' },
       sound('snd-hooves-road'),
     ],
+  },
+  {
+    // The two road tiles had no objective: the tracker and the compass were empty from the Mystic
+    // road to the Bay Road. These two keep a goal up until Lexington.
+    id: 'O-R2',
+    text: 'Ride on through Medford',
+    kind: 'primary',
+    marker: 'm-r2-exit',
+    completeWhen: inZone('z-r2-exit'),
+    onComplete: [objectiveOn('O-R3')],
+  },
+  {
+    id: 'O-R3',
+    text: 'Ride the Bay Road to Lexington',
+    kind: 'primary',
+    marker: 'm-r3-exit',
+    completeWhen: inZone('z-r3-exit'),
+  },
+  {
+    // The coda had no goal either: the tracker was empty from Lexington to the patrol.
+    id: 'O-R4',
+    text: 'Ride west on the Concord road',
+    kind: 'primary',
+    marker: 'm-concord-road',
+    completeWhen: inZone('z-pasture-approach'),
   },
   {
     id: 'O-P5',
@@ -1540,16 +1578,36 @@ const triggers: MissionDef['triggers'] = [
     do: [say('g-arrival')],
   },
   { id: 'tr-told', when: done('g-arrival'), do: [setFlag('told-hancock')] },
+  {
+    id: 'tr-bundle-1',
+    when: interact('m-bundle-1'),
+    do: [{ do: 'hideMarker', marker: 'm-bundle-1' }],
+  },
+  {
+    id: 'tr-bundle-2',
+    when: interact('m-bundle-2'),
+    do: [{ do: 'hideMarker', marker: 'm-bundle-2' }],
+  },
+  {
+    id: 'tr-bundle-3',
+    when: interact('m-bundle-3'),
+    do: [{ do: 'hideMarker', marker: 'm-bundle-3' }],
+  },
   { id: 'tr-dawes-here', when: timer('t-dawes'), do: [say('h-dawes')] },
   {
     id: 'tr-coda-start',
     when: all(flag('with-dawes'), done('h-dawes')),
-    do: [hour(1.3, 5), { do: 'switchRole', segment: 'seg-coda' }, behave('dawes', 'follow:player')],
+    do: [
+      hour(1.3, 5),
+      { do: 'switchRole', segment: 'seg-coda' },
+      behave('dawes', 'follow:player'),
+      objectiveOn('O-R4'),
+    ],
   },
   {
     id: 'tr-alone-go',
     when: done('g-alone'),
-    do: [hour(1.3, 5), { do: 'switchRole', segment: 'seg-coda' }],
+    do: [hour(1.3, 5), { do: 'switchRole', segment: 'seg-coda' }, objectiveOn('O-R4')],
   },
   {
     id: 'tr-stay-go',
@@ -1653,7 +1711,7 @@ export const M10: MissionDef = {
   intro: { cutscene: 'c-intro', seconds: INTRO_SECONDS },
   actors,
   groups,
-  dialogue,
+  dialogue: splitCaptions(dialogue),
   cutscenes: [
     {
       id: 'c-intro',
@@ -1684,8 +1742,10 @@ export const M10: MissionDef = {
       dialogue: 'k-chamber',
       shots: [
         {
-          from: { x: s2(600, 380).x, y: 5.6, z: s2(600, 380).z },
-          lookAt: 'm-bay-road',
+          // Outside the tavern (the kit has no interior): from the Green side, below the lit upper
+          // window of Hancock's chamber, looking up at it. The caption carries the scene.
+          from: { x: s2(595, 399).x, y: 2.0, z: s2(595, 399).z },
+          lookAt: { x: s2(600, 380).x, y: 5.4, z: s2(600, 380).z },
           seconds: Math.round((sec('k03') + 3) * 10) / 10,
         },
       ],

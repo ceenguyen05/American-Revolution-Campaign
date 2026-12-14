@@ -13,8 +13,6 @@
  */
 import {
   DoubleSide,
-  InstancedMesh,
-  Matrix4,
   Mesh,
   MeshStandardNodeMaterial,
   BufferGeometry,
@@ -36,7 +34,7 @@ import { Water, attachWater } from '../render/water/water';
 import type { CameraClaim } from '../render/camera-director';
 import type { Collider } from '@dimforge/rapier3d-simd-compat';
 import { attachEnvironment, type EnvironmentHandle } from '../render/env/attach';
-import { KitModels, type KitAsset } from '../render/env/kits';
+import { KitModels, lodParts, type KitAsset } from '../render/env/kits';
 import type { TreePlacement } from '../render/env/tree-field';
 import {
   blockBoxes,
@@ -46,14 +44,22 @@ import {
   waterBodyBounds,
   type Circle,
   type KeepClear,
+  type LevelBed,
   type LevelLayout,
   type Point,
   type PropPlacement,
   type RunPiece,
   type Run,
 } from './layout';
-import { interactTargets, pickTarget, type InteractTarget } from './interact';
+import {
+  INTERACT_REACH,
+  MOUNTED_INTERACT_REACH,
+  interactTargets,
+  pickTarget,
+  type InteractTarget,
+} from './interact';
 import { makeProp } from './props';
+import { buildRunInstances, type RunPart } from './run-instances';
 import {
   makeResolver,
   poseAt,
@@ -62,9 +68,16 @@ import {
   type ResolvedShot,
 } from './cutscene-camera';
 import { lightWindows, windowIntensity } from './windows';
-import { loadShipKit, placeShip, type ShipHandle } from './ship';
+import { loadShipKit, placeShip, shipKitFile, type ShipHandle } from './ship';
 import { createShelterReporter, isSheltered, type ShelterBox, type ShelterTarget } from './shelter';
 import type { InteractPrompt } from '../ui/prompt/interact-prompt';
+import { isWalkable } from '../gameplay/player/walk-surfaces';
+import { SmokeView } from '../gameplay/weapons/musket-view';
+import { patchSmokeLook, smokeLookFor } from '../gameplay/weapons/smoke-look';
+import { attachWading, type WadeState } from '../gameplay/player/wading';
+import { AmbientSmoke } from './ambient-smoke';
+import { WaterSet, type WaterSetSave } from './water-set';
+import { buildPackhorseView, PackColliders, PackString, type PackSave } from './packhorses';
 
 const DEG = Math.PI / 180;
 /** Building and wall bases sit this far under the pad so the foundation hides the seam. */
@@ -74,7 +87,19 @@ const TRUNK_RANGE = 260;
 /** The mood sky covers the slice's two days; other seasons keep the analytic sky. */
 const MOOD_SKY_DATE = /^1775-04-/;
 
+/** What a checkpoint keeps of the level (command `level.capture`). */
+export interface LevelSave {
+  water: WaterSetSave | null;
+  packs: Array<PackSave | null>;
+}
+
 export interface LevelStats {
+  /** The wading model while the level has water (debug panel). */
+  wading: WadeState | null;
+  /** Packhorses standing in strings. */
+  packhorses: number;
+  /** Ambient smoke plumes laid by the layout. */
+  smokeEmitters: number;
   terrain: string;
   sky: 'mood' | 'analytic';
   landmarks: number;
@@ -103,6 +128,15 @@ export interface LevelHandle {
   readonly layout: LevelLayout;
   readonly env: EnvironmentHandle;
   readonly observers: MissionObservers;
+  /** The ambient beds of the level standing now (the staged level swaps this with its stage). */
+  readonly beds: readonly LevelBed[];
+  /**
+   * Test aid (`__mission.previewCutscene`): puts the cutscene camera on a named cutscene frozen at
+   * `seconds`, without running the script. False when the mission has no such cutscene.
+   */
+  previewCutscene(id: string, seconds: number): boolean;
+  /** Hands the camera back from a preview. */
+  endCutscenePreview(): void;
   /** The player's saved body pick for this mission (Campaign save), for `mission.load`'s `sexPick`. */
   readonly sexPick?: 'male' | 'female' | null;
   /** What the layer is offering to use now (a marker or person), or null. */
@@ -192,7 +226,7 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   // E-34: boats float on the level's own water, not on a flat stand-in plane.
   if (layout.water) {
     const surface = layout.water.level;
-    disposers.push(engine.addCommand('level.water', () => surface));
+    disposers.push(engine.addCommand('level.water', () => mainWater?.level ?? surface));
   }
   const stats: LevelStats = {
     terrain: layout.terrain,
@@ -205,6 +239,9 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
     wallPieces: 0,
     fencePieces: 0,
     instancedDraws: 0,
+    smokeEmitters: 0,
+    wading: null,
+    packhorses: 0,
     props: 0,
     colliders: 0,
     roadStrips: 0,
@@ -306,6 +343,18 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
       for (const b of l.walk) {
         const c = toMap(l.x, l.z, l.rotY ?? 0, b.c[0], b.c[2]);
         addBox(c.x, y + b.c[1], c.z, b.h[0], b.h[1], b.h[2], l.rotY ?? 0);
+        // The men's floor follows the deck too (a quay or pier slab above the terrain).
+        if (scene.walk && isWalkable({ hx: b.h[0], hz: b.h[2] }))
+          disposers.push(
+            scene.walk.add({
+              x: c.x,
+              z: c.z,
+              hx: b.h[0],
+              hz: b.h[2],
+              rotY: l.rotY ?? 0,
+              top: y + b.c[1] + b.h[1],
+            }),
+          );
       }
     } else if (l.collide !== false) {
       const f = footprint(asset);
@@ -327,7 +376,7 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   // --- ships at anchor (the HMS Somerset in the ferry way) -------------------------------------------
   const ships: ShipHandle[] = [];
   const shipJobs = (layout.ships ?? []).map(async (pl) => {
-    const kit = await loadShipKit(getPackLoader(), pl.id);
+    const kit = await loadShipKit(getPackLoader(), pl.id, shipKitFile(pl.id));
     if (!kit) return;
     const ship = await placeShip({
       kit,
@@ -339,6 +388,7 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
     });
     if (!ship) return;
     ships.push(ship);
+    // Not walkable surfaces for the men: a hull box is a solid, its top is not a deck.
     for (const b of ship.colliders) addBox(b.x, b.y, b.z, b.hx, b.hy, b.hz, b.rotY);
   });
   disposers.push(() => {
@@ -414,33 +464,22 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
         const asset = kit(id);
         if (!asset) continue;
         const source = await models.scene(asset.glb);
-        const base: Array<{ mesh: Mesh; m: Matrix4 }> = [];
-        source.traverse((n) => {
-          const mesh = n as Mesh;
-          if (!mesh.isMesh) return;
-          const lod = /_LOD(\d+)$/.exec(mesh.name) ?? /_LOD(\d+)$/.exec(mesh.parent?.name ?? '');
-          if (lod && Number(lod[1]) > 0) return;
-          base.push({ mesh, m: mesh.matrixWorld.clone() });
-        });
-        const place = new Matrix4();
-        const rot = new Matrix4();
-        const f = footprint(asset);
-        for (const { mesh, m } of base) {
-          const inst = new InstancedMesh(mesh.geometry, mesh.material, list.length);
-          list.forEach((p, i) => {
-            const gy = ground(p.x, p.z) - 0.02;
-            place.makeTranslation(p.x, gy, p.z);
-            rot.makeRotationY(p.rotY);
-            inst.setMatrixAt(i, place.multiply(rot).multiply(m));
+        // L-33: pieces in map cells, each a LOD over the kit's own levels (the frustum culls cells,
+        // far cells draw the coarse geometry), instead of one always-LOD0 mesh for the whole run.
+        let levels: ReadonlyArray<readonly RunPart[] | undefined> = lodParts(source);
+        if (levels.every((l) => !l || l.length === 0)) {
+          const all: RunPart[] = [];
+          source.updateMatrixWorld(true);
+          source.traverse((n) => {
+            const mesh = n as Mesh;
+            if (mesh.isMesh) all.push({ mesh, base: mesh.matrixWorld.clone() });
           });
-          inst.instanceMatrix.needsUpdate = true;
-          inst.castShadow = false;
-          inst.receiveShadow = true;
-          inst.name = `${kind}-${id}`;
-          inst.computeBoundingSphere();
-          group.add(inst);
-          stats.instancedDraws++;
+          levels = [all];
         }
+        const built = buildRunInstances(`${kind}-${id}`, levels, list, ground);
+        group.add(built.object);
+        stats.instancedDraws += built.meshes;
+        const f = footprint(asset);
         for (const p of list) {
           const half = p.length / 2;
           const mid = toMap(p.x, p.z, p.rotY, half, 0);
@@ -462,11 +501,46 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
     }
   }
 
+  // --- absolute colliders: quays, decks, gangways, rails ---------------------------------------
+  for (const b of layout.boxes ?? []) {
+    addBox(b.x, (b.y0 + b.y1) / 2, b.z, b.hx, (b.y1 - b.y0) / 2, b.hz, b.rotY ?? 0);
+    if (isWalkable(b) && scene.walk)
+      disposers.push(
+        scene.walk.add({ x: b.x, z: b.z, hx: b.hx, hz: b.hz, rotY: b.rotY ?? 0, top: b.y1 }),
+      );
+  }
+
+  // --- ambient smoke: plumes from cooking fires and chimneys, a field of their own ---------------------
+  if ((layout.smokes?.length ?? 0) > 0) {
+    const smoke = new AmbientSmoke(
+      layout.smokes!,
+      ground,
+      new Rng('ambient-smoke'),
+      preset.id === 'low' ? 14 : 28,
+    );
+    const look = smokeLookFor(preset.id);
+    patchSmokeLook(look, { blobs: preset.id === 'low' ? 1 : 2, alpha: 0.9, size: 0.8 });
+    const view = new SmokeView(
+      { scene: render.scene, particles: render.particles, particleDepth: render.particleDepth },
+      smoke.field,
+      look,
+      render.camera,
+    );
+    stats.smokeEmitters = layout.smokes!.length;
+    disposers.push(
+      engine.addFrameSystem('level-smoke', (_alpha, time) => {
+        if (!engine.time.isPaused) smoke.step(Math.min(0.1, time.realDt));
+        view.update();
+      }),
+      () => view.dispose(),
+    );
+  }
+
   // --- props, marker visibility ---------------------------------------------------------------------
   const propsByMarker = new Map<string, Object3D[]>();
   for (const p of layout.props as readonly PropPlacement[]) {
-    const obj = makeProp(p.kind);
-    obj.position.set(p.x, ground(p.x, p.z), p.z);
+    const obj = makeProp(p.kind, p.len, p.wid, p.gap, p.hgt);
+    obj.position.set(p.x, (p.abs ? 0 : ground(p.x, p.z)) + (p.y ?? 0), p.z);
     obj.rotation.y = p.rotY ?? 0;
     if (p.marker) {
       obj.visible = false;
@@ -496,10 +570,17 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   // --- winter ground: dead grass and snow from the layout (the summer look when omitted) ---
   scene.terrain.setWinter(layout.ground?.dormant ?? 0, layout.ground?.snow ?? 0);
 
+  // The level's main water plane, once made; `setWater` moves it (a trench filling).
+  let mainWater: Water | null = null;
+  // The movable water: the main plane and the local bodies, as `setWater` sees them.
+  const waterSet = new WaterSet();
+  const bodyWaters: Water[] = [];
   // --- water: the harbour, the river. Depth-based over the whole map, so it shows where the
   // layout's basins (terrain.ts) hold the ground below the surface.
   if (layout.water) {
     const water = new Water(scene.map, scene.terrain.heightTexture, { level: layout.water.level });
+    mainWater = water;
+    waterSet.add(water, { main: true });
     const detach = attachWater(engine, render, water);
     disposers.push(() => {
       detach();
@@ -508,6 +589,10 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
     });
     stats.water = layout.water.level;
   }
+  const bodyBounds: Array<{
+    water: Water;
+    bounds: NonNullable<ReturnType<typeof waterBodyBounds>>;
+  }> = [];
   // E-30: local bodies (a creek in its ravine) at their own levels, each plane limited to its basins.
   for (const body of layout.waterBodies ?? []) {
     const bounds = waterBodyBounds(body, scene.map);
@@ -520,6 +605,59 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
       water.mesh.material.dispose();
     });
     stats.extraWater.push(body.level);
+    waterSet.add(water, body.id !== undefined ? { id: body.id } : {});
+    bodyWaters.push(water);
+    bodyBounds.push({ water, bounds });
+  }
+
+  disposers.push(
+    engine.addStepSystem('level-water-ramp', (_w, dt) => waterSet.step(dt)),
+    // Checkpoints: the water surface (and a ramp under way) and the bolter of each string.
+    engine.addCommand('level.capture', (): LevelSave => ({
+      water: waterSet.size > 0 ? waterSet.capture() : null,
+      packs: packStrings.map((p) => p.capture()),
+    })),
+    engine.addCommand('level.restore', (save) => {
+      const v = save as LevelSave | null;
+      if (!v) return;
+      if (v.water && waterSet.size > 0) waterSet.restore(v.water);
+      packStrings.forEach((p, i) => {
+        p.restore(v.packs[i]);
+        packViews[i]?.update();
+        packBoxes[i]?.sync();
+      });
+    }),
+    engine.addCommand('level.setWater', (level, seconds, body) => {
+      observers.setWater?.(
+        Number(level),
+        Number(seconds ?? 0),
+        typeof body === 'string' ? body : undefined,
+      );
+      return waterSet.levels();
+    }),
+  );
+
+  // --- wading: water over the ankle slows the walk and wets the feet -------------------------------
+  {
+    const bodies = bodyBounds;
+    const waterAt = (x: number, z: number): number | null => {
+      let best: number | null = mainWater
+        ? mainWater.level
+        : layout.water
+          ? layout.water.level
+          : null;
+      for (const b of bodies) {
+        const r = b.bounds;
+        if (x < r.minX || x > r.maxX || z < r.minZ || z > r.maxZ) continue;
+        if (best === null || b.water.level > best) best = b.water.level;
+      }
+      return best;
+    };
+    if (layout.water || bodies.length > 0) {
+      const wading = attachWading(engine, { player: scene.player, waterAt });
+      disposers.push(wading.off);
+      stats.wading = wading.state;
+    }
   }
 
   // --- interaction -----------------------------------------------------------------------------------
@@ -531,19 +669,18 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   let prompt: InteractPrompt | null = null;
   let offered: InteractTarget | null = null;
   const where = (t: InteractTarget): { x: number; z: number } | null => {
-    if (t.kind === 'marker') return shownMarkers.has(t.id) ? { x: t.x, z: t.z } : null;
-    if (!engine.hasCommand('npc')) return null;
-    try {
-      const a = engine.command('npc', 'agent', t.id) as {
-        pos?: number[];
-        dead?: boolean;
-      } | null;
-      return a?.pos && !a.dead ? { x: a.pos[0]!, z: a.pos[2]! } : null;
-    } catch {
-      return null;
-    }
+    if (t.kind === 'marker') return shownMarkers.has(t.id) ? t : null;
+    if (!engine.hasCommand('npc.where')) return null;
+    // A position only (no agent view per target per frame); a dead or absent man is null.
+    return engine.command('npc.where', t.id) as { x: number; z: number } | null;
   };
-  if (targets.length > 0) {
+  // A riderless horse in reach also gets a prompt (E mounts it), so the player is told.
+  const hasHorse = JSON.stringify(mission).includes('"mount"');
+  // From the saddle the rider speaks over the horse's length: a door or a man within 7 m counts.
+  const seated = (): boolean =>
+    engine.hasCommand('horse.seated') && engine.command('horse.seated') === true;
+  const reachNow = (): number => (seated() ? MOUNTED_INTERACT_REACH : INTERACT_REACH);
+  if (targets.length > 0 || hasHorse) {
     prompt = o.createPrompt ? o.createPrompt(o.root) : null;
     if (prompt) disposers.push(() => prompt?.dispose());
     disposers.push(
@@ -551,29 +688,74 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
         const p = scene.player.pose;
         offered = engine.controls.view().interact
           ? null
-          : pickTarget(targets, { x: p.x, z: p.z, heading: scene.player.heading }, where);
-        if (offered && prompt) {
-          prompt.show(keyLabel(scene.player.input?.keybinds['interact']?.[0]), offered.prompt);
-        } else prompt?.hide();
+          : pickTarget(
+              targets,
+              { x: p.x, z: p.z, heading: scene.player.heading },
+              where,
+              reachNow(),
+            );
+        const key = keyLabel(scene.player.input?.keybinds['interact']?.[0]);
+        if (offered && prompt) prompt.show(key, offered.prompt);
+        else if (
+          prompt &&
+          !engine.controls.view().interact &&
+          engine.hasCommand('horse.canMount') &&
+          engine.command('horse.canMount') === true
+        )
+          prompt.show(key, 'Mount the horse');
+        else prompt?.hide();
       }),
       engine.bus.on('player.interact', (e) => {
-        const t = pickTarget(targets, { x: e.x, z: e.z, heading: e.heading }, where);
-        if (t) engine.bus.emit('mission.event', { type: 'interact', target: t.id });
+        const t = pickTarget(targets, { x: e.x, z: e.z, heading: e.heading }, where, reachNow());
+        if (!t) return;
+        // The key spoke to someone from the saddle: it does not also step the rider down.
+        if (seated()) engine.command('horse.claimInteract');
+        engine.bus.emit('mission.event', { type: 'interact', target: t.id });
       }),
     );
   }
 
   // --- cutscene camera ---------------------------------------------------------------------------------
   const resolve = makeResolver(mission, ground);
+  // --- loaded packhorses: a string of flour horses, one of which can bolt (M6) ----------------------
+  const packStrings: PackString[] = [];
+  const packViews: Array<{ update(): void }> = [];
+  const packBoxes: PackColliders[] = [];
+  for (const def of layout.packhorses ?? []) {
+    const ps = new PackString(def);
+    if (def.bolter) {
+      const at = resolve(def.bolter.marker, false);
+      if (at) ps.runTo = { x: at.x, z: at.z };
+    }
+    const view = buildPackhorseView(ps, ground);
+    const boxes = new PackColliders(ps, ground, {
+      add: (b) => scene.physics.addBox({ ...b, groups: undefined }),
+      remove: (h) => scene.physics.removeCollider(h as Collider),
+    });
+    packBoxes.push(boxes);
+    group.add(view.mesh);
+    packStrings.push(ps);
+    packViews.push(view);
+    stats.packhorses += ps.horses.length;
+    disposers.push(
+      engine.addFrameSystem('level-packhorses', (_alpha, time) => {
+        if (engine.time.isPaused) return;
+        if (ps.step(Math.min(0.1, time.realDt))) view.update();
+        boxes.sync();
+      }),
+      () => boxes.dispose(),
+      () => view.dispose(),
+    );
+  }
   // The compass pips: every marker the mission has switched on, unless it opts out.
   {
     const known = new Map<string, CompassTarget>();
-    for (const map of [mission.map, ...(mission.stages ?? []).map((s) => s.map)]) {
-      for (const m of map.markers) {
-        if (m.compass === false) continue;
-        const p = resolve(m.id, false);
-        if (p) known.set(m.id, { id: m.id, label: m.label, x: p.x, z: p.z });
-      }
+    // Only this map's markers: a stage's shown markers carry over (the staged level re-shows them),
+    // and Hosmer's and the smoke over Concord pointed into thin air on M12's second map.
+    for (const m of mapDef.markers) {
+      if (m.compass === false) continue;
+      const p = resolve(m.id, false);
+      if (p) known.set(m.id, { id: m.id, label: m.label, x: p.x, z: p.z });
     }
     const shownList: CompassTarget[] = [];
     setCompassSource(() => {
@@ -588,7 +770,7 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   }
   const cutscenes = new Map<string, ResolvedShot[]>();
   for (const c of mission.cutscenes) cutscenes.set(c.id, resolveShots(c, resolve));
-  let active: { id: string; shots: ResolvedShot[]; t: number } | null = null;
+  let active: { id: string; shots: ResolvedShot[]; t: number; frozen?: boolean } | null = null;
   let claim: CameraClaim | null = null;
   const cover = createShelterReporter(env as ShelterTarget);
   /**
@@ -612,7 +794,7 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   };
   disposers.push(
     engine.addStepSystem('level-cutscene-time', (_w, dt) => {
-      if (active && !engine.time.isPaused) active.t += dt;
+      if (active && !active.frozen && !engine.time.isPaused) active.t += dt;
       if (shelters.length > 0) {
         const pose = active ? poseAt(active.shots, active.t) : null;
         cover.update(pose ? isSheltered(pose, shelters) : false);
@@ -630,6 +812,9 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   };
 
   const observers: MissionObservers = {
+    setWater(level, seconds, body) {
+      waterSet.set(level, seconds, body);
+    },
     setEnvironment(change) {
       if (change.weather) env.setWeather(change.weather, change.transitionSeconds);
       if (change.hour !== undefined) {
@@ -641,10 +826,12 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
     },
     showMarker(id) {
       shownMarkers.add(id);
+      for (const ps of packStrings) ps.markerChanged(id, true);
       for (const o of propsByMarker.get(id) ?? []) o.visible = true;
     },
     hideMarker(id) {
       shownMarkers.delete(id);
+      for (const ps of packStrings) ps.markerChanged(id, false);
       for (const o of propsByMarker.get(id) ?? []) o.visible = false;
     },
     cutscene(id, started) {
@@ -761,6 +948,17 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
         () => `${stats.litBuildings} buildings, ${stats.litWindowMaterials} materials`,
       );
       ui.text('ships', () => (ships.length > 0 ? ships.map((s) => s.kit.id).join(', ') : '-'));
+      ui.text('smoke plumes', () => String(stats.smokeEmitters));
+      ui.text('wading depth / wet', () =>
+        stats.wading ? `${stats.wading.depth.toFixed(2)} m / ${stats.wading.wet.toFixed(2)}` : '-',
+      );
+      ui.text('packhorses', () =>
+        packStrings.length === 0
+          ? '-'
+          : packStrings
+              .map((p) => `${p.horses.length}${p.bolter ? ` bolter ${p.bolter.state}` : ''}`)
+              .join(', '),
+      );
       ui.text('offered', () => offered?.id ?? '-');
       ui.text('cutscene', () => active?.id ?? '-');
     }),
@@ -771,6 +969,20 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
     layout,
     env,
     observers,
+    beds: layout.beds ?? [],
+    previewCutscene(id, seconds) {
+      const shots = cutscenes.get(id);
+      if (!shots || shots.length === 0 || totalSeconds(shots) <= 0) return false;
+      observers.cutscene?.(id, true);
+      if (active) {
+        active.t = Math.max(0, Math.min(seconds, totalSeconds(shots) - 0.01));
+        active.frozen = true;
+      }
+      return active !== null;
+    },
+    endCutscenePreview() {
+      endCutscene();
+    },
     sexPick: savedPick,
     get offered() {
       return offered;

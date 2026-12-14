@@ -37,6 +37,14 @@ export interface PoolHead {
   /** 1 (lightest) to 6 (darkest), the skin colour map's tone. */
   skinTone: number;
   ageYears: number;
+  /** ART-25: uniform scale of the whole member (a child head on the adult rig: 0.74); absent means 1. */
+  scale?: number;
+  /**
+   * ART-26: the hair is its own glb (hair-only meshes skinned to the head's skeleton, one per LOD named
+   * `<head>_LOD<n>_hair`, material `<head>_hair`). The entry's file list names the variant it wears; this
+   * is the head's default.
+   */
+  hair?: { glb: string; nodes: Record<string, string>; bytes: number };
   label: string;
   /** Download bytes per tier this head adds (its glb and its own textures). */
   bytes: Record<string, number>;
@@ -55,6 +63,14 @@ export interface PoolColorway {
   label: string;
   /** Garment part (`shirt`, `waistcoat`, ...) to colour. Parts not listed keep the glb colour. */
   parts: Record<string, PoolColorPart>;
+  /**
+   * Outfit parts this colourway does not wear (ART-24: a plain hat on one man in four, so the rest are bare
+   * headed). The entries' LOD node lists already leave these parts out; a loader that composes every outfit
+   * mesh must skip the meshes named `<outfit>_LOD<n>_<part>` for each part listed here.
+   */
+  hide?: string[];
+  /** ART-27: linear RGB factor the loader multiplies into a clone of the head skin material for this colourway (soot, red ochre); absent means none. */
+  skinTint?: [number, number, number];
 }
 
 export interface PoolOutfit {

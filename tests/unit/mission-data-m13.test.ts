@@ -42,7 +42,7 @@ describe("M13 Breed's Hill (mission data)", () => {
     expect(M13.checkpoints).toHaveLength(8);
     expect(M13.cutscenes).toHaveLength(5);
     expect(Object.keys(M13.dialogue)).toHaveLength(37);
-    expect(lines).toHaveLength(80);
+    expect(lines).toHaveLength(82);
     expect(M13.actors).toHaveLength(9);
     expect(M13.groups).toHaveLength(9);
   });
@@ -301,7 +301,7 @@ describe("M13 Breed's Hill (mission data)", () => {
     expect(
       words(n.whatHappened) + n.dramatized.reduce((sum, s) => sum + words(s), 0),
     ).toBeLessThanOrEqual(200);
-    expect(n.limits).toHaveLength(11);
+    expect(n.limits).toHaveLength(12);
     expect(n.sources).toHaveLength(15);
     for (const s of n.sources) expect(s.url).toMatch(/^https:\/\//);
     expect(new Set(n.sources.map((s) => s.url)).size).toBe(n.sources.length);

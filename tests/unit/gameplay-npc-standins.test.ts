@@ -21,8 +21,10 @@ describe('stand-in pools', () => {
   it('a real pool wins over a stand-in, and a missing one falls back', () => {
     const has = (id: string): boolean => id === 'militia-man' || id === 'redcoat-line-infantry';
     expect(poolSourceFor('redcoat-line-infantry', has)).toBe('redcoat-line-infantry');
-    expect(poolSourceFor('redcoat-officer', has)).toBe('redcoat-line-infantry');
-    expect(poolSourceFor('sailor', has)).toBe('militia-man');
+    expect(poolSourceFor('hessian-officer', (id) => id === 'hessian-musketeer')).toBe(
+      'hessian-musketeer',
+    );
+    expect(poolSourceFor('hessian-gunner', has)).toBeNull();
     expect(poolSourceFor('native-man', has)).toBeNull();
   });
 

@@ -244,6 +244,19 @@ export function lodIndex(name: string): number | null {
 
 /** Default switch distances (metres) of a building's LOD0, LOD1, LOD2. */
 export const BUILDING_LOD_DISTANCES: readonly number[] = [0, 70, 180];
+/**
+ * Low draws the far building level sooner: LOD2 is 2 to 4 draws against 5 to 8 at LOD0 and LOD1,
+ * so bringing it in from 180 m to 110 m cuts the draws of every building in that band.
+ */
+export const LOW_BUILDING_LOD_DISTANCES: readonly number[] = [0, 55, 110];
+
+/** Building LOD switch distances for a preset id. */
+export function buildingLodDistancesFor(presetId: string): readonly number[] {
+  return presetId === 'low' ? LOW_BUILDING_LOD_DISTANCES : BUILDING_LOD_DISTANCES;
+}
+
+/** three's LOD hysteresis is a fraction of the switch distance (5 would make the exit negative). */
+export const LOD_HYSTERESIS = 0.05;
 
 /**
  * A placed landmark: a three.js `LOD` over a clone of the glb's `_LOD<n>` nodes (geometry and
@@ -263,7 +276,7 @@ export function buildingLod(
   levels.sort((a, b) => a.index - b.index);
   for (const { index, node } of levels) {
     lod.add(node);
-    lod.addLevel(node, distances[Math.min(index, distances.length - 1)] ?? 0, 5);
+    lod.addLevel(node, distances[Math.min(index, distances.length - 1)] ?? 0, LOD_HYSTERESIS);
     node.traverse((o) => {
       if (o instanceof Mesh) {
         o.castShadow = castShadow && index <= 1;

@@ -188,7 +188,3 @@ export const PRESETS: Readonly<Record<PresetId, QualityPreset>> = {
 export function isPresetId(value: string): value is PresetId {
   return (PRESET_IDS as readonly string[]).includes(value);
 }
-
-export function presetById(id: PresetId): QualityPreset {
-  return PRESETS[id];
-}

@@ -104,6 +104,58 @@ export function crewSway(stroke: number, rowing: boolean): number {
   return -CREW_SWAY * Math.cos((stroke % 1) * Math.PI * 2);
 }
 
+/** How far a rower's stroke may run ahead of or behind the crew's, as a share of a stroke. */
+export const CREW_RAGGED = 0.035;
+/** A rower drops this far at the catch (he sets his weight on the oar), m. */
+export const CREW_DIP = 0.03;
+/** A passenger is jostled this far (rad) by the stroke, against it. */
+export const PASSENGER_HEAVE = 0.035;
+
+export interface CrewMotion {
+  /** Shift along the boat, m (+ toward the bow). */
+  dz: number;
+  /** Shift in height, m. */
+  dy: number;
+  /** Pitch of the body about the boat's beam axis, in units of the rower's lean (-1..1). */
+  lean: number;
+}
+
+/**
+ * How man number `index` moves at a stroke phase (E-15 depth over `crewSway`): a rower's stroke is
+ * a little out of step with his neighbours (the same man is always early or late by the same
+ * amount, so a crew looks like men, not a machine), he sinks at the catch and rises through the
+ * drive, and a passenger is rocked by the crew's stroke. Pure; `crewSway` stays the crew's own
+ * clock (the player's mates use it).
+ */
+export function crewMotion(
+  index: number,
+  stroke: number,
+  rower: boolean,
+  rowing: boolean,
+  out: CrewMotion,
+): CrewMotion {
+  out.dz = 0;
+  out.dy = 0;
+  out.lean = 0;
+  if (!rowing) return out;
+  if (!rower) {
+    // A passenger leans against the stroke: forward as the rowers drive aft, and back again.
+    out.lean =
+      -PASSENGER_HEAVE *
+      Math.cos((stroke % 1) * Math.PI * 2) *
+      (0.6 + (0.4 * ((index * 7) % 3)) / 2);
+    return out;
+  }
+  // A stable early or late of up to CREW_RAGGED of a stroke, from the seat number.
+  const off = (((index * 2654435761) >>> 0) % 1000) / 1000;
+  const phase = (stroke % 1) + (off - 0.5) * 2 * CREW_RAGGED;
+  out.dz = crewSway(phase, true);
+  out.lean = out.dz / CREW_SWAY;
+  // The catch is at phase 0: the dip is deepest there and gone by the finish.
+  out.dy = -CREW_DIP * Math.max(0, Math.cos(phase * Math.PI * 2));
+  return out;
+}
+
 /**
  * Where a seat is in the world for a boat pose (the seat offset turned by yaw, lifted by pitch
  * and roll). `dz` shifts the man along the boat (a rower's lean), m toward the bow.

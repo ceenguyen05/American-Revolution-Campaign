@@ -373,3 +373,40 @@ describe('mission audio: listener, ids and panel', () => {
     audio.dispose();
   });
 });
+
+describe('mission audio: looping beds (playSound loop, stopSound)', () => {
+  it('re-lays a bed end to end until it is stopped, and drops it when the mission ends', () => {
+    const { engine, audio } = setup();
+    const plays = (): number =>
+      audio.probe().requests.filter((r) => r.sound === 'snd-fire-crackle').length;
+    audio.playSound('snd-fire-crackle', undefined, true);
+    expect(plays()).toBe(0); // laid by the step system, not at once
+    engine.step(1);
+    expect(plays()).toBe(1);
+    // A recipe is a few seconds long: 30 s of play re-lays it several times.
+    engine.step(30 * 60);
+    expect(plays()).toBeGreaterThanOrEqual(3);
+    audio.stopSound('snd-fire-crackle');
+    const n = plays();
+    engine.step(30 * 60);
+    expect(plays()).toBe(n);
+    // A second bed ends with the mission.
+    audio.playSound('snd-fire-crackle', undefined, true);
+    engine.step(2);
+    engine.bus.emit('mission.ended', { kind: 'pass', grade: 'A' } as never);
+    engine.step(2);
+    const m = plays();
+    engine.step(30 * 60);
+    expect(plays()).toBe(m);
+    audio.dispose();
+  });
+
+  it('does not run a bed on paused time', () => {
+    const { engine, audio } = setup();
+    audio.playSound('snd-fire-crackle', undefined, true);
+    engine.setPaused(true);
+    engine.step(600);
+    expect(audio.probe().requests.filter((r) => r.sound === 'snd-fire-crackle')).toHaveLength(0);
+    audio.dispose();
+  });
+});

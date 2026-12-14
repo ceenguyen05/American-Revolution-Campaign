@@ -66,6 +66,7 @@ import { smokeLookFor } from '../weapons/smoke-look';
 import { PlayerMusket } from '../weapons/player-musket';
 import type { MissionBoat } from '../boat/mission-boat';
 import type { MissionHorse } from '../horse/mission-horse';
+import { WalkSurfaces } from './walk-surfaces';
 import type { SabreStriker } from '../horse/sabre';
 import type { MissionDef } from '../../missions/schema';
 import type { DressContext } from '../npc/dress-attach';
@@ -228,6 +229,8 @@ export interface PlayerTestScene extends TestScene {
    * Swaps queue. The level's staged assembly (src/level/staged.ts) picks it up by itself.
    */
   swapTerrain: (map: Heightmap) => Promise<void>;
+  /** Quays and ship decks above the terrain (the level registers them); NPC feet follow them. */
+  walk: WalkSurfaces;
 }
 
 /** L-01: a mission level's own ground; the generic test content stays off. */
@@ -248,6 +251,7 @@ export async function startPlayerTestScene(
   const cam = (params.get('cam') ?? '').split(',').map(Number);
   const fixedCamera = cam.length === 5 && cam.every(Number.isFinite);
   let map = level?.map ?? testSceneHeightmap();
+  const walk = new WalkSurfaces();
   let physics: PhysicsWorld | null = null;
   let player: Player | null = null;
   let musket: PlayerMusket | null = null;
@@ -282,7 +286,8 @@ export async function startPlayerTestScene(
         doc: document,
         pointerFree: () => engine.controls.view().pointer,
       });
-      const groundAt = (x: number, z: number): number => map.sampleSurface(x, z);
+      // Quays and decks the level registers lift the NPCs' floor above the heightmap.
+      const groundAt = (x: number, z: number): number => walk.height(x, z, map.sampleSurface(x, z));
       player = new Player(engine, physics, {
         spawn: { x: 0, y: groundAt(0, 0) + 0.05, z: 0 },
         heading: 0,
@@ -490,6 +495,7 @@ export async function startPlayerTestScene(
     musket: musket!,
     anim,
     swapTerrain,
+    walk,
   });
 }
 
@@ -846,7 +852,13 @@ async function addRider(
     horse.update(pose, st);
     if (ride) {
       const gait = sim.gaitAtSpeed(profile, rider.speed);
-      ride.drive(c, sim.strideRate(profile, rider.speed), gait === 'gallop', gait === 'halt');
+      ride.drive(
+        c,
+        sim.strideRate(profile, rider.speed),
+        gait === 'gallop',
+        gait === 'halt',
+        -rider.speed / radius,
+      );
     }
     const p = c.params;
     p.speed = 0;

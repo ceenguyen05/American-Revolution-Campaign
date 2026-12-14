@@ -25,6 +25,7 @@ import {
   type PlayRecord,
 } from './backend';
 import { CueScheduler } from './cues';
+import { getRecipe } from './sounds';
 import type { AudioHost } from './host';
 import { createLazyMusic, type LazyMusic, type LazyMusicOptions } from './music/lazy';
 import { applyMoment, soundCue } from './music/moments';
@@ -105,7 +106,9 @@ export interface MissionAudio {
    */
   moment(kind: MomentKind, detail?: MomentDetail): void;
   /** Plays a script sound (what `MissionWorld.playSound` does). */
-  playSound(sound: string, at?: string): void;
+  playSound(sound: string, at?: string, loop?: boolean): void;
+  /** Ends a looping bed. */
+  stopSound(sound: string): void;
   /**
    * A cutscene began (the host's `cutsceneStarted`): its cues are timed from now. A cutscene the
    * script starts during a sim step does not count that step (the host's hold begins part-way
@@ -171,9 +174,20 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
     applyMoment(music, kind, detail);
   };
 
-  const playSound = (sound: string, at?: string): void => {
+  /** Looping beds (`playSound` with `loop`): re-laid end to end with a short overlap. */
+  // An array, not a Map: the audio step walks it at 60 Hz and a Map iterator allocates.
+  const loops: Array<{ sound: string; at: string | undefined; left: number }> = [];
+  const playSound = (sound: string, at?: string, loop?: boolean): void => {
+    if (loop === true) {
+      const bed = { sound, at, left: 0 };
+      const i = loops.findIndex((l) => l.sound === sound);
+      if (i >= 0) loops[i] = bed;
+      else loops.push(bed);
+    }
     const m = soundCue(sound);
     if (m) music.play(m.cue, { delayMs: m.delayMs, source: `sound:${sound}` });
+    // A bed is laid by the step system below, from the next step on.
+    if (loop === true) return;
     if (at === undefined) {
       backend.play(sound, { source: 'action' });
       return;
@@ -232,6 +246,23 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
             : 1;
         }
       }
+      if (loops.length > 0 && (!options.isActive || options.isActive())) {
+        for (let i = 0; i < loops.length; i++) {
+          const l = loops[i]!;
+          const sound = l.sound;
+          l.left -= dt;
+          if (l.left > 0) continue;
+          const seconds = getRecipe(sound)?.seconds ?? 8;
+          const position = l.at === undefined ? undefined : positions.resolve(l.at);
+          const played = backend.play(sound, {
+            source: 'action',
+            ...(l.at !== undefined ? { at: l.at } : {}),
+            ...(position ? { position } : {}),
+          });
+          // A blocked play (no gesture yet) tries again in a second.
+          l.left = played ? Math.max(1, seconds - 0.6) : 1;
+        }
+      }
       for (let i = thunder.length - 1; i >= 0; i--) {
         const t = thunder[i]!;
         t.left -= dt;
@@ -251,6 +282,8 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
       const pose = options.listener();
       if (pose) backend.setListener(pose);
     }),
+    // Wading: a splash a stride (wading.ts), a little under the weapon sounds.
+    engine.bus.on('player.wadeStep', () => backend.play('snd-wade-step', { source: 'action' })),
     engine.bus.on('weapon.fired', () => backend.play(SOUND_FIRED, { source: 'weapon' })),
     engine.bus.on('weapon.panFlash', () => backend.play(SOUND_PAN_FLASH, { source: 'weapon' })),
     engine.bus.on('weapon.click', () => backend.play(SOUND_CLICK, { source: 'weapon' })),
@@ -295,6 +328,7 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
     }),
     engine.bus.on('mission.choice', () => moment('choiceResolved')),
     engine.bus.on('mission.ended', (e) => {
+      loops.length = 0;
       const kind =
         e.kind === 'pass' || e.kind === 'fail' || e.kind === 'whatif' ? e.kind : undefined;
       moment('outcome', { ...(kind ? { outcome: kind } : {}), grade: e.grade });
@@ -308,6 +342,10 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
     music,
     moment,
     playSound,
+    stopSound: (sound) => {
+      const i = loops.findIndex((l) => l.sound === sound);
+      if (i >= 0) loops.splice(i, 1);
+    },
     startCutscene: (id, startOptions = {}) => {
       const fromLoad = introPending !== null && id === introPending;
       if (fromLoad) introPending = null;

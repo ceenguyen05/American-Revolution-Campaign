@@ -329,6 +329,9 @@ export class NpcSystem {
       e.addFrameSystem('npc-view', (alpha) => this.frame(alpha)),
       e.addStateSection('npc', () => this.view_()),
       e.addCommand('npc', (op, ...args) => this.command(String(op), args)),
+      // The level's interact check, every frame, per target: where is he, and is he alive. A
+      // position only, with no agent view built (that has fifty fields and arrays).
+      e.addCommand('npc.where', (id) => this.where(String(id))),
       e.bus.on('weapon.fired', (s) => this.world.noise(s.x, s.z)),
       e.debug.register('NPC', (ui) => this.buildPanel(ui)),
     );
@@ -646,6 +649,20 @@ export class NpcSystem {
 
   private sentry(a: NpcAgent): boolean {
     return SENTRY_MODES.has(a.mode) && hostile(a.fights, this.world.playerSide);
+  }
+
+  private readonly whereOut: { x: number; z: number } = { x: 0, z: 0 };
+
+  /**
+   * An actor's map position, or null when he is absent or dead. The returned object is reused:
+   * read it before the next call.
+   */
+  where(id: string): { x: number; z: number } | null {
+    const a = this.world.agent(id);
+    if (!a || a.st.dead) return null;
+    this.whereOut.x = a.st.x;
+    this.whereOut.z = a.st.z;
+    return this.whereOut;
   }
 
   private command(op: string, args: unknown[]): unknown {

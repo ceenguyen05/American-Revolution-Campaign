@@ -225,6 +225,7 @@ const HOUSES = keepClearOf(ROWS, { ...KEEP_OFF, existing: FIXED }, 9.5, 12);
 
 export const BOSTON_M1: LevelLayout = {
   terrain: 'set-04-boston-m1',
+  packs: ['set-04-boston', 'set-05-lexington'],
   // Streets and quays are level; Copp's Hill is a knoll of its own.
   relief: 0.12,
   seed: 'terrain-boston-m1',

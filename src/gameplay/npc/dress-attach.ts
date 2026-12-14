@@ -24,7 +24,7 @@ import type { AnimSet, CharacterAsset } from '../../render/anim/assets';
 import { loadPoseSet } from '../../render/anim/pose-clips';
 import type { MissionDef } from '../../missions/schema';
 import type { WebGPURenderer, Scene } from 'three/webgpu';
-import { LookBook, poolManifestPath, poolSourceFor, poolsUsed } from './looks';
+import { LookBook, poolManifestPaths } from './looks';
 import { shadowBudgetFor } from './crowd-tiers';
 import { DressedCrowd } from './npc-dressed';
 import type { NpcView } from './npc-view';
@@ -117,11 +117,8 @@ export async function loadManifests(
   packs: PackLoader,
 ): Promise<Map<string, PoolManifest>> {
   const out = new Map<string, PoolManifest>();
-  const hasPool = (id: string): boolean => packs.has(poolManifestPath(id));
-  const pools = poolsUsed(def, (id) => poolSourceFor(id, hasPool) !== null);
   await Promise.all(
-    pools.map(async (id) => {
-      const path = poolManifestPath(poolSourceFor(id, hasPool) ?? id);
+    [...poolManifestPaths(def, (p) => packs.has(p))].map(async ([id, path]) => {
       const pack = packs.packFor(path);
       if (!pack) return;
       try {
@@ -178,6 +175,7 @@ export async function attachDressed(
       fullRig: ctx.preset.npcs.fullRig,
       midLod: ctx.preset.npcs.midLod,
       shadows: shadowBudgetFor(ctx.preset.id),
+      crowd: ctx.preset.npcs.crowd,
     },
   });
   // Start every head and the outfit loading now; men are dressed as their files arrive.
@@ -239,6 +237,12 @@ export async function attachDressed(
         { min: 0, max: 400, step: 1 },
       );
       ui.number(
+        'budget: dressed men (cap)',
+        () => crowd.budget.crowd ?? 0,
+        (v) => (crowd.budget.crowd = Math.max(1, Math.round(v))),
+        { min: 1, max: 400, step: 1 },
+      );
+      ui.number(
         'budget: shadow casters',
         () => crowd.budget.shadows,
         (v) => (crowd.budget.shadows = Math.max(0, Math.round(v))),
@@ -259,9 +263,15 @@ export async function attachDressed(
         return `${f.requested} / ${f.loaded} / ${f.failed}`;
       });
       ui.text('shader warm-ups run', () => String(warm?.runs ?? 'off'));
-      ui.text('queued / priming / ready', () => {
-        const v = crowd.view() as { queued: number; priming: boolean; ready: boolean };
-        return `${v.queued} / ${v.priming ? 'yes' : 'no'} / ${v.ready ? 'yes' : 'no'}`;
+      ui.text('queued / held / capped / priming / ready', () => {
+        const v = crowd.view() as {
+          queued: number;
+          held: number;
+          capped: number;
+          priming: boolean;
+          ready: boolean;
+        };
+        return `${v.queued} / ${v.held} / ${v.capped} / ${v.priming ? 'yes' : 'no'} / ${v.ready ? 'yes' : 'no'}`;
       });
       ui.number(
         'attach: budget ms (play)',

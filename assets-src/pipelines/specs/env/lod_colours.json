@@ -1,0 +1,14 @@
+{
+  "$comment": "ART-33 mean sRGB colours of the natural (unpainted) library textures, read from the last 1 x 1 mip of each 1k base map (tools/gen_lod_colours.mjs), for the far building LODs (common/lodreduce.mjs). Painted (neutral) materials use their paint.",
+  "brick": "#916857",
+  "stone": "#746c6c",
+  "shingle": "#564d3d",
+  "timber": "#6c645c",
+  "thatch": "#54544c",
+  "window": "#3b444d",
+  "snow": "#d1d9e2",
+  "river_ice": "#94a4b5",
+  "dirt_road": "#635342",
+  "grass_field": "#98875e",
+  "brush": "#6f6048"
+}

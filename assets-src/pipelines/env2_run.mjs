@@ -3,7 +3,7 @@
 // Idempotent (a step is skipped when its input hash and outputs still match), one Blender job at a time.
 //   node assets-src/pipelines/env2_run.mjs [--only id,id] [--force] [--list] [--kit-only] [--build-only] [--no-trees] [--no-textures]
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ASSETS_SRC, PIPELINES_DIR, SPECS_DIR, describeOutput, entryIsFresh, inputsHash, log, readJson, rel } from './common/state.mjs';
 import { begin, done, fail, getEntry, key } from './common/art12_state.mjs';
@@ -25,8 +25,8 @@ function node(script, args) {
 
 async function buildAsset(id, spec) {
   const k = key('build', id);
-  const script = spec.set === 'yorktown' ? '67_yorktown_build.py' : spec.set === 'newyork' ? '65_newyork_build.py' : spec.set === 'delaware' ? '64_delaware_build.py' : spec.set === 'props' ? '63_props_build.py' : (BUILD_SCRIPT[spec.kind] ?? '53_env2_build.py');
-  const files = [script, 'common/envgen.py', 'common/envkit.py', 'common/envkit2.py', 'common/treegen.py', 'specs/env/materials.json', ...(spec.set === 'props' ? ['common/envkit3.py', 'common/envkit6.py', 'common/envkit7.py'] : []), ...(spec.set === 'delaware' ? ['common/envkit3.py', 'common/envkit4.py'] : []), ...(spec.set === 'newyork' ? ['common/envkit3.py', 'common/envkit4.py', 'common/envkit5.py'] : []), ...(spec.set === 'yorktown' ? ['common/envkit3.py', 'common/envkit4.py', 'common/envkit5.py', 'common/envkit6.py'] : [])].map(P).filter(existsSync);
+  const script = spec.buildScript ? spec.buildScript : spec.set === 'yorktown' ? '67_yorktown_build.py' : spec.set === 'newyork' ? '65_newyork_build.py' : spec.set === 'delaware' ? '64_delaware_build.py' : spec.set === 'props' ? '63_props_build.py' : (BUILD_SCRIPT[spec.kind] ?? '53_env2_build.py');
+  const files = [script, 'common/envgen.py', 'common/envkit.py', 'common/envkit2.py', 'common/treegen.py', 'specs/env/materials.json', ...(spec.buildScript === '68_fieldgun_build.py' ? ['common/envkit6.py', 'common/envkit8.py'] : spec.set === 'props' ? ['common/envkit3.py', 'common/envkit6.py', 'common/envkit7.py'] : []), ...(spec.set === 'delaware' ? ['common/envkit3.py', 'common/envkit4.py'] : []), ...(spec.set === 'newyork' ? ['common/envkit3.py', 'common/envkit4.py', 'common/envkit5.py'] : []), ...(spec.set === 'yorktown' ? ['common/envkit3.py', 'common/envkit4.py', 'common/envkit5.py', 'common/envkit6.py'] : [])].map(P).filter(existsSync);
   const hash = await inputsHash(files, { spec: JSON.stringify(spec) });
   const outs = [path.join(WORK, `${id}.export.glb`), path.join(WORK, `${id}.build.json`)];
   if (!force && (await entryIsFresh(getEntry(k), hash))) { log(`  build ${id}: fresh`); return false; }
@@ -116,6 +116,15 @@ async function main() {
   }
   if (!argv.includes('--kit-only')) {
     if (!argv.includes('--no-textures') && existsSync(P('54_tree_textures.mjs')) && !argv.includes('--no-trees')) node('54_tree_textures.mjs', force ? ['--force'] : []);
+    // ART-25: the Lexington library (out/shared/env, shared by set-05 and any set that is not self-contained) takes the leaf cards of the full-leaf
+    // trees it now carries (tree_*_leaf); the cards are built in out/shared/env-leaf (54) and copied, never edited.
+    if (ids.some((i) => specs[i].kind === 'tree' && /^tree_leaf2?$/.test(specs[i].cardMaterial ?? '') && (specs[i].set ?? 'lexington') === 'lexington')) {
+      for (const t of TIERS) for (const f of ['tree_leaf_base', 'tree_leaf2_base']) {
+        const src = texFile(t, f);
+        const dst = path.join(ASSETS_SRC, 'out', 'shared', 'env', 'tex', t, `${f}.ktx2`);
+        if (existsSync(src) && src !== dst) copyFileSync(src, dst);
+      }
+    }
     for (const id of ids) {
       await buildAsset(id, specs[id]);
       if (!argv.includes('--build-only')) node('74_env2_optimize.mjs', ['--id', id, ...(force ? ['--force'] : [])]);

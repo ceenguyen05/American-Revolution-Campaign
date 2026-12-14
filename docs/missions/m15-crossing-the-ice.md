@@ -297,8 +297,8 @@ Rules for all nodes: bullet-time freeze, 15 s default timer (Settings can change
 | # | Card | Tone | Caption on pick | Actions | gradeWeight |
 | - | ---- | ---- | --------------- | ------- | ----------- |
 | 1 | `advance` "Go down King Street with the guns behind you" | **H**, heroic, **historical** | `d-st-advance` | `setFlag street-live true`; `startTimer t-street 8` | +1 |
-| 2 | `fence` "Take the tanyard fence and fire from cover" | **N** (a sourced act, place G) | `d-st-fence` | `setFlag street-live true`; `startTimer t-street 8` | 0 |
-| 3 | `house` "Run into a house to get out of the street" | **B**, G | `d-st-house` | `setFlag left-line true`; `setFlag street-live true`; `startTimer t-street 10` | -0.75 |
+| 2 | `fence` "Take the tanyard fence and fire from cover" | **N** (a sourced act, place G) | `d-st-fence` | `setFlag street-live true`; `startTimer t-street 15` | 0 |
+| 3 | `house` "Run into a house to get out of the street" | **B**, G | `d-st-house` | `setFlag left-line true`; `setFlag street-live true`; `startTimer t-street 14` | -0.75 |
 | Hesitate | (timer) | Neutral-bad | `d-st-hesitate` | The company carries you on: same as option 1 | -0.25 |
 
 ### N3. The prisoners (`n-prisoners`, Stage 2, speaker `sergeant-t`)
@@ -377,7 +377,7 @@ Every outcome is reachable: `o-wi-refuse` by `refuse`, `o-fail-killed` by `fc-ki
 - **German** is shown in English. The Hessian lines carry no accent and no mockery.
 - **Lines kept out on purpose:** "The Hessians were drunk"; Paine's pamphlet read to the troops; "Washington stood in the boat"; any named crosser; "If I had read that at Mr. Hunt's I'd not be here" (a tradition about Rall's death, kept to the History Notes); any statement of how Rall died beyond "died of his wounds"; the Assunpink prisoners claim; "about an hour a gun" (one reconstruction, not on screen); any boat count; any speech for Washington, Knox, Glover, Hamilton, Monroe or William Washington.
 - **Real people's lines.** Every quotation is a narrator line with its source named in the sentence ("Knox wrote", "Monroe wrote", "Sergeant Thomas McCarty called it"). The two reported lines are marked "is said to have" and "It is said that": Washington's "use the bayonet" (the Trust, no named source) and Rall's "Let them come" (the Trust and the park, no original found).
-- **Counts:** 118 lines (main path 465.2 s of caption time, about 7 min 45 s, 129.6 s of it inside cutscenes; branch lines 112.0 s more, of which about a quarter play in one run). Tags: P 38, I 66, V 7, S 7, no R, no G in lines.
+- **Counts:** 118 lines as scripted (119 caption parts in the data after the splitter) (main path 465.2 s of caption time, about 7 min 45 s, 129.6 s of it inside cutscenes; branch lines 112.0 s more, of which about a quarter play in one run). Tags: P 38, I 66, V 7, S 7, no R, no G in lines.
 
 #### 0 Intro (cutscene `c-intro`)
 
@@ -1094,7 +1094,7 @@ Conditions use only schema kinds. A boat is boarded with `boat` and `route` (ADR
 | `tr-start` | objective `o-cross` active | `checkpoint cp-start`; `setAlertness 0`; `setEnvironment weather overcast, hour 22.5, 1 s`; `showMarker m-gun`; `playSound snd-ice-scrape at m-ice`; `playDialogue d-slope` |
 | `tr-n1` | dialogue `d-slope` done | `startChoice n-gun` |
 | `tr-gun-across` | all of: flag `gun-help`, timer `t-gun` elapsed | `setFlag gun-across true`; `hideMarker m-gun`; `startTimer t-boat 4` |
-| `tr-board` | timer `t-boat` elapsed | `checkpoint cp-board`; `hideMarker m-gun`; `showMarker m-boat`; `playDialogue d-board`; `startTimer t-cast 16` |
+| `tr-board` | timer `t-boat` elapsed | `checkpoint cp-board`; `hideMarker m-gun`; `showMarker m-boat`; `playDialogue d-board`; `startTimer t-cast 18` |
 | `tr-cast` | timer `t-cast` elapsed | `despawnGroup g-company-1`; `setEnvironment weather snow, hour 23.0, 20 s`; `boat route p-cross profile durham-m15`; `playSound snd-oars-water`; `playDialogue d-cross` |
 | `tr-ice-w` | inZone `z-ice-w` | `boat gear slow`; `playSound snd-ice-scrape at m-ice` |
 | `tr-ice-field` | inZone `z-ice-field` | `boat gear slow`; `playDialogue d-ice`; `playSound snd-ice-scrape at m-ice` |
@@ -1104,7 +1104,7 @@ Conditions use only schema kinds. A boat is boarded with `boat` and `route` (ADR
 | `tr-march` | timer `t-march` elapsed | `setEnvironment hour 4.0, 2 s`; `cutscene c-march`; then `setFlag march-done true`; `enterStage trenton`; then `checkpoint cp-trenton`; `setAlertness 1`; `setEnvironment weather snow, hour 8.0, 1 s`; `setObjective o-column active`; `setObjective o-place active`; `setObjective o-footsore active`; `showMarker m-footsore`; `playDialogue d-road` |
 | `tr-stray` | all of: objective `o-column` active, not inZone `z-road` (repeat) | `addFlag stray-count 1`; `playDialogue d-stray` |
 | `tr-footsore` | interact `footsore` | `setFlag footsore-helped true`; `setBehavior footsore follow:player`; `hideMarker m-footsore`; `playDialogue d-footsore` |
-| `tr-picket` | inZone `z-outpost` | `checkpoint cp-guns`; `setFlag reached-outpost true`; `setAlertness 2`; `setBehavior g-pickets retreat:p-picket-back`; `setBehavior g-column line-advance:m-knox-guns`; `playSound snd-shot-distant at m-pickets`; `playDialogue d-picket`; `startTimer t-trot 14` |
+| `tr-picket` | inZone `z-outpost` | `checkpoint cp-guns`; `setFlag reached-outpost true`; `setAlertness 2`; `setBehavior g-pickets retreat:p-picket-back`; `setBehavior g-column line-advance:m-knox-guns`; `playSound snd-shot-distant at m-pickets`; `playDialogue d-picket`; `startTimer t-trot 21` |
 | `tr-trot` | timer `t-trot` elapsed | `setAlertness 3`; `setObjective o-attack active`; `setObjective o-guns active`; `showMarker m-hess-guns`; `setBehavior g-company line-advance:m-hess-guns`; `playSound snd-field-gun at m-knox-guns`; `playSound snd-field-gun at m-ham-guns`; `playSound snd-canister at m-forrest`; `playDialogue d-guns` |
 | `tr-guns-taken` | inZone `z-hessian-guns` | `setFlag guns-taken true`; `hideMarker m-hess-guns`; `checkpoint cp-street`; `setBehavior g-hess-gun-crew flee:m-church`; `casualty g-hess-gun-crew wounded` (count 2); `casualty william-washington wounded`; `casualty monroe wounded`; `playSound snd-volley-bridge-militia at m-hess-guns`; `startTimer t-n2 5` |
 | `tr-n2` | timer `t-n2` elapsed | `playDialogue d-st-prompt` |
@@ -1114,7 +1114,7 @@ Conditions use only schema kinds. A boat is boarded with `boat` and `route` (ADR
 | `tr-hess-help` | interact `hess-wounded` | `setFlag hess-helped true`; `setBehavior hess-wounded follow:player`; `hideMarker m-hess-wounded`; `playDialogue d-hess-wounded` |
 | `tr-hess-seg` | timer `t-hess-seg` elapsed | `checkpoint cp-hess`; `setBehavior g-company idle`; `setBehavior g-column idle`; `despawnGroup g-hess-main`; `spawnGroup g-seg-hess`; `spawnGroup g-seg-us`; `switchRole seg-hess`; then `setFlag seg-hess true`; `setAlertness 2`; `setEnvironment hour 7.9, 2 s`; `setObjective o-orchard active`; `showMarker m-hess-line`; `playSound snd-drum-alarm at m-hess-line`; `playDialogue d-hess-start` |
 | `tr-hess-form` | inZone `z-hess-line` | `hideMarker m-hess-line`; `setBehavior g-seg-us line-advance:m-king`; `playSound snd-field-gun at m-knox-guns`; `playSound snd-canister at m-knox-guns`; `playDialogue d-hess-form`; `startTimer t-hess-counter 22` |
-| `tr-hess-counter` | timer `t-hess-counter` elapsed | `setObjective o-comrade active`; `showMarker m-hess-comrade`; `setBehavior g-seg-hess charge-bayonet:m-hess-guns`; `casualty hess-comrade wounded`; `playDialogue d-hess-counter`; `startTimer t-n4 14` |
+| `tr-hess-counter` | timer `t-hess-counter` elapsed | `setObjective o-comrade active`; `showMarker m-hess-comrade`; `setBehavior g-seg-hess charge-bayonet:m-hess-guns`; `casualty hess-comrade wounded`; `playDialogue d-hess-counter`; `startTimer t-n4 18` |
 | `tr-comrade` | interact `hess-comrade` | `setFlag comrade-helped true`; `setBehavior hess-comrade follow:player`; `hideMarker m-hess-comrade`; `playDialogue d-hess-comrade` |
 | `tr-n4` | timer `t-n4` elapsed | `playDialogue d-hess-prompt` |
 | `tr-n4b` | dialogue `d-hess-prompt` done | `startChoice n-hessian` |
@@ -1213,3 +1213,8 @@ The typed file is written, validated against `A5_REGISTRIES` in the new `src/mis
 **Engine needs unchanged (section 14; E-20).** The `durham-m15` profile and the E-20 runtime test of a same-stage `switchRole` to `seg-hess` and back to the main role (with groups despawned and spawned between, section 13 `tr-hess-seg` and `tr-hess-return`); a crewed Durham with ambient boats and flat ferries; river ice that caps the boat pace in `z-ice-w`, `z-ice-field` and `z-ice-e`; a sleet look; the lane-width street fight; field-gun VFX at markers; windows that break; assisted walk for `side: 'hessian'` actors; downed NPCs that are not targets; NPC bodies that stop a walking player (`g-sullivan`). Fallbacks are in the section 14 table.
 
 **Questions.** None for the user. For the architect: (a) does `tr-cast` name `profile: 'durham-m15'` when E-20 lands it, or `'troop-boat-m14'` until then (item 2); (b) keep the `n4-done` gate on the orchard (item 4); (c) should an unfinished `o-hess-help` leave the HUD when the segment starts (item 5); (d) swap in the `surrender` behaviour now that E-21a has it, or keep the spawn swap (item 13); (e) accept "push on at all Events", "very trifling indeed" and Knox's "scene of war" line as search-confirmed only until the Founders Online and Trenton Historical Society pages can be read.
+
+**Update 2026-12-11 (MD-07 audit, coordinator rule).** N1 `help` (shoulder to the wheel) is now marked `historical` as the likeliest reading; the accepted warning is gone and a limit says no source records it. The game does not say the act happened.
+
+
+**Update 2026-12-11 (MD-16).** `t-cast` 16 to 18 s, `t-trot` 14 to 21 s, `t-n4` 14 to 18 s, and `t-street` 8 to 15 s (fence) and 10 to 14 s (house), so each caption starts after the one before it ends.

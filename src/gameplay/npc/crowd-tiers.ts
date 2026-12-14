@@ -17,6 +17,8 @@ export interface CrowdBudget {
   midLod: number;
   /** Nearest men that may cast a shadow (a dressed man is about ten draws in the shadow pass). */
   shadows: number;
+  /** Most dressed men at once (the preset's `npcs.crowd`); the rest stay cheap capsules. Absent: no cap. */
+  crowd?: number;
 }
 
 /** The part of the budget that sets LOD floors. */

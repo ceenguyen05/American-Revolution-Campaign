@@ -21,13 +21,8 @@ describe('M24 Evacuation Day (mission data)', () => {
     expect(result.ok).toBe(true);
   });
 
-  it('has only the accepted validator warnings', () => {
-    const accepted: string[] = [
-      // ADR 0017 D-36: the woman with a bundle is dramatized, not sourced, so no option at N2
-      // is `historical`. The History Notes say so.
-      'choices[1]: no option is marked historical',
-    ];
-    expect(result.warnings.map((w) => `${w.path}: ${w.message}`)).toEqual(accepted);
+  it('has no validator warnings (every node marks its likeliest option as historical; MD-07)', () => {
+    expect(result.warnings).toEqual([]);
   });
 
   it('matches the script numbers', () => {
@@ -48,7 +43,7 @@ describe('M24 Evacuation Day (mission data)', () => {
     expect(M24.checkpoints).toHaveLength(5);
     expect(M24.cutscenes).toHaveLength(10);
     expect(Object.keys(M24.dialogue)).toHaveLength(36);
-    expect(lines).toHaveLength(85);
+    expect(lines).toHaveLength(93);
     expect(M24.actors).toHaveLength(17);
     expect(M24.groups).toHaveLength(11);
   });
@@ -191,7 +186,7 @@ describe('M24 Evacuation Day (mission data)', () => {
     const sourceUrls = new Set(M24.historyNotes.sources.map((s) => s.url));
     for (const line of lines)
       if (line.attested) expect(sourceUrls.has(line.attested.url), line.text).toBe(true);
-    expect(lines.filter((x) => x.attested)).toHaveLength(20);
+    expect(lines.filter((x) => x.attested)).toHaveLength(24);
   });
 
   it('keeps the Black Loyalist segment free of the Book’s labels and of bondage', () => {
@@ -349,7 +344,7 @@ describe('M24 Evacuation Day (mission data)', () => {
     expect(
       words(n.whatHappened) + n.dramatized.reduce((sum, s) => sum + words(s), 0),
     ).toBeLessThanOrEqual(200);
-    expect(n.limits).toHaveLength(19);
+    expect(n.limits).toHaveLength(20);
     expect(n.sources).toHaveLength(31);
     for (const s of n.sources) expect(s.url).toMatch(/^https:\/\//);
     expect(new Set(n.sources.map((s) => s.url)).size).toBe(n.sources.length);

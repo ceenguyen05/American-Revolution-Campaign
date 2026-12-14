@@ -129,6 +129,44 @@ function makeRiverIce(seed) {
   return { albedo, orm, normal: normalFromHeight(H, 4.0), meanLinear: meanLin / (N * N) };
 }
 
+/**
+ * ART-28: brush (fascine and gabion bundles of cut brushwood): long straight twigs laid side by side along u, each lane its own grey-brown,
+ * round in section, with a slow wobble, broken ends where a lane stops and starts, dark gaps between lanes and a few darker knots. Tileable in u and v.
+ * (Not winter: it lives in this generator because it is the same recipe, a procedural tiled material in out/shared/env-winter.)
+ */
+function makeBrush(seed) {
+  const LANES = 56;
+  const wob = fbm(seed, 3, 3), brk = fbm(seed + 5, 14, 3), tone = fbm(seed + 9, 6, 4), fine = fbm(seed + 13, 64, 2), knot = fbm(seed + 17, 22, 2);
+  const rnd = mulberry(seed + 21);
+  const lane = Array.from({ length: LANES }, () => ({ h: rnd(), s: 0.7 + rnd() * 0.5, off: rnd() }));
+  const albedo = Buffer.alloc(N * N * 3), orm = Buffer.alloc(N * N * 3), H = new Float32Array(N * N);
+  const pal = [[0.36, 0.27, 0.18], [0.30, 0.23, 0.16], [0.42, 0.33, 0.23], [0.27, 0.22, 0.17], [0.47, 0.39, 0.29]];
+  let meanLin = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const u = x / N, v = y / N;
+    const vv = v * LANES + (wob(u, v) - 0.5) * 1.6; // lanes drift a little along their length
+    const li = Math.floor(vv), fr = vv - li;
+    const L = lane[((li % LANES) + LANES) % LANES];
+    const round = Math.sqrt(Math.max(0, 1 - ((fr - 0.5) * 2) ** 2)); // twig section
+    const gap = 1 - smooth(0.0, 0.2, round);
+    const broken = smooth(0.62, 0.68, brk((u + L.off) % 1, ((li % LANES) + LANES) % LANES / LANES)); // lane ends
+    const base = pal[Math.floor(L.h * pal.length) % pal.length];
+    const k0 = 0.8 + 0.4 * tone(u, v) + (fine(u, v) - 0.5) * 0.25;
+    const kn = smooth(0.7, 0.8, knot(u, v)) * 0.35;
+    let c = [base[0] * k0 * (0.75 + 0.25 * round) * (1 - kn), base[1] * k0 * (0.75 + 0.25 * round) * (1 - kn), base[2] * k0 * (0.75 + 0.25 * round) * (1 - kn)];
+    const dark = clamp(gap * 0.85 + broken * 0.5);
+    c = lerp3(c, [0.07, 0.055, 0.045], dark);
+    const i = y * N + x;
+    H[i] = round * 0.7 * (1 - broken * 0.4) + fine(u, v) * 0.05;
+    for (let ch = 0; ch < 3; ch++) albedo[i * 3 + ch] = Math.round(clamp(c[ch]) * 255);
+    meanLin += srgbToLin(c[0]) * 0.2126 + srgbToLin(c[1]) * 0.7152 + srgbToLin(c[2]) * 0.0722;
+    orm[i * 3] = Math.round(clamp(1 - dark * 0.8) * 255);
+    orm[i * 3 + 1] = Math.round(clamp(0.82 + 0.12 * fine(u, v)) * 255);
+    orm[i * 3 + 2] = 0;
+  }
+  return { albedo, orm, normal: normalFromHeight(H, 3.2), meanLinear: meanLin / (N * N) };
+}
+
 function ktxArgs(codec, linear) {
   const args = ['create', '--format', `R8G8B8_${linear ? 'UNORM' : 'SRGB'}`, '--assign-tf', linear ? 'linear' : 'srgb', '--generate-mipmap', '--mipmap-wrap', 'wrap'];
   if (codec === 'uastc') args.push('--encode', 'uastc', '--uastc-quality', '2', '--uastc-rdo', '--uastc-rdo-l', '2.0', '--zstd', '18');
@@ -173,7 +211,7 @@ async function main() {
   };
   try {
     for (const [id, m] of Object.entries(spec.materials)) {
-      const t = id === 'snow' ? makeSnow(m.seed) : makeRiverIce(m.seed);
+      const t = id === 'snow' ? makeSnow(m.seed) : id === 'brush' ? makeBrush(m.seed) : makeRiverIce(m.seed);
       const maps = { base: { raw: t.albedo, codec: 'etc1s', linear: false, tierPx: matSpec.tierPx }, normal: { raw: t.normal, codec: 'uastc', linear: true, tierPx: matSpec.normalTierPx }, orm: { raw: t.orm, codec: 'etc1s', linear: true, tierPx: matSpec.ormTierPx } };
       const entry = { title: m.title, source: null, procedural: true, tileM: m.tileM, mode: 'natural', meanAlbedoLinear: +t.meanLinear.toFixed(4), normalScale: m.normalScale, defaultTint: null, suggestedFactor: null, maps: {} };
       for (const [slot, mp] of Object.entries(maps)) {

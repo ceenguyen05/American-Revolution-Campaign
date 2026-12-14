@@ -177,6 +177,16 @@ function leafPoly(kind, L, W) {
     const w = (t) => (W / 2) * Math.sin(Math.PI * Math.pow(t, 0.85)) * (1 + 0.1 * Math.sin(26 * Math.PI * t));
     for (let i = 0; i <= N; i++) { const t = i / N; pts.push([-w(t), -L * t]); }
     for (let i = N; i >= 0; i--) { const t = i / N; pts.push([w(t), -L * t]); }
+  } else if (kind === 'elm') {
+    // ART-25 elm: an oval leaf, widest below the middle, finely toothed
+    const w = (t) => (W / 2) * Math.sin(Math.PI * Math.pow(t, 0.72)) * (1 + 0.07 * Math.sin(34 * Math.PI * t));
+    for (let i = 0; i <= N; i++) { const t = i / N; pts.push([-w(t) * 0.92, -L * t]); }
+    for (let i = N; i >= 0; i--) { const t = i / N; pts.push([w(t), -L * t]); }
+  } else if (kind === 'apple') {
+    // ART-25 apple: a short broad oval with a pointed tip, finely scalloped
+    const w = (t) => (W / 2) * Math.sin(Math.PI * Math.pow(t, 0.9)) * (1 + 0.05 * Math.sin(26 * Math.PI * t));
+    for (let i = 0; i <= N; i++) { const t = i / N; pts.push([-w(t), -L * t]); }
+    for (let i = N; i >= 0; i--) { const t = i / N; pts.push([w(t), -L * t]); }
   } else {
     // maple: five lobes from the stalk, serrated
     for (let i = 0; i <= 60; i++) {
@@ -212,7 +222,7 @@ function leafCell(kind, ox, oy, S, seed) {
     return `<svg x="${ox}" y="${oy}" width="${S}" height="${S}" viewBox="0 0 512 512" overflow="hidden">${buf.join('')}</svg>`;
   }
   // a woody spray: main twig, side twigs, leaves along them and a cluster at every tip
-  const dims = { oak: [66, 36], chestnut: [88, 24], maple: [54, 54] }[species];
+  const dims = { oak: [66, 36], chestnut: [88, 24], maple: [54, 54], elm: [58, 30], apple: [46, 30] }[species];
   const out = [], nodes = [];
   twig(rnd, 256 + (rnd() - 0.5) * 30, 506, (rnd() - 0.5) * 0.16, 330, 8, 2, '#8d8d8d', out, nodes);
   buf.push(...out);
@@ -233,7 +243,7 @@ function atlasSvg(atlas, px) {
   const parts = [];
   for (const [name, idx] of Object.entries(atlas.cells)) {
     const c = idx % atlas.cols, r = Math.floor(idx / atlas.cols);
-    const leaf = /^(oak|chestnut|maple|wheat)_[ab]$/.test(name);
+    const leaf = /^(oak|chestnut|maple|wheat|elm|apple)_[ab]$/.test(name);
     parts.push((leaf ? leafCell : cellSvg)(name, c * S, r * S, S, (leaf ? 1777 : 1775) + idx * 131));
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${parts.join('')}</svg>`;

@@ -158,6 +158,28 @@ export class PackLoader {
     return this.byKey.get(path) ?? this.byKey.get(assetKey(path)) ?? null;
   }
 
+  /**
+   * Packs whose files nobody may fetch on demand yet, because the pack streamer is downloading
+   * the whole pack in the background (the `cast` on a first mission). Readers that can wait
+   * (the crowd's dresser) ask `isHeld(path)` and try again later; everything else is unaffected.
+   */
+  private readonly held = new Set<string>();
+
+  hold(id: string): void {
+    this.held.add(id);
+  }
+
+  release(id: string): void {
+    this.held.delete(id);
+  }
+
+  /** True while the pack holding `path` is held. */
+  isHeld(path: string): boolean {
+    if (this.held.size === 0) return false;
+    const pack = this.packFor(path);
+    return pack !== null && this.held.has(pack.id);
+  }
+
   /** True when every listed asset (path or asset key) is in some pack. */
   has(...paths: string[]): boolean {
     return paths.every((p) => this.packFor(p) !== null);
@@ -201,9 +223,27 @@ export class PackLoader {
     if (at < 0) return url;
     const parsed = parsePackPath(url.slice(at).split(/[?#]/)[0] ?? '');
     if (!parsed) return url;
-    const pack = this.byId.get(parsed.packId);
+    let pack = this.byId.get(parsed.packId);
     if (!pack || pack.hash !== parsed.hash) return url;
+    // A relative texture path stays un-normalised through three's URL join (`.../hero_m/../../../shared/...`).
+    parsed.file = normalizeSegments(parsed.file);
+    // ART-26: a glb in one pack can point into another by relative path (the cast pack's fabric
+    // textures are in the starter). A file the named pack does not hold is looked up by asset key.
+    const key = assetKey(parsed.file);
+    if (!this.holds(pack, key)) {
+      const owner = this.byKey.get(key);
+      if (owner) pack = owner;
+    }
     return this.fileUrl(pack, parsed.file, tierOfPath(parsed.file) === null ? undefined : tier);
+  }
+
+  private readonly keySets = new Map<string, ReadonlySet<string>>();
+
+  /** Whether a pack holds an asset key (a set per pack, made once). */
+  private holds(pack: PackSummary, key: string): boolean {
+    let set = this.keySets.get(pack.id);
+    if (!set) this.keySets.set(pack.id, (set = new Set(pack.provides)));
+    return set.has(key);
   }
 
   /** True for a URL on the storage origin. */
@@ -430,6 +470,18 @@ export class PackLoader {
     }
     return n;
   }
+}
+
+/** Resolves `.` and `..` segments of a pack-relative path (never above the pack root). */
+export function normalizeSegments(path: string): string {
+  if (!path.includes('./')) return path;
+  const out: string[] = [];
+  for (const seg of path.split('/')) {
+    if (seg === '.' || seg === '') continue;
+    if (seg === '..') out.pop();
+    else out.push(seg);
+  }
+  return out.join('/');
 }
 
 function trimOrigin(origin: string | null | undefined): string | null {

@@ -11,6 +11,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ASSETS_SRC, SPECS_DIR, describeOutput, inputsHash, log, readJson, rel, entryIsFresh } from './common/state.mjs';
+import { lodReduce } from './common/lodreduce.mjs';
+
+// ART-33: the ART-11 buildings get the same far-LOD material reduction as the ART-12 kits (common/lodreduce.mjs)
+const LOD_REDUCE = new Set(['building', 'tavern', 'barn', 'logcabin', 'ruin', 'ruinbig', 'belfry', 'landmark', 'hut']);
+const LOD_COLOURS = path.join(SPECS_DIR, 'env', 'lod_colours.json');
 import { loadGltfSdk } from './common/tools.mjs';
 import { packGlb, hexToLinear } from './common/env_glb.mjs';
 import { begin, done, fail, getEntry, key } from './common/env_state.mjs';
@@ -73,6 +78,7 @@ async function main() {
       if (L.maps.emissive) { mat.setEmissiveTexture(texture(`${tex}_emissive`)); mat.setEmissiveFactor([0, 0, 0]); }
       matReport.push({ material: mat.getName(), texture: tex, paint: paint ?? null, hex, baseColorFactor: factor.map((x) => +x.toFixed(4)) });
     }
+    if (LOD_REDUCE.has(spec.budget)) lodReduce(doc, root, { lib, flat: {}, colours: readJson(LOD_COLOURS) });
     for (const t of root.listTextures()) if (!texCache.has(t.getName())) t.dispose();
     doc.createExtension(KHRTextureBasisu).setRequired(true);
     await doc.transform(prune());
@@ -100,7 +106,7 @@ async function main() {
     const real = warnings.filter((x) => !(KNOWN.has(x.code) && (x.code !== 'VALUE_NOT_IN_LIST' || x.message.includes('image/ktx2'))));
     const failures = [];
     budget.trisPerLod.forEach((cap, i) => { const l = lods.find((x) => x.lod === i); if (cap > 0 && l && l.tris > cap) failures.push(`LOD${i} ${l.tris} tris > ${cap}`); });
-    const materials = root.listMaterials().length;
+    const materials = root.listMaterials().filter((m) => m.getName() !== 'env_lodflat' && !m.getName().endsWith('_lod1')).length; // ART-33
     if (materials > budget.maxMaterials) failures.push(`${materials} materials > ${budget.maxMaterials}`);
     if (glb.length > budget.maxGlbBytes) failures.push(`glb ${glb.length} bytes > ${budget.maxGlbBytes}`);
     if (issues.numErrors > 0) failures.push(`glTF validation: ${issues.numErrors} error(s)`);

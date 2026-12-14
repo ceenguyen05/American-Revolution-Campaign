@@ -109,12 +109,12 @@
     }
   },
   "pools": {
-    "$comment": "ART-06 character pools (78_pool_manifest.mjs): the head library every pool shares (pool head glbs plus their own textures, per tier; shared maps count with their owner), in the common pack (ADR 0010: 30 MB Low / 80 MB High). The slice's militia and civilian pools use one library of 8 heads; later pools (ART-07, ART-08) add to it, so this cap is raised only with a pack plan. ART-15: the library is counted as shipped: every hair-variant head glb (18: 8 natural, 5 club, 5 plait; each carries the head and its 32 morphs, about 0.72 MB), each head's own textures once, and the shared hair maps (out/shared/hair) once. Caps raised from 8 / 13 / 13 MB to 17 / 22 / 24 MB for that reason; pack ceilings (ADR 0010) are what binds. ART-17: raised again to 14 heads / 23 / 31 / 33 MB for the three Rhode Island and women-with-army additions (pool_m09, m10, m11 and pool_f01 to f03); the pack plan is in docs/workers/art-director.md.",
-    "maxHeads": 14,
+    "$comment": "ART-06 character pools (78_pool_manifest.mjs): the head library every pool shares (pool head glbs plus their own textures, per tier; shared maps count with their owner), in the common pack (ADR 0010: 30 MB Low / 80 MB High). The slice's militia and civilian pools use one library of 8 heads; later pools (ART-07, ART-08) add to it, so this cap is raised only with a pack plan. ART-15: the library is counted as shipped: every hair-variant head glb (18: 8 natural, 5 club, 5 plait; each carries the head and its 32 morphs, about 0.72 MB), each head's own textures once, and the shared hair maps (out/shared/hair) once. Caps raised from 8 / 13 / 13 MB to 17 / 22 / 24 MB for that reason; pack ceilings (ADR 0010) are what binds. ART-17: raised again to 14 heads / 23 / 31 / 33 MB for the three Rhode Island and women-with-army additions (pool_m09, m10, m11 and pool_f01 to f03); the pack plan is in docs/workers/art-director.md. ART-24: 15 heads / 24 / 32 / 34 MB for pool_f04 (Native-descent woman, Tyonajanegen and the woman's cut); the pack ceilings of ADR 0010 still bind.",
+    "maxHeads": 18,
     "maxHeadLibraryBytes": {
-      "512": 23000000,
-      "1k": 31000000,
-      "2k": 33000000
+      "512": 26000000,
+      "1k": 34000000,
+      "2k": 36000000
     }
   },
   "outfits": {

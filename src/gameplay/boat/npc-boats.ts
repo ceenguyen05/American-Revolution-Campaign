@@ -33,7 +33,14 @@ import type { Engine } from '../../core/engine';
 import { log } from '../../core/log';
 import type { PresetId } from '../../core/presets';
 import type { RenderSystem } from '../../render/render-system';
-import { CREW_SWAY, crewSeats, crewSway, passengerSeats, sinkAt, type Seat } from './aboard';
+import {
+  crewMotion,
+  crewSeats,
+  passengerSeats,
+  sinkAt,
+  type CrewMotion,
+  type Seat,
+} from './aboard';
 import { loadBoatKitFactory } from './boat-kit';
 import { fitRouteToShore } from './boat-shore';
 import { boatProfile, type BoatGear, type BoatProfile } from './boat-profiles';
@@ -95,6 +102,20 @@ export function gearForSpeed(
   return 'slow';
 }
 
+export interface NpcBoatSimSave {
+  s: number;
+  speed: number;
+  stroke: number;
+  clock: number;
+  moving: boolean;
+  arrived: boolean;
+}
+
+/** A checkpoint's NPC boats: each by id (a boat the layout no longer has is skipped). */
+export interface NpcBoatsSave {
+  boats: Array<{ id: string; wait: number | null; removed: boolean; sim: NpcBoatSimSave }>;
+}
+
 /** The kinematics of one NPC boat: arc length along the route, speed, stroke phase and a small bob. */
 export class NpcBoatSim {
   readonly spline: CorridorSpline;
@@ -133,6 +154,31 @@ export class NpcBoatSim {
     let h = 0;
     for (let i = 0; i < def.id.length; i++) h = (h * 31 + def.id.charCodeAt(i)) >>> 0;
     this.phase = (h % 628) / 100;
+    this.place();
+    Object.assign(this.prev, this.pose);
+  }
+
+  /** Durable state for a checkpoint. */
+  capture(): NpcBoatSimSave {
+    return {
+      s: this.s,
+      speed: this.speed,
+      stroke: this.stroke,
+      clock: this.clock,
+      moving: this.moving,
+      arrived: this.arrived,
+    };
+  }
+
+  restore(v: NpcBoatSimSave): void {
+    this.s = Math.min(this.spline.length, Math.max(0, v.s));
+    this.speed = v.speed;
+    this.stroke = v.stroke;
+    this.clock = v.clock;
+    this.moving = v.moving;
+    this.arrived = v.arrived;
+    this.oars.effective = gearForSpeed(this.profile, this.speed);
+    this.oars.stroke = this.stroke;
     this.place();
     Object.assign(this.prev, this.pose);
   }
@@ -241,6 +287,7 @@ export class CrewFigures {
   private readonly axisX = new Vector3(1, 0, 0);
   private readonly axisY = new Vector3(0, 1, 0);
   private lastStroke = -1;
+  private readonly motion: CrewMotion = { dz: 0, dy: 0, lean: 0 };
 
   constructor(profile: BoatProfile, def: Pick<NpcBoatDef, 'crew' | 'passengers' | 'side'>) {
     const oars = crewSeats(profile, true);
@@ -274,11 +321,11 @@ export class CrewFigures {
     for (let i = 0; i < this.seats.length; i++) {
       const seat = this.seats[i]!;
       const rower = i < this.rowers;
-      const dz = rower ? crewSway(stroke, rowing) : 0;
-      this.v.set(seat.x, seat.y, -(seat.z + dz));
+      const mo = crewMotion(i, stroke, rower, rowing, this.motion);
+      this.v.set(seat.x, seat.y + mo.dy, -(seat.z + mo.dz));
       this.q.setFromAxisAngle(this.axisY, seat.heading);
-      if (rower && rowing) {
-        this.qx.setFromAxisAngle(this.axisX, (dz / CREW_SWAY) * LEAN);
+      if (mo.lean !== 0) {
+        this.qx.setFromAxisAngle(this.axisX, mo.lean * (rower ? LEAN : 1));
         this.q.multiply(this.qx);
       }
       this.m.compose(this.v, this.q, this.one);
@@ -478,6 +525,33 @@ export class NpcBoats {
     }
   }
 
+  capture(): NpcBoatsSave {
+    return {
+      boats: this.entries.map((e) => ({
+        id: e.def.id,
+        wait: e.wait,
+        removed: e.removed,
+        sim: e.sim.capture(),
+      })),
+    };
+  }
+
+  /** Puts the boats back as captured; a boat the save does not name keeps its layout start. */
+  restore(save: NpcBoatsSave | null): void {
+    if (!save) return;
+    for (const b of save.boats) {
+      const e = this.byId.get(b.id);
+      if (!e) continue;
+      e.sim.restore(b.sim);
+      e.wait = b.wait;
+      e.removed = b.removed;
+      e.drawn = !b.removed;
+      e.visual.root.visible = !b.removed;
+      e.lerped = { ...e.sim.pose };
+    }
+    this.pollIn = 0;
+  }
+
   view(): NpcBoatView[] {
     return this.entries.map((e) => ({
       id: e.def.id,
@@ -522,6 +596,8 @@ export function attachNpcBoats(
     engine.addCommand('npcboat.state', () => boats.view()),
     engine.addCommand('npcboat.go', (id) => boats.go(String(id))),
     engine.addCommand('npcboat.remove', (id) => boats.remove(String(id))),
+    engine.addCommand('npcboat.capture', () => boats.capture()),
+    engine.addCommand('npcboat.restore', (save) => boats.restore(save as NpcBoatsSave | null)),
     engine.debug.register('NPC boats', (ui) => {
       ui.text('boats', () => {
         const v = boats.view();

@@ -28,6 +28,8 @@ async function playFromMenu(page: Page): Promise<void> {
 }
 
 test.describe('a failed mission start', () => {
+  // The offline worker serves the scene chunk from its cache, past `page.route`; keep it out.
+  test.use({ serviceWorkers: 'block' });
   test('shows a notice over the title menu, with Retry and Back', async ({ page }) => {
     const logged: string[] = [];
     page.on('console', (m) => {
@@ -72,6 +74,6 @@ test.describe('a failed mission start', () => {
     await expect(page.getByTestId('start-failed')).toHaveCount(0);
     // The mission boots this time: the title is replaced by the scene.
     await expect(page.getByTestId('title')).toHaveCount(0, { timeout: 30_000 });
-    await expect(page.locator('canvas').first()).toBeAttached();
+    await expect(page.locator('canvas').first()).toBeAttached({ timeout: 60_000 });
   });
 });

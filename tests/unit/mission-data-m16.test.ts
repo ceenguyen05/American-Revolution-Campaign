@@ -46,7 +46,7 @@ describe('M16 Oriskany (mission data)', () => {
       ['o-pass-late', 'pass'],
       ['o-fail-killed', 'fail'],
       ['o-fail-taken', 'fail'],
-      ['o-wi-run', 'whatif'],
+      ['o-pass-run', 'pass'],
     ]);
     expect(M16.objectives.filter((o) => o.kind === 'primary')).toHaveLength(4);
     expect(M16.objectives.filter((o) => o.kind === 'optional')).toHaveLength(3);
@@ -57,7 +57,7 @@ describe('M16 Oriskany (mission data)', () => {
     expect(M16.checkpoints).toHaveLength(8);
     expect(M16.cutscenes.map((c) => c.id)).toEqual(['c-intro', 'c-end', 'c-run']);
     expect(Object.keys(M16.dialogue)).toHaveLength(34);
-    expect(lines).toHaveLength(78);
+    expect(lines).toHaveLength(79);
     expect(M16.actors).toHaveLength(9);
     expect(M16.groups).toHaveLength(12);
   });
@@ -192,7 +192,7 @@ describe('M16 Oriskany (mission data)', () => {
     it('ends the mission at the right place for every outcome', () => {
       const { actions } = collectScript(M16);
       const ended = actions.flatMap(([a]) => (a.do === 'endMission' ? [a.outcome] : []));
-      expect(new Set(ended)).toEqual(new Set(['o-pass-full', 'o-pass-late', 'o-wi-run']));
+      expect(new Set(ended)).toEqual(new Set(['o-pass-full', 'o-pass-late', 'o-pass-run']));
       expect(trigger('tr-close').when).toEqual({
         kind: 'all',
         of: [
@@ -205,7 +205,7 @@ describe('M16 Oriskany (mission data)', () => {
         outcome: 'o-pass-late',
       });
       expect(M16.outcomes.find((o) => o.id === 'o-pass-late')!.gradeCap).toBe('C');
-      expect(M16.outcomes.filter((o) => o.gradeCap !== undefined)).toHaveLength(1);
+      expect(M16.outcomes.filter((o) => o.gradeCap !== undefined)).toHaveLength(2);
     });
 
     it('fails the taken outcome only after breaking and not rejoining in time', () => {
@@ -309,13 +309,14 @@ describe('M16 Oriskany (mission data)', () => {
       });
     });
 
-    it('makes the flight up the road the one what-if: dark, no grade, ends in a cutscene', () => {
+    it('makes the flight up the road a historical pass: dark, capped at C, ends in a cutscene', () => {
       const run = M16.choices[2]!.options.find((o) => o.id === 'run')!;
       expect(run.tone).toBe('dark');
       expect(run.gradeWeight).toBe(0);
       expect(run.do).toContainEqual({ do: 'cutscene', cutscene: 'c-run' });
-      expect(run.do).toContainEqual({ do: 'endMission', outcome: 'o-wi-run' });
-      expect(M16.outcomes.find((o) => o.id === 'o-wi-run')!.gradeCap).toBeUndefined();
+      expect(run.historical).toBe(true);
+      expect(run.do).toContainEqual({ do: 'endMission', outcome: 'o-pass-run' });
+      expect(M16.outcomes.find((o) => o.id === 'o-pass-run')!.gradeCap).toBe('C');
       for (const node of M16.choices.filter((c) => c.id !== 'n-volley'))
         for (const o of node.options) expect(o.do.some((a) => a.do === 'endMission')).toBe(false);
       // The flight carries no verdict word for anyone.
@@ -596,7 +597,12 @@ describe('M16 Oriskany (mission data)', () => {
         'Tuscarora Nation',
       ];
       for (const n of nations) {
-        expect(M16.dialogue['d-close']![4]!.text, n).toContain(n);
+        expect(
+          M16.dialogue['d-close']!.slice(4)
+            .map((x) => x.text)
+            .join(' '),
+          n,
+        ).toContain(n);
         expect(M16.historyNotes.whatHappened, n).toContain(n);
       }
       const urls = M16.historyNotes.sources.map((s) => s.url);
@@ -718,7 +724,7 @@ describe('M16 Oriskany (mission data)', () => {
       words(n.whatHappened) + n.dramatized.reduce((sum, s) => sum + words(s), 0),
     ).toBeLessThanOrEqual(200);
     expect(n.dramatized).toHaveLength(3);
-    expect(n.limits).toHaveLength(25);
+    expect(n.limits).toHaveLength(26);
     expect(n.sources).toHaveLength(27);
     for (const s of n.sources) expect(s.url).toMatch(/^https:\/\//);
     expect(new Set(n.sources.map((s) => s.url)).size).toBe(n.sources.length);
@@ -840,7 +846,7 @@ describe('M16 Oriskany (mission data)', () => {
       expect(t.rt.result?.failMessage).toContain('do not record');
     });
 
-    it('ends in the what-if when the player runs up the road, with no grade', () => {
+    it('passes, capped at C, when the player runs up the road', () => {
       const t = begin();
       t.wait(2);
       t.choose('n-signal', null);
@@ -855,8 +861,9 @@ describe('M16 Oriskany (mission data)', () => {
       t.wait(13);
       t.choose('n-volley', 'run');
       t.wait(12);
-      expect(t.rt.result?.outcome).toBe('o-wi-run');
-      expect(t.rt.result?.grade).toBeUndefined();
+      expect(t.rt.result?.outcome).toBe('o-pass-run');
+      expect(t.rt.result?.kind).toBe('pass');
+      expect(['C', 'D']).toContain(t.rt.result?.grade);
     });
 
     it('fails killed when the player dies, and skips the sweep cleanly with the wagons', () => {

@@ -15,7 +15,7 @@ export function sampleMission(): MissionDef {
       sex: 'choice',
       side: 'patriot',
       outfit: 'civilian-1775',
-      loadout: [],
+      loadout: ['militia-musket'],
       mount: 'horse-bay',
     },
     targetMinutes: [8, 12],

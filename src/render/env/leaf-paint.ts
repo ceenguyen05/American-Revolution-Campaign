@@ -26,18 +26,32 @@ export const LEAF_PAINTS: Readonly<Record<string, Rgb>> = {
   autumn_maple_red: [0.62, 0.047, 0.018],
   autumn_maple_orange: [0.93, 0.2, 0.022],
   autumn_maple_yellow: [0.95, 0.56, 0.062],
+  // ART-25 (`env_tree_leaf2__`, specs/env/trees.json `tree_leaf2` factorPaints): elm and apple.
+  summer_elm_a: [0.085, 0.17, 0.03],
+  summer_elm_b: [0.105, 0.19, 0.036],
+  summer_apple_a: [0.05, 0.14, 0.04],
+  summer_apple_b: [0.07, 0.165, 0.046],
+  autumn_elm_gold: [0.8, 0.52, 0.05],
+  autumn_elm_yellow: [0.9, 0.64, 0.07],
+  autumn_apple_yellow: [0.72, 0.5, 0.06],
+  autumn_apple_orange: [0.62, 0.26, 0.04],
+  spring_elm_a: [0.13, 0.23, 0.032],
+  spring_elm_b: [0.15, 0.25, 0.036],
+  spring_apple_a: [0.1, 0.2, 0.05],
+  spring_apple_b: [0.12, 0.22, 0.055],
 };
 
 /** Spring is the summer green lifted toward yellow (fresh leaf). */
 const SPRING_GAIN: Rgb = [1.6, 1.45, 1.2];
 
-const PREFIX = 'env_tree_leaf__';
+/** Leaf-card material prefixes: the oak, chestnut and maple atlas, and the elm and apple one (ART-25). */
+const PREFIXES = ['env_tree_leaf__', 'env_tree_leaf2__'] as const;
 
-export type LeafSpecies = 'oak' | 'chestnut' | 'maple';
+export type LeafSpecies = 'oak' | 'chestnut' | 'maple' | 'elm' | 'apple';
 
 /** The leaf species of a kit tree id (`tree_fr_oak_a` is `oak`), or null (pines, elms, apples). */
 export function leafSpecies(id: string): LeafSpecies | null {
-  const m = /(?:^|_)(oak|chestnut|maple)(?:_|$)/.exec(id);
+  const m = /(?:^|_)(oak|chestnut|maple|elm|apple)(?:_|$)/.exec(id);
   return m ? (m[1] as LeafSpecies) : null;
 }
 
@@ -51,6 +65,25 @@ function mulRgb(c: Rgb, g: Rgb): Rgb {
  */
 export function leafPalette(species: LeafSpecies, season: LeafSeason): Rgb[] | null {
   const p = LEAF_PAINTS;
+  if (species === 'elm' || species === 'apple') {
+    // The leaf2 atlas carries its own paint for each season (no summer-times-gain spring).
+    const pick = (season2: string, a: string, b: string): Rgb[] => [
+      p[`${season2}_${species}_${a}`]!,
+      p[`${season2}_${species}_${b}`]!,
+    ];
+    switch (season) {
+      case 'summer':
+        return pick('summer', 'a', 'b');
+      case 'spring':
+        return pick('spring', 'a', 'b');
+      case 'autumn':
+        return species === 'elm'
+          ? pick('autumn', 'gold', 'yellow')
+          : pick('autumn', 'yellow', 'orange');
+      default:
+        return null;
+    }
+  }
   const summer: Rgb[] =
     species === 'chestnut'
       ? [p.summer_chestnut_a!, p.summer_chestnut_b!]
@@ -71,13 +104,11 @@ export function leafPalette(species: LeafSpecies, season: LeafSeason): Rgb[] | n
   }
 }
 
-export function isSeason(v: unknown): v is LeafSeason {
-  return v === 'spring' || v === 'summer' || v === 'autumn' || v === 'winter';
-}
-
 /** Name of a leaf material's baked paint (`env_tree_leaf__summer_oak_a` is `summer_oak_a`), or null. */
 export function bakedPaint(materialName: string): string | null {
-  return materialName.startsWith(PREFIX) ? materialName.slice(PREFIX.length) : null;
+  for (const prefix of PREFIXES)
+    if (materialName.startsWith(prefix)) return materialName.slice(prefix.length);
+  return null;
 }
 
 interface ColoredMaterial extends Material {
@@ -90,6 +121,18 @@ export interface LeafRepaint {
   colours: Rgb[];
   /** Mean ratio of the new colour to the baked one, per channel (for the impostor). */
   tint: Rgb;
+}
+
+/**
+ * The impostor's baked texture is the tree rendered with its baked paint, so new paint over baked
+ * paint, per channel, is exactly the multiplier that turns it into the new tree. The bounds only
+ * guard a near-zero baked channel. They used to be [0.3, 3]: a red maple (0.62, 0.047, 0.018)
+ * turned summer green needs 0.11 on red, and the 0.3 floor left a red cast on every far tree.
+ */
+const RATIO_MIN = 0.02;
+const RATIO_MAX = 8;
+function clampRatio(v: number): number {
+  return Math.min(RATIO_MAX, Math.max(RATIO_MIN, v));
 }
 
 /**
@@ -140,21 +183,20 @@ export function repaintLeaves(scene: Object3D, id: string, season: LeafSeason): 
   }
   const n = Math.max(1, colours.length);
   const tint: Rgb = [
-    Math.min(3, Math.max(0.3, ratio[0]! / n)),
-    Math.min(3, Math.max(0.3, ratio[1]! / n)),
-    Math.min(3, Math.max(0.3, ratio[2]! / n)),
+    clampRatio(ratio[0]! / n),
+    clampRatio(ratio[1]! / n),
+    clampRatio(ratio[2]! / n),
   ];
   return { scene: clone, colours, tint };
 }
 
 /**
- * A clone of an impostor scene with its materials tinted (crossed-quad impostor). The tint is
- * normalised so its brightest channel is 1: the impostor's own light stays, only the hue moves.
+ * A clone of an impostor scene with its materials tinted (crossed-quad impostor). The tint is the
+ * exact new-over-baked paint ratio (see `clampRatio`), so hue and brightness both follow the paint.
  */
 export function tintImpostor(scene: Object3D, tint: Rgb): Object3D {
   const clone = scene.clone(true);
-  const peak = Math.max(tint[0], tint[1], tint[2]);
-  const k: Rgb = [tint[0] / peak, tint[1] / peak, tint[2] / peak];
+  const k = tint;
   clone.traverse((o) => {
     const mesh = o as unknown as { material?: Material };
     if (!mesh.material) return;

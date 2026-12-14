@@ -69,7 +69,7 @@ For each mission finished in the act (ADR 0001 amendment):
 
 1. `npm run build:mission -- <mission-id>`.
 2. Create a throwaway draft named `arc-qa-<mission-id>` in the OpenGame workspace
-   (`C:/Users/caseyn/.opengame/workspace`) and copy the contents of `dist-mission/<mission-id>/` into it
+   (`~/.opengame/workspace`) and copy the contents of `dist-mission/<mission-id>/` into it
    (entry `index.html`, plus `assets/`). Never edit game code in the draft.
 3. Run `openmotion_game_validate`, `openmotion_game_simulate` and `openmotion_game_playtest` on the draft. Use the
    page URL with `?skipIntro=1` where a tool takes a start URL, and note that the playtest sees a canvas game with no

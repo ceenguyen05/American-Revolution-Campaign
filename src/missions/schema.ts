@@ -153,6 +153,10 @@ export type Action =
   | { do: 'endMission'; outcome: string }
   /** Mid-mission weather or time-of-day change, blended over `transitionSeconds`. */
   | { do: 'setEnvironment'; weather?: Weather; hour?: number; transitionSeconds: number }
+  /** The water surface rises or falls to `level` (metres) over `transitionSeconds`: a trench filling in the rain. */
+  | { do: 'setWater'; level: number; transitionSeconds: number; body?: string }
+  /** The player's powder and lock are kept dry (`true`: under the coat) or not; it eases wet-powder misfires. */
+  | { do: 'powderDry'; dry: boolean }
   /** v3: hand off to another stage (its map loads; shows its card if it has one). */
   | { do: 'enterStage'; stage: string }
   /**
@@ -164,7 +168,9 @@ export type Action =
    */
   | { do: 'switchRole'; segment: string; freeze?: boolean }
   /** Sound cue from the audio registry; `at` is a marker or zone id (positional), else non-positional (ADR 0012 S-15). */
-  | { do: 'playSound'; sound: string; at?: string }
+  | { do: 'playSound'; sound: string; at?: string; loop?: boolean }
+  /** Ends a `playSound` with `loop: true` (an ambient bed: fire, ford, crowd, ship timbers). */
+  | { do: 'stopSound'; sound: string }
   /**
    * Scripted wound or death of an actor, or `count` members of a group (default 1).
    * Scripted casualties do not count toward `losses` (ADR 0012 S-16), unless `asLoss` is set:
@@ -389,6 +395,12 @@ export interface RoleDef {
   side: Side;
   /** E-18: the camp a Native role fights in (`side: 'native'` only; ADR 0020 decision 10). */
   camp?: NativeCamp;
+  /**
+   * The side enemies take this role to be on. Omitted: `side` (a `civilian` is nobody's target, as in
+   * M7 to M9). M6's wagon driver sets `'british'`: a civilian riding with the convoy, shot at like
+   * the soldiers beside him.
+   */
+  fights?: Side;
   outfit: string;
   loadout: string[];
   /** Cartridges carried at role start; omitted = the musket's default from the item registry (ADR 0012 S-27). */

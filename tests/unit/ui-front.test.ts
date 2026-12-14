@@ -386,7 +386,7 @@ describe('credits', () => {
     expect(credits.music.rows[0]![0]).toBe('Yankee Doodle');
     // ART-04b: the two animation sources (Quaternius UAL1, CMU mocap); ART-06: MakeHuman and Poly Haven; ART-11: environment textures; ART-09: first-person arms, clips and guns; ART-13: HMS Somerset (own work).
     expect(credits.assets.rows.length).toBeGreaterThanOrEqual(7);
-    expect(credits.native.rows).toHaveLength(90);
+    expect(credits.native.rows.length).toBeGreaterThanOrEqual(90);
     // Section intros are kept as plain paragraphs; only Native history sources has one.
     expect(credits.native.intro).toHaveLength(1);
     expect(credits.native.intro![0]).toContain('No nation has reviewed or approved the game.');

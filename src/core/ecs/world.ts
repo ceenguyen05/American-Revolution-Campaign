@@ -142,5 +142,3 @@ export function entitiesWith(world: EngineWorld, components: ComponentRef[]): Ar
 export function entityCount(world: EngineWorld): number {
   return getAllEntities(world).length;
 }
-
-export type StepSystem = (world: EngineWorld, dt: number) => void;

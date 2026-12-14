@@ -63,7 +63,8 @@ const FIXED: LandmarkPlacement[] = [
   { id: 'bldg_outbuilding_thatch', x: 252, z: 56, rotY: Math.PI, pad: 5 },
   // Menotomy stand-in at the road's east end (`z-menotomy-trigger` (380, 62)): a tavern and shut houses.
   { id: 'bldg_tavern', x: 372, z: 92, rotY: Math.PI, pad: 12 },
-  { id: 'bldg_farmhouse_saltbox', x: 402, z: 38, rotY: 0.1, pad: 9 },
+  // z 33, not 38: the road militiaman `voice-road` spawns at (400, 40), which was inside the footprint.
+  { id: 'bldg_farmhouse_saltbox', x: 402, z: 33, rotY: 0.1, pad: 9 },
   { id: 'bldg_townhouse_brick', x: 338, z: 30, rotY: 0.15, pad: 9 },
   { id: 'bldg_townhouse_brick', x: 418, z: 100, rotY: Math.PI, pad: 9 },
   // Farms between the hills (extras, G).
@@ -105,6 +106,7 @@ const BOULDERS: readonly LandmarkPlacement[] = [
 ];
 
 export const BATTLE_ROAD_M4: LevelLayout = {
+  beds: [{ sound: 'snd-woods-day' }],
   terrain: 'set-05-lexington-m4',
   packs: ['set-05-lexington', 'set-11-props'],
   relief: 0.2,

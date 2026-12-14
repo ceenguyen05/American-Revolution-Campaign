@@ -1,12 +1,27 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SOUND_IDS, WEAPON_SOUND_IDS, getRecipe } from '../../src/audio/sounds';
 import { MISFIRE_SOUNDS, STAGE_SOUNDS, weaponSoundIds } from '../../src/audio/weapon-sounds';
 import { SLICE_SOUNDS } from '../../src/missions/data/registries';
+import { A1_SOUNDS } from '../../src/missions/data/registries-a1';
+import { A3_SOUNDS } from '../../src/missions/data/registries-a3';
 
 describe('sound registry coverage', () => {
   it('has a recipe for every SLICE_REGISTRIES sound id', () => {
     const missing = SLICE_SOUNDS.filter((id) => !getRecipe(id));
     expect(missing).toEqual([]);
+  });
+
+  it('has a recipe for every sound id any mission registry names', () => {
+    const dir = join(__dirname, '../../src/missions/data');
+    const named = new Set<string>();
+    for (const f of readdirSync(dir).filter((n) => /^registries.*.ts$/.test(n)))
+      for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/'(snd-[a-z0-9-]+)'/g))
+        named.add(m[1]!);
+    expect(named.size).toBeGreaterThan(100);
+    expect([...named].filter((id) => !getRecipe(id))).toEqual([]);
+    expect([...A1_SOUNDS, ...A3_SOUNDS].filter((id) => !getRecipe(id))).toEqual([]);
   });
 
   it('has a recipe for every musket event sound', () => {

@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "opengame": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["--experimental-strip-types", "<path-to>/opengame/mcp.ts"],
+      "env": {
+        "MOTION_DATA_DIR": "<path-to>/opengame-workspace",
+        "PORT": "4317",
+        "FFMPEG_PATH": "<path-to>/ffmpeg",
+        "FFPROBE_PATH": "<path-to>/ffprobe",
+        "HYPERFRAMES_BROWSER_PATH": "<path-to>/chrome",
+        "OPENMOTION_TELEMETRY": "0",
+        "DO_NOT_TRACK": "1"
+      }
+    }
+  }
+}

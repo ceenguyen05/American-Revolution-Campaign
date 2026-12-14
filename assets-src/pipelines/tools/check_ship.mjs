@@ -38,7 +38,7 @@ window.__run = async (job) => {
   const loader = new GLTFLoader(manager).setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
   const skies = await (await fetch('/specs/env/skies.json')).json();
   const kits = {};
-  for (const f of ['env/env.kit.json', 'env/env2.kit.json', 'env-boston/env-boston.kit.json', 'ships/somerset/ship.kit.json']) { try { const r = await fetch('/out/' + f); if (r.ok) Object.assign(kits, (await r.json()).assets); } catch {} }
+  for (const f of ['env/env.kit.json', 'env/env2.kit.json', 'env-boston/env-boston.kit.json', 'env-newyork/env-newyork.kit.json', 'ships/somerset/ship.kit.json', 'ships/transport/ship.kit.json']) { try { const r = await fetch('/out/' + f); if (r.ok) Object.assign(kits, (await r.json()).assets); } catch {} }
   const need = job.need ?? Object.keys(kits);
   const t0 = performance.now();
   const G = {}; const IMP = {};
@@ -236,14 +236,14 @@ function serve() {
 }
 
 const needOf = (job) => { const ids = new Set(); for (const c of job.cells ?? [job.scene]) { if (c.id) ids.add(c.id); for (const p of c.place ?? []) ids.add(p.id); } return [...ids]; };
-const kitFiles = ['env/env.kit.json', 'env/env2.kit.json', 'env-boston/env-boston.kit.json', 'ships/somerset/ship.kit.json'];
+const kitFiles = ['env/env.kit.json', 'env/env2.kit.json', 'env-boston/env-boston.kit.json', 'env-newyork/env-newyork.kit.json', 'ships/somerset/ship.kit.json', 'ships/transport/ship.kit.json'];
 function allKit() {
   const out = {};
   for (const f of kitFiles) { const p = path.join(OUT, f); if (existsSync(p)) Object.assign(out, readJson(p).assets); }
   return out;
 }
 
-const SHIP = 'ship_hms_somerset';
+const SHIP = process.argv.includes('--ship') ? process.argv[process.argv.indexOf('--ship') + 1] : 'ship_hms_somerset'; // ART-32: --ship ship_merchant_transport
 // ship anchor (glTF space, local) -> world for a placement { x, z, ry }
 const toWorld = (p, a) => { const c = Math.cos(p.ry ?? 0), sn = Math.sin(p.ry ?? 0); return [p.x + a[0] * c + a[2] * sn, (p.y ?? 0) + a[1], p.z - a[0] * sn + a[2] * c]; };
 function lampsFor(kit, p, strength = 1) {
@@ -257,6 +257,20 @@ export function sheets() {
   const day = (label, pos, target, fov, mood = 'noon', extra = {}) => ({ mood, ground: 'water', place: [ship(0, 0, extra.ry ?? 0, { glow: 0 })], pos, target, fov, label, ...extra });
   const strip = [ship(-111, 0, 0, { lod: 0, glow: 0 }), ship(-37, 0, 0, { lod: 1, glow: 0 }), ship(37, 0, 0, { lod: 2, glow: 0 }), ship(111, 0, 0, { lod: 'imp', glow: 0 })];
   const out = [];
+  if (SHIP === 'ship_merchant_transport') {
+    // ART-32: the merchant transport off the Hudson quay (ny_quay's end at the origin, the ship 28 m beyond it, bow to the south)
+    const quay = { id: 'ny_quay', x: 14, z: 0, ry: Math.PI / 2 };
+    const qs = (extra = {}) => ({ id: SHIP, x: -4, z: 0, ry: 0, glow: 0, ...extra });
+    const cell = (label, pos, target, fov, mood = 'noon', extra = {}) => ({ mood, ground: 'water', place: [qs(extra.ship ?? {}), ...(extra.quay === false ? [] : [quay])], pos, target, fov, label, ...extra });
+    out.push({ file: 'transport_day.png', job: { cols: 2, cw: 900, ch: 506, cells: [
+      cell('Starboard beam at 60 m, noon', [4, 5, 62], [0, 8, 0], 42),
+      cell('From the quay end at 26 m, looking out at the ship', [20, 3.2, 10], [-3, 7, 0], 58, 'morning'),
+      cell('Port bow quarter at 48 m, morning', [38, 6, -28], [4, 8, 0], 46, 'morning'),
+      cell('Stern at 34 m, noon', [-40, 6, 6], [-14, 6, 0], 50),
+    ] } });
+    out.push({ file: 'transport_lods.png', job: { cols: 2, cw: 900, ch: 440, cells: [0, 1, 2].map((lod) => cell('LOD' + lod, [10, 6, 80], [0, 9, 0], 40, 'morning', { quay: false, ship: { lod } })) } });
+    return out;
+  }
   out.push({ file: 'somerset_night.png', job: { cols: 2, cw: 900, ch: 506, cells: [
     night('Starboard beam at 70 m, moonrise (22:00): ochre gunport band, lit stern, riding lamps', [12, 3.5, 74], [0, 12, 0], 44),
     night('Stern quarter at 60 m: lit transom windows and three stern lanterns', [-58, 5.5, 34], [-10, 9, 0], 46),
@@ -292,7 +306,7 @@ async function main() {
   const perfOnly = args.includes('--perf-only');
   const only = perfOnly ? [] : args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
   const tier = args.includes('--tier') ? args[args.indexOf('--tier') + 1] : '1k';
-  const outDir = path.join(OUT, 'ships', 'somerset', 'three');
+  const outDir = path.join(OUT, 'ships', SHIP === 'ship_merchant_transport' ? 'transport' : 'somerset', 'three');
   mkdirSync(outDir, { recursive: true });
   
   const server = await serve();

@@ -119,7 +119,7 @@ const FIXED: LandmarkPlacement[] = [
     x: -266,
     z: -27,
     rotY: Math.PI,
-    y: 1.05,
+    y: 1.35,
     collide: false,
     walk: [{ c: [11, -0.1, 0], h: [11, 0.15, 2.7] }],
   },
@@ -128,7 +128,7 @@ const FIXED: LandmarkPlacement[] = [
     x: -266,
     z: 40,
     rotY: Math.PI,
-    y: 1.05,
+    y: 1.35,
     collide: false,
     walk: [{ c: [4.5, -0.1, 0], h: [4.5, 0.15, 1.3] }],
   },
@@ -137,7 +137,7 @@ const FIXED: LandmarkPlacement[] = [
     x: -266,
     z: 82,
     rotY: Math.PI,
-    y: 1.05,
+    y: 1.35,
     collide: false,
     walk: [{ c: [8, -0.1, 0], h: [8, 0.15, 1.8] }],
   },
@@ -367,11 +367,16 @@ const HARBOUR: readonly Point[] = [
 ];
 
 export const EVACUATION_DAY_M24: LevelLayout = {
+  beds: [{ sound: 'snd-wind-harbour' }, { sound: 'snd-crowd-murmur' }],
   terrain: 'set-06-new-york-m2',
   packs: ['set-06-new-york', 'set-04-boston', 'set-05-lexington'],
   relief: 0.08,
   seed: 'terrain-new-york-m2',
   water: { level: 0.5 },
+  // The merchant transport (`ship_merchant_transport`, about 34 m, bow +X at rotY 0): moored off the
+  // south side of the Hudson quay, bow out to sea (rotY pi), her starboard side 1.5 m from the quay
+  // edge. A backdrop: the quay's deck is the way aboard in the script, the gangway zone stays inland.
+  ships: [{ id: 'ship_merchant_transport', x: -296, z: -18, rotY: Math.PI, y: 0.5 }],
 
   basins: [{ polygon: HARBOUR, depth: 3, shelf: 14, bank: 10 }],
   knolls: [...CELLARS],

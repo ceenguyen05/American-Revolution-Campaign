@@ -38,6 +38,7 @@ import {
 } from './common/state.mjs';
 import { readCharacterSpec } from './common/spec.mjs';
 import { findKtx, loadGltfSdk } from './common/tools.mjs';
+import { packGlb } from './common/env_glb.mjs';
 
 const STEP = '70_optimize';
 const TIERS = [
@@ -66,44 +67,6 @@ function resolveTextureMode(requested) {
 
 // ---------- GLB packing with external images ----------
 
-function pad4(buf, byte) {
-  const rem = buf.length % 4;
-  return rem ? Buffer.concat([buf, Buffer.alloc(4 - rem, byte)]) : buf;
-}
-
-/** Pack glTF JSON + its single binary buffer into a GLB, leaving image URIs external. */
-function packGlb(json, resources) {
-  const withData = json.buffers.map((b, i) => ({ b, i })).filter(({ b }) => b.uri);
-  if (withData.length !== 1) throw new Error(`expected 1 data buffer, found ${withData.length}`);
-  const dataIdx = withData[0].i;
-  if (dataIdx !== 0) {
-    // Move the data buffer to index 0 (the GLB BIN chunk) and remap bufferViews.
-    const order = [dataIdx, ...json.buffers.map((_, i) => i).filter((i) => i !== dataIdx)];
-    const remap = new Map(order.map((oldIdx, newIdx) => [oldIdx, newIdx]));
-    json.buffers = order.map((i) => json.buffers[i]);
-    for (const bv of json.bufferViews ?? []) bv.buffer = remap.get(bv.buffer);
-    for (const bv of json.bufferViews ?? []) {
-      const ext = bv.extensions?.EXT_meshopt_compression;
-      if (ext) ext.buffer = remap.get(ext.buffer);
-    }
-  }
-  const bin = Buffer.from(resources[json.buffers[0].uri]);
-  delete json.buffers[0].uri;
-  const jsonBuf = pad4(Buffer.from(JSON.stringify(json), 'utf8'), 0x20);
-  const binBuf = pad4(bin, 0);
-  const total = 12 + 8 + jsonBuf.length + 8 + binBuf.length;
-  const header = Buffer.alloc(12);
-  header.writeUInt32LE(0x46546c67, 0);
-  header.writeUInt32LE(2, 4);
-  header.writeUInt32LE(total, 8);
-  const jh = Buffer.alloc(8);
-  jh.writeUInt32LE(jsonBuf.length, 0);
-  jh.writeUInt32LE(0x4e4f534a, 4);
-  const bh = Buffer.alloc(8);
-  bh.writeUInt32LE(binBuf.length, 0);
-  bh.writeUInt32LE(0x004e4942, 4);
-  return Buffer.concat([header, jh, jsonBuf, bh, binBuf]);
-}
 
 // ---------- textures ----------
 
@@ -132,10 +95,10 @@ function codecFor({ role, slot }, budgetTier) {
   return 'etc1s';
 }
 
-function ktxArgs(codec, linear, hasAlpha) {
+function ktxArgs(codec, linear, hasAlpha, rdo = null) {
   const ch = hasAlpha ? 'R8G8B8A8' : 'R8G8B8';
   const args = ['create', '--format', `${ch}_${linear ? 'UNORM' : 'SRGB'}`, '--assign-tf', linear ? 'linear' : 'srgb', '--generate-mipmap'];
-  if (codec === 'uastc') args.push('--encode', 'uastc', '--uastc-quality', '2', '--uastc-rdo', '--uastc-rdo-l', linear ? '1.0' : '0.5', '--zstd', '18');
+  if (codec === 'uastc') args.push('--encode', 'uastc', '--uastc-quality', '2', '--uastc-rdo', '--uastc-rdo-l', rdo ?? (linear ? '1.0' : '0.5'), '--zstd', '18');
   else args.push('--encode', 'basis-lz', '--clevel', '2', '--qlevel', linear ? '224' : '192');
   return args;
 }
@@ -156,7 +119,9 @@ async function encodeTier(sdk, srcBytes, px, info, mode, ktx, tmpDir, budgetTier
   const png = path.join(tmpDir, `${base}.png`);
   const out = path.join(tmpDir, `${base}.ktx2`);
   writeFileSync(png, await img.png({ compressionLevel: 1 }).toBuffer());
-  const r = spawnSync(ktx.path, [...ktxArgs(codec, linear, hasAlpha), png, out], { encoding: 'utf8', windowsHide: true });
+  // ART-26: the 512 (Low) tier of a pool head's skin colour map takes a stronger rate-distortion lambda (smaller files; Low faces are small on screen)
+  const rdo = budgetTier === 'pool' && info.role === 'skin' && info.slot === 'basecolor' && px <= 512 ? '2.0' : null;
+  const r = spawnSync(ktx.path, [...ktxArgs(codec, linear, hasAlpha, rdo), png, out], { encoding: 'utf8', windowsHide: true });
   if (r.status !== 0) throw new Error(`ktx create failed for ${base}: ${r.stderr || r.stdout}`);
   return { bytes: readFileSync(out), codec, hasAlpha };
 }
@@ -469,7 +434,9 @@ async function main() {
     const baseHeads = readJson(path.join(ASSETS_SRC, 'out', 'characters', pool.base, `${pool.base}.budget.json`)).morphs?.heads ?? [];
     for (const h of heads) {
       const b = baseHeads.find((x) => x.lod === h.lod);
-      if (!b || b.headVerts !== h.headVerts || b.headTris !== h.headTris || b.bodyTris !== h.bodyTris)
+      // ART-25: `pool.seamTolerance[<lod>]` allows that many vertices (and twice as many triangles) of difference at a LOD: a child head decimates to a mesh one vertex off
+      const tol = Number(pool.seamTolerance?.[String(h.lod)] ?? 0);
+      if (!b || Math.abs(b.headVerts - h.headVerts) > tol || Math.abs(b.headTris - h.headTris) > 2 * tol || Math.abs(b.bodyTris - h.bodyTris) > 2 * tol)
         seamFailures.push(`LOD${h.lod} head split ${h.headVerts} verts / ${h.headTris} tris / body ${h.bodyTris} tris != ${pool.base} ${b ? `${b.headVerts} / ${b.headTris} / ${b.bodyTris}` : 'missing'}`);
     }
     log(`  seam check against ${pool.base}: ${seamFailures.length ? 'FAILED' : 'head split matches at every morph LOD'}`);

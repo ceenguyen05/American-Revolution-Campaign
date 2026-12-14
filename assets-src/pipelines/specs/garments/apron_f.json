@@ -1,5 +1,5 @@
 {
-  "$comment": "ART-08 women's garment, built by 26_female_build.py (common/femalegen.py, kind skirt). section 4.1 Apron: linen rectangle gathered to a waistband, mid-calf for work, white or blue-and-white check (V [4][25][1])",
+  "$comment": "ART-08 women's garment, built by 26_female_build.py (common/femalegen.py, kind skirt). section 4.1 Apron: linen rectangle gathered to a waistband, mid-calf for work, white or blue-and-white check (V [4][25][1]) ART-31: hem radius 0.29/0.27 -> 0.235/0.215, sector 40 -> 36 deg and shallower pleats: the apron hem splayed wider than the gown seam as the thighs parted in the idle stance.",
   "id": "apron_f",
   "name": "Apron, linen, 1770s",
   "builder": "female",
@@ -12,18 +12,18 @@
     "hemZ": 0.3,
     "topFromWaist": 0.03,
     "hemRadiusM": [
-      0.29,
-      0.27
+      0.235,
+      0.215
     ],
     "rings": 16,
     "around": 30,
     "pleats": 9,
-    "pleatAmp": 0.02,
+    "pleatAmp": 0.014,
     "flarePow": 1,
     "layerOffsetM": 0.032,
     "sector": {
       "mode": "only",
-      "deg": 40
+      "deg": 36
     }
   },
   "drape": {

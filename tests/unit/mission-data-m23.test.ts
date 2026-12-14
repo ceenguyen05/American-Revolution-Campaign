@@ -73,7 +73,7 @@ describe('M23 Redoubt 10 (mission data)', () => {
     ]);
     expect(M23.actors).toHaveLength(18);
     expect(M23.groups).toHaveLength(14);
-    expect(lines).toHaveLength(94);
+    expect(lines).toHaveLength(100);
   });
 
   it('names the set pack, the crops and the sizes (S-50), and an autumn dusk start', () => {
@@ -370,8 +370,8 @@ describe('M23 Redoubt 10 (mission data)', () => {
         ['d-surrender', 2, 'sb1n.htm'],
         ['d-surrender', 8, 'sb1p.htm'],
         ['d-cards', 0, 'james-lafayette'],
-        ['d-cards', 2, 'hmdb.org'],
-        ['d-cards', 4, 'yorktown-tragedy'],
+        ['d-cards', 5, 'hmdb.org'],
+        ['d-cards', 9, 'yorktown-tragedy'],
         ['d-dig', 0, 'gutenberg.org/ebooks/54080'],
       ] as const)
         expect(text(id, n).attested?.url, `${id} ${n}`).toContain(url);
@@ -400,7 +400,7 @@ describe('M23 Redoubt 10 (mission data)', () => {
       expect(shotSeconds('c-shot')).toBe(24);
       expect(shotSeconds('c-dig')).toBe(34);
       expect(shotSeconds('c-surrender')).toBe(105);
-      expect(shotSeconds('c-cards')).toBe(78);
+      expect(shotSeconds('c-cards')).toBe(81);
     });
   });
 
@@ -438,12 +438,12 @@ describe('M23 Redoubt 10 (mission data)', () => {
       }
       expect(M23.actors.map((a) => a.id)).not.toContain('armistead');
       const cards = M23.dialogue['d-cards']!;
-      expect(cards).toHaveLength(5);
+      expect(cards).toHaveLength(10);
       for (const line of cards) expect(line.speaker).toBe('narrator');
-      expect(cards[2]!.text).toContain(
+      expect(cards[7]!.text).toContain(
         'No page opened puts those seven at Redoubt 10 or names one.',
       );
-      expect(cards[0]!.text).toContain('call him a double agent');
+      expect(cards[2]!.text).toContain('call him a double agent');
       const speakers = new Set(lines.map((x) => x.speaker));
       expect(speakers.has('armistead')).toBe(false);
     });

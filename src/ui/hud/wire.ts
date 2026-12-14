@@ -91,10 +91,12 @@ export function attachHud(engine: Engine, root: HTMLElement, scene: HudScene): A
   let armed = scene.musket.armed !== false;
   const readGate = (): HudGate => {
     const c = engine.controls;
-    gate.free = !c.moveLocked && !c.fireLocked;
+    // A fire-only lock (the saddle, a boat seat, a weapon lock) is not a loss of control: the
+    // compass and the objective stay up; only the ammunition block goes.
+    gate.free = !c.moveLocked;
     gate.choosing = engine.time.choiceFrozen;
     gate.playing = playing;
-    gate.armed = armed;
+    gate.armed = armed && !c.fireLocked;
     return gate;
   };
 

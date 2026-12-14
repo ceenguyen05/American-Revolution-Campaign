@@ -376,6 +376,12 @@ export class HorseSystem {
         return this.view();
       }),
       e.addCommand('horse.state', () => this.view()),
+      e.addCommand('horse.canMount', () => this.canMount()),
+      e.addCommand('horse.seated', () => this.seated),
+      // The level layer used the interact key on a person or a door from the saddle: no dismount.
+      e.addCommand('horse.claimInteract', () => {
+        this.wantInteract = false;
+      }),
       e.addCommand('horse.set', (patch) => {
         this.set(patch as Record<string, unknown>);
         return this.view();
@@ -426,6 +432,14 @@ export class HorseSystem {
     this.engine.bus.emit('horse.placed', { profile: id, x: r3(spec.x), z: r3(spec.z) });
     this.changed();
     if (spec.seatPlayer) this.mount(true);
+  }
+
+  /** True while E would mount: a live horse within reach and the player on foot (the level's prompt asks). */
+  canMount(): boolean {
+    const sim = this.sim;
+    if (!sim || sim.dead || this.seated) return false;
+    const reach = this.reach();
+    return reach !== null && reach <= sim.profile.mountReach;
   }
 
   /** Puts the player in the saddle: within reach on foot, or anywhere with `force`. */

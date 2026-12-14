@@ -43,6 +43,26 @@ interface GpuLike {
   requestAdapter(options?: { powerPreference?: string }): Promise<AdapterLike | null>;
 }
 
+/** What the platform check reads. */
+export interface PlatformHints {
+  userAgentData?: { platform?: string };
+  platform?: string;
+  userAgent?: string;
+}
+
+/**
+ * Chrome on Windows logs a warning on every `requestAdapter({ powerPreference })` (the option is
+ * ignored there), so the hint is left out on Windows and kept everywhere else.
+ */
+export function powerPreferenceFor(
+  nav: PlatformHints | undefined,
+): { powerPreference: 'high-performance' } | Record<string, never> {
+  const platform = nav?.userAgentData?.platform ?? nav?.platform ?? nav?.userAgent ?? '';
+  return /win/i.test(platform) && !/darwin/i.test(platform)
+    ? {}
+    : { powerPreference: 'high-performance' };
+}
+
 interface NavigatorLike {
   gpu?: GpuLike;
   hardwareConcurrency?: number;
@@ -81,7 +101,7 @@ export async function probeWebGpu(nav: NavigatorLike | undefined): Promise<WebGp
   const gpu = nav?.gpu;
   if (!gpu || typeof gpu.requestAdapter !== 'function') return null;
   const adapter = await withTimeout(
-    gpu.requestAdapter({ powerPreference: 'high-performance' }),
+    gpu.requestAdapter(powerPreferenceFor(nav)),
     ADAPTER_TIMEOUT_MS,
     null,
   );

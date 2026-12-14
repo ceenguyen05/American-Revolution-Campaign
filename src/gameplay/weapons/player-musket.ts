@@ -69,7 +69,7 @@ import {
 
 declare module '../../core/game-events' {
   interface GameEvents {
-    /** A ball left the player's barrel (audio report, HUD, AI hearing). */
+    /** A ball left the player's barrel (audio report, HUD, NPC hearing). */
     'weapon.fired': { x: number; y: number; z: number; hangfire: boolean; sigmaMrad: number };
     'weapon.misfire': { kind: MisfireKind; chance: number };
     'weapon.panFlash': Record<string, never>;
@@ -205,6 +205,8 @@ export interface BayonetStateView {
 /** What the visual layer needs each frame (musket-view.ts). */
 export interface MusketVisuals {
   fireFlash(): void;
+  /** Test hook: keep the muzzle flash lit (`musket.holdFlash`). */
+  holdFlash?(on: boolean): void;
   panFlashNow(): void;
   frame(m: PlayerMusket, realDt: number, simDt: number): void;
   /** Draws on screen from this system (stats). */
@@ -280,6 +282,8 @@ export interface MusketStateView {
   coveredLock: boolean;
   /** E-33: strain 0..1 from a mission meter (thirst, heat). */
   strain: number;
+  /** Powder dampness 0 to 1 (standing in water). */
+  damp: number;
   ballsInFlight: number;
   smokePuffs: number;
   lastShot: LastShot | null;
@@ -458,6 +462,7 @@ export class PlayerMusket {
       ),
       e.addCommand('musket.set', (patch) => this.configure(patch as MusketConfig)),
       e.addCommand('musket.setLock', (lock) => this.setWeaponLock(lock as Partial<WeaponLockView>)),
+      e.addCommand('musket.holdFlash', (on) => this.visuals?.holdFlash?.(on !== false)),
       e.addCommand('musket.state', () => this.view()),
       e.addCommand('musket.capture', () => this.capture()),
       e.addCommand('musket.restore', (save) => this.restore(save as PlayerMusketSave)),
@@ -490,7 +495,7 @@ export class PlayerMusket {
   }
 
   /**
-   * Reads and optionally patches how the smoke is drawn (render only: the field, AI sight
+   * Reads and optionally patches how the smoke is drawn (render only: the field, NPC sight
    * and the smoke-bank penalty are unchanged). Null when there is no smoke view.
    */
   smokeLook(patch?: Partial<SmokeLook> | null): SmokeLookView | null {
@@ -695,6 +700,7 @@ export class PlayerMusket {
       bayonet: this.bayonet.capture(),
       bayonetFitted: this.bayonetFitted,
       armed: this.armed,
+      covered: this.musket.context.coveredLock,
     };
   }
 
@@ -709,6 +715,7 @@ export class PlayerMusket {
     // E-24: older saves have no bayonet: the role's fitting stays, the drill starts off.
     if (save.bayonetFitted !== undefined) this.bayonetFitted = save.bayonetFitted;
     this.setArmed(save.armed ?? true);
+    if (save.covered !== undefined) this.musket.context.coveredLock = save.covered;
     this.bayonet.restore(save.bayonet);
     this.syncBayonet();
     this.queued.clear();
@@ -757,6 +764,7 @@ export class PlayerMusket {
     ctx.sprinting = sprinting;
     ctx.inSmoke = this.smoke.densityAt(this.muzzle()) > 0.35;
     ctx.strain = this.strain.level;
+    ctx.wetDepth = c.waterDepth;
     c.runScale = this.strain.runScale;
 
     for (const ev of m.step(this.input, dt)) this.onEvent(ev);
@@ -795,6 +803,7 @@ export class PlayerMusket {
       weather: m.context.weather,
       coveredLock: m.context.coveredLock,
       strain: r3(this.strain.level),
+      damp: r3(m.damp),
       ballsInFlight: this.projectiles.active,
       smokePuffs: this.smoke.puffs.length,
       lastShot: this.lastShot ? { ...this.lastShot } : null,
@@ -1392,6 +1401,7 @@ export class PlayerMusket {
       'smoke',
       () => `${this.smoke.puffs.length} puffs, ${this.visuals?.smokeBlobs() ?? 0} blobs`,
     );
+    ui.text('powder damp (0 dry, 1 soaked)', () => this.musket.damp.toFixed(2));
     ui.text('locked (S-41)', () => (this.engine.controls.fireLocked ? 'yes' : 'no'));
     // E-21a: mission weapon locks (the `weaponLock` action), for trying the hold-fire cue.
     ui.text(
@@ -1519,6 +1529,8 @@ export interface PlayerMusketSave {
   bayonetFitted?: boolean;
   /** E-20 (older saves: armed). */
   armed?: boolean;
+  /** Lock and powder covered (the `powderDry` action); older saves leave it as it is. */
+  covered?: boolean;
 }
 
 /** `musket.set` / `__game.musket.set` patch. */

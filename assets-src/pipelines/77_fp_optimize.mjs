@@ -18,6 +18,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileS
 import path from 'node:path';
 import { ASSETS_SRC, SPECS_DIR, log, readJson, rel } from './common/state.mjs';
 import { loadGltfSdk } from './common/tools.mjs';
+import { packGlb } from './common/env_glb.mjs';
 
 const STEP = '77_fp_optimize';
 const OUT = path.join(ASSETS_SRC, 'out', 'fp');
@@ -31,38 +32,6 @@ const FP_MOUNT_EYE_BLENDER = [0, -0.19, 1.636]; // camera position in rig space 
 
 const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
 const pad4 = (b, fill) => (b.length % 4 === 0 ? b : Buffer.concat([b, Buffer.alloc(4 - (b.length % 4), fill)]));
-
-/** GLB from glTF JSON + its single data buffer; image URIs stay external (same as 72_optimize_outfit). */
-function packGlb(json, resources) {
-  const withData = json.buffers.map((b, i) => ({ b, i })).filter(({ b }) => b.uri);
-  if (withData.length !== 1) throw new Error(`expected 1 data buffer, found ${withData.length}`);
-  const dataIdx = withData[0].i;
-  if (dataIdx !== 0) {
-    const order = [dataIdx, ...json.buffers.map((_, i) => i).filter((i) => i !== dataIdx)];
-    const remap = new Map(order.map((o, n) => [o, n]));
-    json.buffers = order.map((i) => json.buffers[i]);
-    for (const bv of json.bufferViews ?? []) {
-      bv.buffer = remap.get(bv.buffer);
-      const ext = bv.extensions?.EXT_meshopt_compression;
-      if (ext) ext.buffer = remap.get(ext.buffer);
-    }
-  }
-  const bin = Buffer.from(resources[json.buffers[0].uri]);
-  delete json.buffers[0].uri;
-  const jsonBuf = pad4(Buffer.from(JSON.stringify(json), 'utf8'), 0x20);
-  const binBuf = pad4(bin, 0);
-  const header = Buffer.alloc(12);
-  header.writeUInt32LE(0x46546c67, 0);
-  header.writeUInt32LE(2, 4);
-  header.writeUInt32LE(12 + 8 + jsonBuf.length + 8 + binBuf.length, 8);
-  const jh = Buffer.alloc(8);
-  jh.writeUInt32LE(jsonBuf.length, 0);
-  jh.writeUInt32LE(0x4e4f534a, 4);
-  const bh = Buffer.alloc(8);
-  bh.writeUInt32LE(binBuf.length, 0);
-  bh.writeUInt32LE(0x004e4942, 4);
-  return Buffer.concat([header, jh, jsonBuf, bh, binBuf]);
-}
 
 async function validate(sdk, glb, uri, baseDir) {
   const report = await sdk.validator.validateBytes(new Uint8Array(glb), {
@@ -293,6 +262,88 @@ function cutToArms(prim, armJoint, threshold) {
 }
 
 /**
+ * ART-28: closes the open ends of a garment cut to the arm (the sleeve's shoulder end). The cut leaves a ragged boundary: seen from inside the
+ * near plane in a raised-arm pose it reads as a torn, open sleeve. Each boundary loop gets a centroid vertex and a triangle fan (winding
+ * opposite to the boundary edges' own faces), attributes averaged round the loop (joints and weights taken from the first vertex).
+ */
+function capOpenEnds(prim) {
+  const idxAcc = prim.getIndices();
+  if (!idxAcc) return 0;
+  const idx = idxAcc.getArray();
+  const n = prim.getAttribute('POSITION').getCount();
+  const dir = new Map(); // undirected edge key -> { a, b, count }
+  for (let i = 0; i < idx.length; i += 3) {
+    for (let k = 0; k < 3; k++) {
+      const a = idx[i + k], b = idx[i + ((k + 1) % 3)];
+      const key = a < b ? a * n + b : b * n + a;
+      const e = dir.get(key);
+      if (e) e.count += 1;
+      else dir.set(key, { a, b, count: 1 });
+    }
+  }
+  const next = new Map(); // boundary: from a, an edge a->b in its face; the cap triangle uses b->a
+  for (const e of dir.values()) if (e.count === 1) next.set(e.b, [...(next.get(e.b) ?? []), e.a]);
+  // loops: follow boundary edges reversed (cap winding)
+  const used = new Set();
+  const loops = [];
+  for (const [start] of next) {
+    if (used.has(start)) continue;
+    const loop = [];
+    let cur = start;
+    while (cur !== undefined && !used.has(cur)) {
+      used.add(cur);
+      loop.push(cur);
+      const nx = (next.get(cur) ?? []).find((v) => !used.has(v) || v === start);
+      cur = nx === start ? undefined : nx;
+    }
+    if (loop.length >= 8) loops.push(loop);
+  }
+  if (loops.length < 2) return 0; // one loop could be a wrist opening: leave it
+  // only the shoulder ends: a wrist opening (where the hand comes out) must stay open. Loops whose centroid height is in the top part of the spread.
+  const pos = prim.getAttribute('POSITION').getArray();
+  const cy = loops.map((lp) => lp.reduce((s, v) => s + pos[v * 3 + 1], 0) / lp.length);
+  const hi = Math.max(...cy), lo = Math.min(...cy);
+  const keepLoops = loops.filter((_, i) => hi === lo || cy[i] >= hi - 0.35 * (hi - lo));
+  loops.length = 0;
+  loops.push(...keepLoops);
+  if (loops.length === 0) return 0;
+  const sems = prim.listSemantics();
+  const extra = loops.length;
+  const newIdx = [];
+  const grown = new Map();
+  for (const sem of sems) {
+    const acc = prim.getAttribute(sem);
+    const es = acc.getElementSize();
+    const src = acc.getArray();
+    const dst = new src.constructor((n + extra) * es);
+    dst.set(src);
+    grown.set(sem, { acc, es, dst });
+  }
+  loops.forEach((loop, li) => {
+    const c = n + li;
+    for (const [sem, { es, dst }] of grown) {
+      if (sem.startsWith('JOINTS') || sem.startsWith('WEIGHTS')) {
+        for (let k = 0; k < es; k++) dst[c * es + k] = dst[loop[0] * es + k];
+        continue;
+      }
+      const isInt = !(dst instanceof Float32Array);
+      for (let k = 0; k < es; k++) {
+        let s = 0;
+        for (const v of loop) s += dst[v * es + k];
+        const m = s / loop.length;
+        dst[c * es + k] = isInt ? Math.round(m) : m;
+      }
+    }
+    for (let j = 0; j < loop.length; j++) newIdx.push(loop[j], loop[(j + 1) % loop.length], c);
+  });
+  for (const { acc, dst } of grown.values()) acc.setArray(dst);
+  const total = n + extra;
+  const all = [...idx, ...newIdx];
+  idxAcc.setArray(total > 65535 ? new Uint32Array(all) : new Uint16Array(all));
+  return newIdx.length / 3;
+}
+
+/**
  * ART-16: the arms' skin. The dressed body in the outfit glb is a texture-free placeholder (72), so the first-person view painted one flat
  * tone. The arms now carry the character's own skin maps (base colour, normal, ORM at the 1k canonical tier; the loader swaps the tier
  * folder), referenced by relative URI inside the same pack, on the body's skin-atlas UVs (72 keeps them), so the engine's skin material
@@ -300,12 +351,14 @@ function cutToArms(prim, armJoint, threshold) {
  */
 function giveSkinTextures(doc, skinSpec, skinMat, bodyPrims) {
   for (const prim of bodyPrims) if (!prim.getAttribute('TEXCOORD_0')) throw new Error('arms body has no TEXCOORD_0 (rebuild 72_optimize_outfit: prune keepAttributes)');
-  const dir = path.join(ASSETS_SRC, skinSpec.dir);
+  // ART-25: skinSpec.baseColor {character, dir, uriDir} swaps only the colour map (a Native role's arms take the pool head's complexion; normal and orm stay the hero's)
   const make = (slot) => {
-    const name = `${skinSpec.character}_skin_${slot}`;
+    const sp = slot === 'basecolor' && skinSpec.baseColor ? skinSpec.baseColor : skinSpec;
+    const dir = path.join(ASSETS_SRC, sp.dir);
+    const name = `${sp.character}_skin_${slot}`;
     const file = path.join(dir, `${name}.ktx2`);
-    if (!existsSync(file)) throw new Error(`skin map ${rel(file)} missing (run 70_optimize for ${skinSpec.character})`);
-    return doc.createTexture(name).setImage(readFileSync(file)).setMimeType('image/ktx2').setURI(`${skinSpec.uriDir}/${name}.ktx2`);
+    if (!existsSync(file)) throw new Error(`skin map ${rel(file)} missing (run 70_optimize for ${sp.character})`);
+    return doc.createTexture(name).setImage(readFileSync(file)).setMimeType('image/ktx2').setURI(`${sp.uriDir}/${name}.ktx2`);
   };
   const filters = (info) => info.setMagFilter(9729).setMinFilter(9987).setWrapS(10497).setWrapT(10497);
   skinMat.setBaseColorFactor([1, 1, 1, 1]).setBaseColorTexture(make('basecolor')).setMetallicFactor(1).setRoughnessFactor(1)
@@ -378,7 +431,13 @@ async function arms(sdk, outfits) {
       if (!n.getMesh()) continue;
       if (!n.getName().includes(lodKey) || armSpec.skipParts?.some((sp) => n.getName().endsWith(`_${sp}`))) { n.dispose(); continue; }
       let t = 0;
-      for (const prim of n.getMesh().listPrimitives()) t += cutToArms(prim, n.getName().endsWith('_body') ? bodyJoint : garmentJoint, armSpec.keepWeight);
+      for (const prim of n.getMesh().listPrimitives()) {
+        const tp = cutToArms(prim, n.getName().endsWith('_body') ? bodyJoint : garmentJoint, n.getName().endsWith('_body') ? armSpec.keepWeight : (armSpec.garmentKeepWeight ?? armSpec.keepWeight));
+        t += tp;
+        if (tp > 0 && !n.getName().endsWith('_body')) t += capOpenEnds(prim); // ART-28
+        // ART-25: a mesh with two materials (the leggings and their soft-shoe foot) can keep one primitive and lose the other; an empty one breaks the encoder
+        if (tp === 0) { n.getMesh().removePrimitive(prim); prim.dispose(); }
+      }
       if (t === 0) { n.dispose(); continue; }
       tris += t;
       parts.push({ node: n.getName(), tris: t });
@@ -386,7 +445,7 @@ async function arms(sdk, outfits) {
     // the skin maps and UVs (ART-16)
     const skinMat = root.listMaterials().find((m) => /_skin$/.test(m.getName()));
     const bodyNode = root.listNodes().find((n) => n.getMesh() && n.getName().endsWith('_body'));
-    if (skinMat && bodyNode && armSpec.skin) giveSkinTextures(doc, armSpec.skin, skinMat, bodyNode.getMesh().listPrimitives());
+    if (skinMat && bodyNode && armSpec.skin) giveSkinTextures(doc, variant?.skin ? { ...armSpec.skin, ...variant.skin } : armSpec.skin, skinMat, bodyNode.getMesh().listPrimitives());
     // prop nodes next to the Root bone, then the mount
     const rig = root.listScenes()[0].listChildren().find((n) => n.getName().endsWith('_rig'));
     if (!rig) throw new Error(`${id}: rig node not found`);

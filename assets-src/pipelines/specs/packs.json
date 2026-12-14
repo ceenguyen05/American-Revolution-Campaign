@@ -11,67 +11,113 @@
   "packs": {
     "common": {
       "enabled": true,
-      "label": "Slice characters: five pools (militia-man, civilian-farmer, redcoat-line-infantry, redcoat-light-infantry, redcoat-gunner), their heads, bodies and outfits, the locomotion clips, shared fabric and skin textures",
+      "label": "Starter pack (ART-26): what the first mission needs to open: the male hero body, the locomotion, pose and drill clips, the saddle horse, first-person arms for the farmer and the surtout, the fabric, skin, hair and sky libraries, the eight men's pool heads with every hair variant, the farmer outfit and five pools that wear it (civilian-farmer, militia-man, civilian-artisan, sailor, naval-watch). Every other character is in the cast pack (requires this one), which the client fetches in the background; a pool whose manifest is not loaded yet shows its placeholder until then.",
       "pools": [
-        "militia-man",
         "civilian-farmer",
-        "redcoat-line-infantry",
-        "redcoat-light-infantry",
-        "redcoat-gunner",
-        "continental-private",
-        "continental-sapper",
-        "rifleman",
-        "loyalist-provincial",
-        "loyalist-militia",
-        "hessian-musketeer",
-        "brunswick-grenadier",
-        "french-grenadier",
-        "french-pioneer",
-        "camp-water-carrier",
-        "camp-water-carrier-f",
-        "woman-with-army",
-        "continental-sergeant",
-        "continental-officer",
-        "continental-artillery",
-        "continental-dragoon",
-        "continental-light-infantry",
-        "continental-line",
-        "redcoat-officer",
-        "redcoat-grenadier",
-        "redcoat-drummer",
-        "redcoat-sergeant",
-        "british-dragoon",
-        "british-dragoon-officer",
-        "french-officer",
-        "brunswick-officer",
-        "militia-officer",
-        "militia-winter",
-        "civilian-gentleman",
+        "militia-man",
         "civilian-artisan",
         "sailor",
-        "civilian-woman-working",
-        "civilian-woman-middling"
+        "naval-watch"
       ],
-      "$comment-pools": "A pool entry pulls its manifest (pools/<id>/<id>.pool.json), every glb the manifest names (base body, heads, outfits) and, for each glb, the KTX2 textures it points at, at all three tiers.",
       "assets": [
         "anim/loco_base",
-        "anim/loco_base_f",
         "anim/loco_pose",
         "shared/skin",
         "shared/sky",
-        "fp/guns",
-        "fp/drill",
-        "fp/arms",
         "shared/hair",
-        "horse"
+        "shared/fabric",
+        "fp/drill",
+        "horse",
+        "characters/hero_m"
       ],
+      "files": [
+        "fp/arms/male-civilian-farmer.glb",
+        "fp/arms/civilian-surtout.glb",
+        "characters/pool_m01/pool_m01.hair-club.glb",
+        "characters/pool_m01/pool_m01.hair-natural.glb",
+        "characters/pool_m01/pool_m01.hair-plait.glb",
+        "characters/pool_m01/pool_m01.head.glb",
+        "characters/pool_m02/pool_m02.hair-club.glb",
+        "characters/pool_m02/pool_m02.hair-natural.glb",
+        "characters/pool_m02/pool_m02.hair-plait.glb",
+        "characters/pool_m02/pool_m02.head.glb",
+        "characters/pool_m03/pool_m03.hair-club.glb",
+        "characters/pool_m03/pool_m03.hair-natural.glb",
+        "characters/pool_m03/pool_m03.hair-plait.glb",
+        "characters/pool_m03/pool_m03.head.glb",
+        "characters/pool_m04/pool_m04.hair-club.glb",
+        "characters/pool_m04/pool_m04.hair-natural.glb",
+        "characters/pool_m04/pool_m04.hair-plait.glb",
+        "characters/pool_m04/pool_m04.head.glb",
+        "characters/pool_m05/pool_m05.hair-club.glb",
+        "characters/pool_m05/pool_m05.hair-natural.glb",
+        "characters/pool_m05/pool_m05.hair-plait.glb",
+        "characters/pool_m05/pool_m05.head.glb",
+        "characters/pool_m06/pool_m06.hair-natural.glb",
+        "characters/pool_m06/pool_m06.head.glb",
+        "characters/pool_m07/pool_m07.hair-natural.glb",
+        "characters/pool_m07/pool_m07.head.glb",
+        "characters/pool_m08/pool_m08.hair-natural.glb",
+        "characters/pool_m08/pool_m08.head.glb"
+      ],
+      "$comment-pools": "A pool entry pulls its manifest (pools/<id>/<id>.pool.json), every glb the manifest names (base body, heads, outfits) and, for each glb, the KTX2 textures it points at, at all three tiers.",
       "$comment-assets": "Asset keys taken whole (every runtime file under assets-src/out/<key>: glb, ktx2, json; previews, check sheets, budget reports and texture build manifests are left out).",
       "$comment-art09": "ART-09 added fp/guns (five long arms, LOD0-2, walnut/iron/brass KTX2 maps), fp/drill (23 first-person clips plus the @variant stage clips, fp.manifest.json) and fp/arms (arms-only skinned view-models per outfit, sharing the fabric textures).",
       "$comment-art12": "ART-12 added shared/sky (colour-grade LUTs, moon atlas, Milky Way haze, cloud tile, starfield catalogue inside skies.json): every location set and mission uses it, so it lives in common.",
       "$comment-art15": "ART-15 added shared/hair (strand and curl maps for the period hair); the heads the pools name are now the hair variants characters/<head>/<head>.hair-<variant>.glb.",
       "$comment-art10": "ART-10 added horse (bay saddle horse, articulated rigid parts on pivot empties, LOD0-2 plus horse.kit.json with anchors, pivots and gait data; own work). The engine horse view replaces its placeholder with it.",
       "$comment-art17": "ART-17 added the later cast: pools continental-private (Rhode Island heads), continental-sapper, rifleman, loyalist-provincial, loyalist-militia, hessian-musketeer, brunswick-grenadier, french-grenadier, french-pioneer, camp-water-carrier, camp-water-carrier-f, woman-with-army (hero_f body, three women heads), and the retargeted clip set anim/loco_base_f. The common Low ceiling was raised from 30 to 42 MB for this (lead decision, ADR 0010 table).",
-      "$comment-art21": "ART-21 added the character backlog: 21 pools for the mission character ids that had none (officers of five armies and the militia, Continental sergeants, artillery, dragoons, light infantry, grenadiers, drummers, winter militia, sailors, artisans, gentlemen, two women's pools) on the built outfits plus the new officer-coat outfit; and 7 first-person arms variants (fp/arms)."
+      "$comment-art21": "ART-21 added the character backlog: 21 pools for the mission character ids that had none (officers of five armies and the militia, Continental sergeants, artillery, dragoons, light infantry, grenadiers, drummers, winter militia, sailors, artisans, gentlemen, two women's pools) on the built outfits plus the new officer-coat outfit; and 7 first-person arms variants (fp/arms).",
+      "$comment-art24": "ART-24 added the six M16 Oriskany pools (oneida-man, seneca-man, mohawk-man, oneida-woman and the role outfits haudenosaunee-trade-cloth and haudenosaunee-trade-cloth-f): two outfits, one new woman head (pool_f04) and one first-person arms set (haudenosaunee-trade-cloth). The plain kit of docs/research/native-dress-oriskany.md: no paint, feather, headdress or regalia.",
+      "$comment-art25": "ART-25 added the M1 Lenape pools (lenape-man, lenape-woman and the role outfits lenape-plain and lenape-plain-f: one new outfit, lenape-plain, the woman's cut reusing the plain garments of haudenosaunee-trade-cloth-f in natural colours) and the M2/M3 Ulster emigrant pools (ulster-emigrant, ulster-emigrant-f: pools on the farmer and woman-with-army outfits, no new glb) and the M6 pools highland-soldier (one pool, two looks: the new highland-42nd outfit and british-line-infantry) and packhorse-driver (new outfit). LOD1 face morphs are dropped from every shipped head (specs/hair/heads.json dropMorphLods).",
+      "$comment-art26": "ART-26 split the former 42 MB common pack (measured numbers in docs/workers/art-director.md and docs/DEPLOY.md). Head glb and hair variants are separate files since ART-26. Asset keys are never split between packs: cast leaves out every file whose key this pack holds.",
+      "blobTiers": [
+        "1k",
+        "2k"
+      ]
+    },
+    "cast-m10": {
+      "enabled": true,
+      "label": "M10 cast slice (ART-34, ADR 0028 fallback): the nine pools the first mission shows beyond the starter (civilian-boy, civilian-gentleman, civilian-surtout, the two women, redcoat light infantry, line infantry, officer and sergeant), their outfits and heads, the woman body and clips, and the guns. Requires the starter. Fetched with the starter before M10 starts so the mission is dressed from the first frame; the rest of the cast (pack cast, which requires this one) streams in behind it.",
+      "requires": [
+        "common"
+      ],
+      "pools": [
+        "civilian-boy",
+        "civilian-gentleman",
+        "civilian-surtout",
+        "civilian-woman-middling",
+        "civilian-woman-working",
+        "redcoat-light-infantry",
+        "redcoat-line-infantry",
+        "redcoat-officer",
+        "redcoat-sergeant"
+      ],
+      "assets": [
+        "anim/loco_base_f",
+        "characters/hero_f",
+        "fp/guns"
+      ],
+      "blobTiers": [
+        "1k",
+        "2k"
+      ]
+    },
+    "set-01-atlantic": {
+      "enabled": true,
+      "label": "Atlantic crossing set, M2 map 1 (ART-25: empty kit manifest, no assets yet): the merchant ship's between-decks and weather deck on a bounded 60 x 24 m map (layout set-01-atlantic-m1). No assets are built yet: the layout draws placeholder pieces from src/level/props.ts (hull sides, deck, stair, mast, bunks, casks). Switch enabled on and list the ship-interior kit keys here when it exists (an asset key belongs to one pack; ships/somerset stays in set-04-boston).",
+      "assets": [
+        "env-atlantic"
+      ],
+      "blobTiers": []
+    },
+    "set-02-philadelphia": {
+      "enabled": true,
+      "label": "Philadelphia waterfront set, M2 map 2 and M3 (ART-26: empty kit manifest, no assets yet; the location plan is 11 packs).",
+      "assets": [
+        "env-philadelphia"
+      ],
+      "blobTiers": []
     },
     "set-05-lexington": {
       "enabled": true,
@@ -101,7 +147,7 @@
     },
     "set-03-frontier": {
       "enabled": true,
-      "label": "Frontier location set (ART-05e/ART-10 merged pass): log cabin and crib, stockade with gate, shed, farmhouse, rail fences and post-and-rail, grain crop, five summer trees (oak, chestnut, pine) with LOD1 and billboard impostors. Serves the frontier mission maps (set-03-frontier-m1). Self-contained texture copy.",
+      "label": "Frontier location set (ART-05e/ART-10 merged pass): log cabin and crib, stockade with gate, shed, farmhouse, rail fences and post-and-rail, grain crop, five summer trees (oak, chestnut, pine) with LOD1 and billboard impostors. Serves the frontier mission maps (terrain crops set-03-frontier-m1 to m7; M6 Edge Hill is m7 and takes set-11-props for flour stacks, litters and the packhorse flour load). Self-contained texture copy.",
       "assets": [
         "env-frontier",
         "shared/env-frontier"
@@ -161,15 +207,17 @@
     },
     "set-06-new-york": {
       "enabled": true,
-      "label": "New York location set, M14 the Brooklyn ferry shore (August 1776) and M24 lower Manhattan (November 1783) (ART-21): brick row houses, a gentry house, a Fraunces Tavern type, the Corporation House, a City Hall type, warehouses, shipyard and market sheds, wharves and the Hudson quay; the burned district (house and church shells, standing chimneys, burnt foundations, canvas huts); the empty plinth and iron railing of Bowling Green; a dismounted gun and Fort George wall pieces; fences and a fieldstone wall. Serves set-06-new-york-m1 (Brooklyn ferry) and -m2 (lower Manhattan). Elms and oaks come from the shared tree kits; a transport ship at the quay is in the ships pack. Self-contained texture copy.",
+      "label": "New York location set, M14 the Brooklyn ferry shore (August 1776) and M24 lower Manhattan (November 1783) (ART-21): brick row houses, a gentry house, a Fraunces Tavern type, the Corporation House, a City Hall type, warehouses, shipyard and market sheds, wharves and the Hudson quay; the burned district (house and church shells, standing chimneys, burnt foundations, canvas huts); the empty plinth and iron railing of Bowling Green; a dismounted gun and Fort George wall pieces; fences and a fieldstone wall. Serves set-06-new-york-m1 (Brooklyn ferry) and -m2 (lower Manhattan). Elms and oaks come from the shared tree kits; a merchant transport (ART-32, ships/transport: ship_merchant_transport) lies off the Hudson quay. Self-contained texture copy.",
       "assets": [
         "env-newyork",
-        "shared/env-newyork"
+        "shared/env-newyork",
+        "ships/transport"
       ],
       "blobTiers": [
         "1k",
         "2k"
-      ]
+      ],
+      "$comment-art32": "ART-32 added ships/transport (the merchant transport for the M24 quay: glb with LOD0-2, its own canvas and ratline textures, ship.kit.json; no impostor). Its hull and spars point at the boards and timber textures already in shared/env-newyork."
     },
     "set-10-yorktown": {
       "enabled": true,
@@ -177,6 +225,108 @@
       "assets": [
         "env-yorktown",
         "shared/env-yorktown"
+      ],
+      "blobTiers": [
+        "1k",
+        "2k"
+      ]
+    },
+    "cast": {
+      "enabled": true,
+      "label": "Cast pack (ART-26): every other shared character pool (the M10 slice, pack cast-m10, holds the nine pools of the first mission) (British, Continental, Loyalist, German, French, Native, Act I and the women), the other heads, the woman body and clips, the other outfits, the guns and the other first-person arms. Requires the starter (common) and the M10 slice (cast-m10): its glbs point at the starter's bodies, heads, fabric and skin textures. The client fetches it in the background after the first mission has started and before a mission that needs it.",
+      "requires": [
+        "common",
+        "cast-m10"
+      ],
+      "pools": [
+        "militia-minuteman",
+        "redcoat-drummer",
+        "redcoat-grenadier",
+        "redcoat-gunner",
+        "continental-private",
+        "continental-sapper",
+        "rifleman",
+        "loyalist-provincial",
+        "loyalist-militia",
+        "hessian-musketeer",
+        "brunswick-grenadier",
+        "french-grenadier",
+        "french-pioneer",
+        "camp-water-carrier",
+        "camp-water-carrier-f",
+        "woman-with-army",
+        "continental-sergeant",
+        "continental-officer",
+        "continental-artillery",
+        "continental-dragoon",
+        "continental-light-infantry",
+        "continental-line",
+        "british-dragoon",
+        "british-dragoon-officer",
+        "french-officer",
+        "brunswick-officer",
+        "militia-officer",
+        "militia-winter",
+        "oneida-man",
+        "seneca-man",
+        "mohawk-man",
+        "oneida-woman",
+        "haudenosaunee-trade-cloth",
+        "haudenosaunee-trade-cloth-f",
+        "lenape-man",
+        "lenape-woman",
+        "lenape-plain",
+        "lenape-plain-f",
+        "ulster-emigrant",
+        "ulster-emigrant-f",
+        "highland-soldier",
+        "packhorse-driver",
+        "virginia-provincial",
+        "french-marine",
+        "canadian-militia",
+        "trade-cloth-man",
+        "tea-party-man",
+        "tea-party-disguise",
+        "civilian-gown",
+        "militia-farmer",
+        "militia-summer",
+        "civilian-boatman",
+        "british-highlander"
+      ],
+      "assets": [],
+      "files": [
+        "fp/arms/british-gunner.glb",
+        "fp/arms/british-light-infantry.glb",
+        "fp/arms/british-line-infantry.glb",
+        "fp/arms/brunswick-grenadier.glb",
+        "fp/arms/continental-light-infantry.glb",
+        "fp/arms/continental-worn.glb",
+        "fp/arms/french-grenadier.glb",
+        "fp/arms/haudenosaunee-trade-cloth.glb",
+        "fp/arms/hessian-musketeer.glb",
+        "fp/arms/hunting-shirt.glb",
+        "fp/arms/lenape-plain.glb",
+        "fp/arms/militia-minuteman.glb",
+        "fp/arms/militia-winter.glb",
+        "fp/arms/sailor.glb",
+        "characters/pool_m09/pool_m09.hair-natural.glb",
+        "characters/pool_m09/pool_m09.head.glb",
+        "characters/pool_m10/pool_m10.hair-natural.glb",
+        "characters/pool_m10/pool_m10.head.glb",
+        "characters/pool_m11/pool_m11.hair-natural.glb",
+        "characters/pool_m11/pool_m11.head.glb",
+        "characters/pool_m12/pool_m12.hair-natural.glb",
+        "characters/pool_m12/pool_m12.head.glb",
+        "characters/pool_f01/pool_f01.hair-natural.glb",
+        "characters/pool_f01/pool_f01.head.glb",
+        "characters/pool_f02/pool_f02.hair-natural.glb",
+        "characters/pool_f02/pool_f02.head.glb",
+        "characters/pool_f03/pool_f03.hair-natural.glb",
+        "characters/pool_f03/pool_f03.head.glb",
+        "characters/pool_f04/pool_f04.hair-natural.glb",
+        "characters/pool_f04/pool_f04.head.glb",
+        "characters/pool_c01/pool_c01.hair-natural.glb",
+        "characters/pool_c01/pool_c01.head.glb"
       ],
       "blobTiers": [
         "1k",

@@ -58,6 +58,8 @@ const MAX_PRIME_KINDS = 12;
 
 /** How far under the ground a stand-in sits, m (depth-hidden, still inside the shadow box). */
 const PRIME_DEPTH = 2.5;
+/** A waiting man must be this much nearer (m) than the farthest dressed man to take his place. */
+const CAP_SWAP_MARGIN = 6;
 
 /** What `whenReady()` resolves to. */
 export interface CrowdReady {
@@ -161,6 +163,7 @@ export class DressedCrowd {
     primed: 0,
     primeBatches: 0,
     primeMs: 0,
+    capSwaps: 0,
   };
   private readonly now: () => number;
   private readonly pacer: FramePacer;
@@ -175,6 +178,14 @@ export class DressedCrowd {
   /** Frames since the last man was made or a batch ended (first draws settle). */
   private quietFrames = 0;
   private lastNeedy = 0;
+  /** Men whose pack is still arriving whole (E-next); they are not waited for. */
+  private lastHeld = 0;
+  /** Men left as capsules by the dressed-man cap (E-14). */
+  private lastCapped = 0;
+  /** The farthest dressed man from the focus, cached for the frame (`farStale` after any change). */
+  private farStale = true;
+  private farId = '';
+  private farDist = -1;
 
   constructor(private readonly o: DressedOptions) {
     this.attach = { ...ATTACH_DEFAULTS, ...o.attach };
@@ -273,9 +284,22 @@ export class DressedCrowd {
       else needy.push(a);
     }
     for (const [id, slot] of this.slots) if (!seen.has(id)) this.drop(id, slot);
+    // A cap lowered at run time (the panel, a preset change) sheds the farthest men at once.
+    const cap = this.o.budget.crowd ?? Number.POSITIVE_INFINITY;
+    this.farStale = true;
+    while (this.slots.size > cap && this.slots.size > 0) {
+      this.farthest(focus);
+      const far = this.slots.get(this.farId);
+      if (!far) break;
+      this.drop(this.farId, far);
+      this.stats.capSwaps++;
+    }
     // 2. Make them under the budget; kinds not yet compiled wait for their stand-in.
     let made = 0;
     let waiting = 0;
+    let held = 0;
+    let capped = 0;
+    this.farStale = true;
     if (needy.length > 0) {
       this.rank(needy, focus);
       let worked = 0;
@@ -286,6 +310,17 @@ export class DressedCrowd {
         if (!entry) continue; // no pool: a capsule for good
         const status = this.o.dresser.status(entry, a.character);
         if (status === 'failed' || status === 'none') continue; // ADR 0012: a capsule for good
+        if (status === 'deferred') {
+          held++; // its pack is still coming whole; the muster does not wait for it
+          continue;
+        }
+        // Perf: no more dressed men than the preset allows (Low 60). A man beyond the cap stays a
+        // capsule unless he is clearly nearer than the farthest dressed man (the muster ignores him).
+        const full = this.slots.size >= cap;
+        if (full && !this.nearerThanFarthest(a, focus)) {
+          capped++;
+          continue;
+        }
         waiting++;
         if (status === 'loading' || stop) continue;
         const overBudget = worked > 0 && this.now() - t0 >= frame.budgetMs;
@@ -306,6 +341,11 @@ export class DressedCrowd {
         }
         const asset = this.timed('composeMs', () => this.o.dresser.request(entry, a.character));
         if (!asset) continue;
+        if (full && !this.evictFarthestFor(a, focus)) {
+          capped++;
+          waiting--;
+          continue;
+        }
         this.timed('makeMs', () => this.make(a, asset));
         worked++;
         made++;
@@ -313,6 +353,8 @@ export class DressedCrowd {
       }
     }
     this.lastNeedy = waiting;
+    this.lastHeld = held;
+    this.lastCapped = capped;
     this.pumpPrime(t0, frame.budgetMs);
     if (made > 0) this.o.onMade?.();
     this.quietFrames = made > 0 || this.batch !== null ? 0 : this.quietFrames + 1;
@@ -411,6 +453,39 @@ export class DressedCrowd {
       });
   }
 
+  /** Finds the farthest dressed man from `focus` (cached until a man is made or dropped). */
+  private farthest(focus: { x: number; z: number }): number {
+    if (this.farStale) {
+      this.farStale = false;
+      this.farId = '';
+      this.farDist = -1;
+      for (const [id, s] of this.slots) {
+        const d = Math.hypot(s.agent.st.x - focus.x, s.agent.st.z - focus.z);
+        if (d > this.farDist) {
+          this.farDist = d;
+          this.farId = id;
+        }
+      }
+    }
+    return this.farDist;
+  }
+
+  /** True when `a` is nearer than the farthest dressed man by more than the swap margin. */
+  private nearerThanFarthest(a: NpcAgent, focus: { x: number; z: number }): boolean {
+    const d = Math.hypot(a.st.x - focus.x, a.st.z - focus.z);
+    return d + CAP_SWAP_MARGIN < this.farthest(focus);
+  }
+
+  /** Drops the farthest dressed man to make room for `a`, when `a` is clearly nearer. */
+  private evictFarthestFor(a: NpcAgent, focus: { x: number; z: number }): boolean {
+    if (!this.nearerThanFarthest(a, focus)) return false;
+    const slot = this.slots.get(this.farId);
+    if (!slot) return false;
+    this.drop(this.farId, slot);
+    this.stats.capSwaps++;
+    return true;
+  }
+
   private make(a: NpcAgent, asset: CharacterAsset): Slot {
     const ch = new AnimatedCharacter(asset, { footIk: false, lod: 3, heading: a.st.heading });
     ch.farPart = (part) => !FACE_PARTS.has(part);
@@ -431,11 +506,13 @@ export class DressedCrowd {
     };
     slot.remove = this.o.anim.add(ch, (c) => this.drive(slot, c));
     this.slots.set(a.id, slot);
+    this.farStale = true;
     this.stats.made++;
     return slot;
   }
 
   private drop(id: string, slot: Slot): void {
+    this.farStale = true;
     slot.remove();
     slot.ch.dispose();
     this.slots.delete(id);
@@ -539,6 +616,9 @@ export class DressedCrowd {
       budget: { ...this.o.budget },
       governor: this.governor,
       queued: this.lastNeedy,
+      held: this.lastHeld,
+      capped: this.lastCapped,
+      cap: this.o.budget.crowd ?? null,
       priming: this.batch !== null || this.primeQueue.size > 0,
       ready: this.idle(),
       waiters: this.waiters.length,

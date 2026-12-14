@@ -13,28 +13,40 @@
  * its parts are in and null while they load (the crowd keeps a placeholder meanwhile).
  */
 import {
+  BufferAttribute,
   Group,
   Skeleton,
   SkinnedMesh,
+  type BufferGeometry,
   type Material,
   type MeshStandardMaterial,
   type Object3D,
   type WebGPURenderer,
 } from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { PackLoader } from '../../core/assets/pack-loader';
 import type { TierId } from '../../core/assets/pack-format';
 import { log } from '../../core/log';
 import type { CharacterAsset } from '../../render/anim/assets';
 import { loadPackGltf } from '../../render/pack-gltf';
-import type { PoolEntry, PoolManifest } from './pool-source';
+import type { PoolEntry, PoolHead, PoolManifest } from './pool-source';
 
 const LOD_FACE_RE = /_LOD[23]_/;
+/** An outfit mesh name: `<outfit>_LOD<n>_<part>`. */
+const LOD_PART_RE = /_LOD\d_/;
+const LOD_OF_RE = /_LOD(\d)_/;
+/** Outfit parts of one material are drawn as one mesh from this LOD on (LOD0 stays as built). */
+export const MERGE_FROM_LOD = 1;
 
 /** Garment materials per colourway, shared by every member wearing it. */
 export class ColorwayMaterials {
   private readonly made = new Map<string, Material>();
   private readonly partOfMaterial = new Map<string, string>();
+  /** Joined outfit geometry by the source geometries it joins (null: they could not be joined). */
+  readonly merged = new Map<string, BufferGeometry | null>();
+  /** Meshes (draws) the joining took off the men composed so far (debug). */
+  mergedAway = 0;
 
   constructor(private readonly manifest: PoolManifest) {
     for (const outfit of Object.values(manifest.outfits))
@@ -62,6 +74,26 @@ export class ColorwayMaterials {
     return m;
   }
 
+  /**
+   * ART-27: the skin material of a colourway that tints skin (`skinTint`, a linear RGB factor,
+   * the tea-party disguise), or `original` itself when it does not. One clone per original and
+   * colourway, shared by the members who wear it; the shared head material is never changed.
+   */
+  skin(original: Material, colorway: string): Material {
+    const tint = this.manifest.colorways[colorway]?.skinTint;
+    if (!tint) return original;
+    const key = `skin/${colorway}/${original.uuid}`;
+    let m = this.made.get(key);
+    if (!m) {
+      const c = original.clone() as MeshStandardMaterial;
+      c.color.setRGB(c.color.r * tint[0], c.color.g * tint[1], c.color.b * tint[2]);
+      c.name = `${original.name}@${colorway}`;
+      this.made.set(key, c);
+      m = c;
+    }
+    return m;
+  }
+
   get count(): number {
     return this.made.size;
   }
@@ -69,12 +101,23 @@ export class ColorwayMaterials {
   dispose(): void {
     for (const m of this.made.values()) m.dispose();
     this.made.clear();
+    for (const g of this.merged.values()) g?.dispose();
+    this.merged.clear();
   }
+}
+
+/** Pack path of the hair glb an entry wears (ART-26), or null for a bare head: the `.hair-<variant>.glb` in its file list, else the head's default. */
+export function hairPathOf(entry: PoolEntry, head: PoolHead | undefined): string | null {
+  for (const lod of entry.lods)
+    for (const f of lod.files) if (/\.hair-[^/]+\.glb$/.test(f)) return f;
+  return head?.hair?.glb ?? null;
 }
 
 export interface ComposeSources {
   /** The entry's head glb scene (skeleton plus head parts). */
   head: Object3D;
+  /** The hair glb scene (hair meshes per LOD skinned to the head's bones), or null/absent for a bare head. */
+  hair?: Object3D | null;
   /** The outfit glb scene (body and garment meshes per LOD, same bone names). */
   outfit: Object3D;
   /** The base character's scene (supplies the LOD2 and LOD3 face parts). */
@@ -97,6 +140,84 @@ function skinnedMeshes(root: Object3D): SkinnedMesh[] {
   return out;
 }
 
+/** True when two skinned meshes are bound to the same bones with the same inverse bind matrices. */
+function sameBinding(a: SkinnedMesh, b: SkinnedMesh): boolean {
+  const ab = a.skeleton.bones;
+  const bb = b.skeleton.bones;
+  if (ab.length !== bb.length || !a.bindMatrix.equals(b.bindMatrix)) return false;
+  for (let i = 0; i < ab.length; i++) {
+    if (ab[i]!.name !== bb[i]!.name) return false;
+    if (!a.skeleton.boneInverses[i]!.equals(b.skeleton.boneInverses[i]!)) return false;
+  }
+  return true;
+}
+
+/**
+ * mergeGeometries over what the geometries have in common: the glb parts do not all carry the
+ * same optional attributes (`tangent`), and a mismatch would make three log an error and fail.
+ */
+export function mergeCommon(geometries: BufferGeometry[]): BufferGeometry | null {
+  const first = geometries[0]!;
+  const names = Object.keys(first.attributes).filter((n) =>
+    geometries.every((g) => g.attributes[n] !== undefined),
+  );
+  if (!geometries.every((g) => (g.index !== null) === (first.index !== null))) return null;
+  // Quantised glb parts may store one attribute as Int16 and another part's as Float32 (uv,
+  // position): attributes that differ in storage are widened to Float32 (skin indices to Uint16).
+  const unify = new Set<string>();
+  for (const n of names) {
+    const a = first.attributes[n]!;
+    for (const g of geometries) {
+      const b = g.attributes[n]!;
+      if (
+        a.array.constructor !== b.array.constructor ||
+        a.normalized !== b.normalized ||
+        a.itemSize !== b.itemSize
+      )
+        unify.add(n);
+    }
+  }
+  const trimmed = geometries.map((g) => {
+    if (Object.keys(g.attributes).length === names.length && unify.size === 0) return g;
+    const c = g.clone();
+    for (const n of Object.keys(c.attributes)) if (!names.includes(n)) c.deleteAttribute(n);
+    for (const n of unify) {
+      const src = c.attributes[n]!;
+      const wide =
+        n === 'skinIndex'
+          ? new Uint16Array(src.count * src.itemSize)
+          : new Float32Array(src.count * src.itemSize);
+      for (let v = 0; v < src.count; v++) {
+        wide[v * src.itemSize] = src.getX(v);
+        if (src.itemSize > 1) wide[v * src.itemSize + 1] = src.getY(v);
+        if (src.itemSize > 2) wide[v * src.itemSize + 2] = src.getZ(v);
+        if (src.itemSize > 3) wide[v * src.itemSize + 3] = src.getW(v);
+      }
+      c.setAttribute(n, new BufferAttribute(wide, src.itemSize));
+    }
+    return c;
+  });
+  const joined = mergeGeometries(trimmed);
+  for (let i = 0; i < trimmed.length; i++) if (trimmed[i] !== geometries[i]) trimmed[i]!.dispose();
+  return joined;
+}
+
+/** The joined geometry of parts that share a binding (cached by its sources), or null if they cannot join. */
+function joinGeometries(
+  sources: SkinnedMesh[],
+  materials: ColorwayMaterials,
+): BufferGeometry | null {
+  const first = sources[0]!;
+  if (!sources.every((s) => sameBinding(first, s))) return null;
+  const key = sources.map((s) => s.geometry.uuid).join('+');
+  let geometry = materials.merged.get(key);
+  if (geometry === undefined) {
+    geometry = mergeCommon(sources.map((s) => s.geometry));
+    materials.merged.set(key, geometry);
+  }
+  return geometry;
+}
+
 /**
  * One member's template. `head` is cloned (its skeleton is the member's); outfit and base
  * meshes share their geometry and are bound to the clone's bones.
@@ -110,19 +231,30 @@ export function composeMember(
   const head = manifest.heads[entry.head];
   if (!head) throw new Error(`pool ${manifest.id}: no head ${entry.head}`);
   const root = cloneSkinned(src.head) as Group;
+  // ART-25: a child is a head on the adult rig scaled as a whole (civilian-boy: 0.74).
+  if (head.scale !== undefined && head.scale > 0 && head.scale !== 1)
+    root.scale.setScalar(head.scale);
   const meshes = skinnedMeshes(root);
   const skeleton = meshes[0]?.skeleton;
   if (!skeleton) throw new Error(`head ${entry.head}: no skinned mesh`);
   let skin: Material | null = null;
   for (const m of meshes) {
     const mat = m.material as Material;
-    if (mat.name === head.skinMaterial) skin = mat;
+    if (mat.name === head.skinMaterial) {
+      // The face and the body share one (tinted) skin material, so face and hands match.
+      skin = materials.skin(mat, entry.colorway);
+      m.material = skin;
+    }
   }
   const byName = new Map(skeleton.bones.map((b) => [b.name, b]));
   let unbound = 0;
   const added: string[] = [];
-  const add = (source: SkinnedMesh, material: Material): void => {
-    const mesh = new SkinnedMesh(source.geometry, material);
+  const add = (
+    source: SkinnedMesh,
+    material: Material,
+    geometry: BufferGeometry = source.geometry,
+  ): void => {
+    const mesh = new SkinnedMesh(geometry, material);
     mesh.name = source.name;
     const bones = source.skeleton.bones.map((b) => {
       const own = byName.get(b.name);
@@ -133,14 +265,43 @@ export function composeMember(
     mesh.bind(new Skeleton(bones, source.skeleton.boneInverses), source.bindMatrix);
     added.push(mesh.name);
   };
+  // ART-26: the hair is its own file now; each mesh binds to the head's skeleton and keeps its own material.
+  if (src.hair) for (const s of skinnedMeshes(src.hair)) add(s, s.material as Material);
+  // ART-24: parts this colourway does not wear (a bare-headed man: `hide: ['hat']`) are not composed.
+  const hidden = manifest.colorways[entry.colorway]?.hide ?? [];
+  // Perf (Low audit): from MERGE_FROM_LOD on, the outfit parts of one LOD that wear the same
+  // material are one mesh (one draw instead of several). The joined geometry is cached per outfit.
+  const pending = new Map<string, Array<{ source: SkinnedMesh; material: Material }>>();
   for (const s of skinnedMeshes(src.outfit)) {
     const isBody = s.name.endsWith('_body');
-    add(
-      s,
-      isBody
-        ? (skin ?? (s.material as Material))
-        : materials.get(s.material as Material, entry.colorway),
-    );
+    if (!isBody && hidden.some((part) => s.name.endsWith(`_${part}`) && LOD_PART_RE.test(s.name)))
+      continue;
+    const material = isBody
+      ? (skin ?? (s.material as Material))
+      : materials.get(s.material as Material, entry.colorway);
+    const lod = Number(LOD_OF_RE.exec(s.name)?.[1] ?? 0);
+    if (lod < MERGE_FROM_LOD) {
+      add(s, material);
+      continue;
+    }
+    const key = `${lod}|${material.uuid}`;
+    const group = pending.get(key);
+    if (group) group.push({ source: s, material });
+    else pending.set(key, [{ source: s, material }]);
+  }
+  for (const group of pending.values()) {
+    const first = group[0]!;
+    const joined =
+      group.length > 1
+        ? joinGeometries(
+            group.map((p) => p.source),
+            materials,
+          )
+        : null;
+    if (joined) {
+      add(first.source, first.material, joined);
+      materials.mergedAway += group.length - 1;
+    } else for (const p of group) add(p.source, p.material);
   }
   for (const s of skinnedMeshes(src.base))
     if (LOD_FACE_RE.test(s.name) && !s.name.endsWith('_body')) add(s, s.material as Material);
@@ -171,13 +332,25 @@ export class PoolDresser {
   private readonly materials = new Map<string, ColorwayMaterials>();
   private readonly failed = new Set<string>();
   private readonly bases = new Map<string, CharacterAsset | null | 'loading'>();
+  /** Men seen waiting for a held pack; their files start the moment it is released. */
+  private readonly heldEntries = new Set<string>();
   /** Files requested, files in, templates composed, failures (debug). */
-  readonly stats = { requested: 0, loaded: 0, composed: 0, failed: 0 };
+  readonly stats = { requested: 0, loaded: 0, composed: 0, failed: 0, mergedMeshes: 0 };
 
   constructor(private readonly opts: DresserOptions) {}
 
+  /** The loader's hold (a test may pass no loader at all). */
+  private packHeld(path: string): boolean {
+    return this.opts.packs?.isHeld(path) === true;
+  }
+
+  /** True while the pack holding `path` is being downloaded whole in the background. */
+  private held(path: string): boolean {
+    return !this.files.has(path) && this.packHeld(path);
+  }
+
   private file(path: string): void {
-    if (this.files.has(path)) return;
+    if (this.files.has(path) || this.packHeld(path)) return;
     this.stats.requested++;
     const load =
       this.opts.load ??
@@ -231,6 +404,8 @@ export class PoolDresser {
     const outfit = m?.outfits[entry.outfit];
     if (head) this.file(head.glb);
     if (outfit) this.file(outfit.glb);
+    const hair = hairPathOf(entry, head);
+    if (hair) this.file(hair);
   }
 
   /**
@@ -251,6 +426,10 @@ export class PoolDresser {
     const o = this.loaded.get(outfit.glb);
     const base = this.baseFor(m);
     if (!h || !o || !base) return null;
+    // The hair: wait for it; if its file failed the man is made bald rather than left a placeholder.
+    const hairPath = hairPathOf(entry, head);
+    const hair = hairPath ? this.loaded.get(hairPath) : undefined;
+    if (hairPath && !hair && !this.failed.has(hairPath)) return null;
     let mats = this.materials.get(pool);
     if (!mats) {
       mats = new ColorwayMaterials(m);
@@ -258,7 +437,7 @@ export class PoolDresser {
     }
     try {
       const composed = composeMember(
-        { head: h.scene, outfit: o.scene, base: base.template },
+        { head: h.scene, outfit: o.scene, base: base.template, hair: hair?.scene ?? null },
         entry,
         m,
         mats,
@@ -274,6 +453,9 @@ export class PoolDresser {
       };
       this.assets.set(entry.id, asset);
       this.stats.composed++;
+      let away = 0;
+      for (const set of this.materials.values()) away += set.mergedAway;
+      this.stats.mergedMeshes = away;
       return asset;
     } catch (error) {
       this.failed.add(entry.id);
@@ -288,7 +470,7 @@ export class PoolDresser {
    * the composition failed: the man stays a placeholder for good) or 'none' (no such head or
    * outfit in the manifest). Does not compose.
    */
-  status(entry: PoolEntry, pool: string): 'ready' | 'loading' | 'failed' | 'none' {
+  status(entry: PoolEntry, pool: string): 'ready' | 'loading' | 'failed' | 'none' | 'deferred' {
     if (this.assets.has(entry.id)) return 'ready';
     if (this.failed.has(entry.id)) return 'failed';
     const m = this.opts.manifests.get(pool);
@@ -296,11 +478,20 @@ export class PoolDresser {
     const outfit = m?.outfits[entry.outfit];
     if (!m || !head || !outfit) return 'none';
     if (this.failed.has(head.glb) || this.failed.has(outfit.glb)) return 'failed';
+    // E-next: the pack is coming whole in the background; do not fetch its files one by one now.
+    const hairHeld = hairPathOf(entry, head);
+    if (this.held(head.glb) || this.held(outfit.glb) || (hairHeld && this.held(hairHeld))) {
+      this.heldEntries.add(entry.id);
+      return 'deferred';
+    }
+    if (this.heldEntries.delete(entry.id)) this.preload(entry, pool);
     if (m.base.character !== this.opts.base.id) {
       const b = this.bases.get(m.base.character);
       if (b === null || (b === undefined && !this.opts.loadBase)) return 'failed';
       if (!b || b === 'loading') return 'loading';
     }
+    const hairPath = hairPathOf(entry, head);
+    if (hairPath && !this.loaded.has(hairPath) && !this.failed.has(hairPath)) return 'loading';
     return this.loaded.has(head.glb) && this.loaded.has(outfit.glb) ? 'ready' : 'loading';
   }
 

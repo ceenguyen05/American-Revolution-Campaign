@@ -342,7 +342,9 @@ describe('leaf-season paints', () => {
     expect(leafSpecies('tree_sa_maple_b')).toBe('maple');
     expect(leafSpecies('tree_fr_chestnut')).toBe('chestnut');
     expect(leafSpecies('tree_fr_pine_a')).toBeNull();
-    expect(leafSpecies('tree_elm_a')).toBeNull();
+    // ART-25: elm and apple have a leaf atlas of their own now.
+    expect(leafSpecies('tree_elm_a')).toBe('elm');
+    expect(leafSpecies('tree_pine_a')).toBeNull();
     expect(bakedPaint('env_tree_leaf__summer_oak_a')).toBe('summer_oak_a');
     expect(bakedPaint('env_bark_oak')).toBeNull();
   });
@@ -404,8 +406,10 @@ describe('leaf-season paints', () => {
     imp.add(new Mesh(new BoxGeometry(1, 1, 1), mat));
     const out = tintImpostor(imp, [2, 1, 0.5]);
     const m = (out.children[0] as Mesh).material as MeshStandardMaterial;
-    expect(m.color.r).toBeCloseTo(1);
-    expect(m.color.b).toBeCloseTo(0.25);
+    // The tint is the exact paint ratio now (no peak normalisation).
+    expect(m.color.r).toBeCloseTo(2);
+    expect(m.color.g).toBeCloseTo(1);
+    expect(m.color.b).toBeCloseTo(0.5);
     expect(mat.color.r).toBe(1);
     expect(mat.color.b).toBe(1);
   });

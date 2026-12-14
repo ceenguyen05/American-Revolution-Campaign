@@ -52,19 +52,22 @@ function headInfo(hid, base, hair = null) {
   if (!cspec.pool?.headOnly || cspec.pool.base !== base) throw new Error(`${hid}: not a head-only pool character on ${base}`);
   const budget = readJson(path.join(OUT, 'characters', hid, `${hid}.budget.json`));
   if (!budget.ok) throw new Error(`${hid}: budget report not ok (${budget.failures.join('; ')})`);
+  const texBytes = Object.fromEntries(TIERS.map((t) => [t, budget.downloadBytesPerTier[t] - budget.glbBytes]));
   const bytes = Object.fromEntries(TIERS.map((t) => [t, budget.downloadBytesPerTier[t]]));
   const lods = Object.fromEntries(budget.lods.map((l) => [String(l.lod), [...l.nodes].sort()]));
   let glb = `characters/${hid}/${hid}.glb`;
   let glbBytesOut = budget.glbBytes;
+  let headBytes = budget.glbBytes;
+  let hairInfo = null;
   if (hair) {
-    // ART-15: the head glb with the period hair (79_hair_attach.mjs). Hair nodes join every LOD's list; LOD2 and LOD3
-    // hold only the hair node here (their face parts come from the base character).
-    const hb = readJson(path.join(OUT, 'characters', hid, `${hid}.hair-${hair}.budget.json`));
-    if (!hb.ok) throw new Error(`${hid} hair ${hair}: budget report not ok`);
-    glb = `characters/${hid}/${hid}.hair-${hair}.glb`;
-    glbBytesOut = hb.glbBytes;
-    for (const [k, n] of Object.entries(hb.nodes)) lods[k] = [...(lods[k] ?? []), n].sort();
-    for (const t of TIERS) bytes[t] += hb.glbBytes - budget.glbBytes;
+    // ART-26: the head glb (`<id>.head.glb`, no hair) is shipped once and the hair variant is its own glb (hair meshes only, bound to the head's skeleton by bone name)
+    const hb2 = readJson(path.join(OUT, 'characters', hid, `${hid}.hair-${hair}.budget.json`));
+    if (!hb2.ok) throw new Error(`${hid} hair ${hair}: budget report not ok`);
+    glb = `characters/${hid}/${hid}.head.glb`;
+    headBytes = hb2.headGlbBytes;
+    glbBytesOut = hb2.glbBytes;
+    hairInfo = { glb: `characters/${hid}/${hid}.hair-${hair}.glb`, nodes: hb2.nodes, bytes: hb2.glbBytes };
+    for (const tt of TIERS) bytes[tt] = texBytes[tt] + headBytes + hb2.glbBytes;
   }
   return {
     glb,
@@ -73,10 +76,15 @@ function headInfo(hid, base, hair = null) {
     ancestry: cspec.pool.ancestry,
     skinTone: cspec.pool.skinTone,
     ageYears: cspec.pool.ageYears,
+    // ART-25: a child head (pool.scale, about 0.74) is worn by a member whose whole model the loader scales by this factor (the adult rig, a shorter body)
+    ...(cspec.pool.scale ? { scale: cspec.pool.scale } : {}),
     label: cspec.name,
     bytes,
     tris: Object.fromEntries(budget.lods.map((l) => [String(l.lod), l.tris])),
     glbBytes: glbBytesOut,
+    headBytes,
+    texBytes,
+    ...(hairInfo ? { hair: hairInfo } : {}),
     hairVariant: hair,
     morphGpuBytes: budget.morphs?.gpuTextureBytes ?? 0,
   };
@@ -99,13 +107,30 @@ function main() {
     const baseGlb = `characters/${base}/${base}.glb`;
 
     // Outfit parts: material names and fabrics (for the colour compensation).
-    const fabricOf = {};
-    for (const g of outfitSpec.garments) fabricOf[g.material ?? g.part] = g.fabric ?? readJson(path.join(SPECS_DIR, 'garments', `${g.id}.json`)).fabric;  // `material`: shared group (ART-07)
-    const outfit = {
-      glb: outfitGlb,
-      materials: Object.fromEntries(Object.keys(fabricOf).sort().map((p) => [p, `${spec.outfit}_${p}`])),
-      lods: Object.fromEntries(outfitBudget.lods.map((l) => [String(l.lod), [...l.nodes].sort()])),
+    // ART-25: a colourway may name its own `outfit` (one pool, two looks: the highland-soldier's kilted 42nd and the line dress of the 60th and 77th);
+    // every outfit a pool uses goes into manifest.outfits and each entry points at its colourway's outfit.
+    const outfitCache = new Map();
+    const outfitInfo = (oid) => {
+      if (outfitCache.has(oid)) return outfitCache.get(oid);
+      const ospec = readJson(path.join(SPECS_DIR, 'outfits', `${oid}.json`));
+      if (ospec.character !== base) throw new Error(`${pid}: outfit ${oid} is fitted to ${ospec.character}, not ${base}`);
+      const obudget = readJson(path.join(OUT, 'outfits', oid, base, `${oid}.budget.json`));
+      const fab = {};
+      for (const g of ospec.garments) fab[g.material ?? g.part] = g.fabric ?? readJson(path.join(SPECS_DIR, 'garments', `${g.id}.json`)).fabric;
+      const info = {
+        fabricOf: fab,
+        glb: `outfits/${oid}/${base}/${oid}.glb`,
+        outfit: {
+          glb: `outfits/${oid}/${base}/${oid}.glb`,
+          materials: Object.fromEntries(Object.keys(fab).sort().map((p) => [p, `${oid}_${p}`])),
+          lods: Object.fromEntries(obudget.lods.map((l) => [String(l.lod), [...l.nodes].sort()])),
+        },
+      };
+      outfitCache.set(oid, info);
+      return info;
     };
+    const outfitOfCw = (cid) => spec.colorways[cid].outfit ?? spec.outfit;
+    const outfit = outfitInfo(spec.outfit).outfit;
 
     // Colourways.
     const colorways = {};
@@ -113,9 +138,10 @@ function main() {
     for (const cid of cwIds) {
       const cw = spec.colorways[cid];
       const parts = {};
+      const cwOutfit = outfitInfo(outfitOfCw(cid));
       for (const [part, tint] of Object.entries(cw.parts)) {
-        const fab = fabricLib.fabrics[fabricOf[part]];
-        if (!fab) throw new Error(`${pid}/${cid}: part ${part} has no fabric in ${spec.outfit}`);
+        const fab = fabricLib.fabrics[cwOutfit.fabricOf[part]];
+        if (!fab) throw new Error(`${pid}/${cid}: part ${part} has no fabric in ${outfitOfCw(cid)}`);
         const lin = hexToLinear(tint);
         const entry = { tint, baseColorFactor: lin.map((c) => r4(Math.min(1, c / fab.meanAlbedoLinear))) };
         if (fab.sheen) {
@@ -124,7 +150,8 @@ function main() {
         }
         parts[part] = entry;
       }
-      colorways[cid] = { label: cw.label, parts };
+      // ART-24: `hide` lists outfit parts this colourway does not wear (a plain hat on one man in four); the entries' node lists leave them out.
+      colorways[cid] = { label: cw.label, parts, ...(cw.hide?.length ? { hide: [...cw.hide] } : {}), ...(cw.skinTint ? { skinTint: cw.skinTint } : {}) };
     }
     const cwTotal = cwIds.reduce((s, c) => s + (spec.colorways[c].weight ?? 1), 0);
 
@@ -133,7 +160,7 @@ function main() {
     for (const hid of Object.keys(spec.heads).sort()) {
       const lk = `${hid}#${process.env.ARC_HAIR_OFF ? 'bald' : (spec.hair ?? 'bald')}`;
       if (!library.has(lk)) library.set(lk, headInfo(hid, base, process.env.ARC_HAIR_OFF ? null : (spec.hair ?? null)));
-      const { tris: _t, glbBytes: _g, morphGpuBytes: _m, hairVariant: _h, ...pub } = library.get(lk);
+      const { tris: _t, glbBytes: _g, headBytes: _hb, texBytes: _tb, morphGpuBytes: _m, hairVariant: _h, ...pub } = library.get(lk);
       heads[hid] = pub;
     }
     // LOD2/3 face parts come from the base character (the outfit body there still carries the base head).
@@ -147,20 +174,25 @@ function main() {
       const hw = spec.heads[hid];
       if (!(hw > 0)) continue;
       for (const cid of cwIds) {
+        const eo = outfitInfo(outfitOfCw(cid));
         const lods = [0, 1, 2, 3].map((n) => {
           const k = String(n);
           const own = heads[hid].lods[k];
           const faceFromBase = n >= 2; // LOD2/3 faces come from the base character; the head glb adds only its hair
           const face = faceFromBase ? [...(own ?? []), ...(baseFace[k] ?? [])] : own;
           if (!face || !face.length) throw new Error(`${pid}: no face nodes for ${hid} LOD${n}`);
-          const files = [heads[hid].glb, outfitGlb, ...(faceFromBase ? [baseGlb] : [])];
-          return { files: [...new Set(files)], nodes: [...face, ...outfit.lods[k]] };
+          const hairGlb = heads[hid].hair?.glb;
+          const files = [heads[hid].glb, ...(hairGlb ? [hairGlb] : []), eo.glb, ...(faceFromBase ? [baseGlb] : [])];
+          const hide = spec.colorways[cid].hide ?? [];
+          const worn = eo.outfit.lods[k].filter((nm) => !hide.some((part) => nm.endsWith(`_${part}`)));
+          const hairNode = heads[hid].hair?.nodes?.[k];
+          return { files: [...new Set(files)], nodes: [...face, ...(hairNode ? [hairNode] : []), ...worn] };
         });
         entries.push({
           id: `${pid}/${hid}/${cid}`,
           head: hid,
           skinTone: heads[hid].skinTone,
-          outfit: spec.outfit,
+          outfit: outfitOfCw(cid),
           colorway: cid,
           accessories: [],
           weight: Math.round(((hw * (spec.colorways[cid].weight ?? 1)) / cwTotal) * 1e6) / 1e6,
@@ -176,7 +208,7 @@ function main() {
       label: spec.label,
       base: { character: base, glb: baseGlb },
       heads,
-      outfits: { [spec.outfit]: outfit },
+      outfits: Object.fromEntries([...new Set([spec.outfit, ...cwIds.map(outfitOfCw)])].sort().map((o) => [o, outfitInfo(o).outfit])),
       colorways,
       accessories: {},
       entries,
@@ -228,7 +260,7 @@ function main() {
   const cap = budgets.pools ?? {};
   // ART-15: a head ships once per hair variant (its glb) but its textures only once; the shared hair maps count once.
   const headIds = new Set([...library.keys()].map((k) => k.split('#')[0]));
-  const texOnce = (t) => [...headIds].reduce((s, id) => { const e = [...library.entries()].find(([k]) => k.startsWith(`${id}#`))[1]; return s + e.bytes[t] - e.glbBytes; }, 0);
+  const texOnce = (t) => [...headIds].reduce((s, id) => { const e = [...library.entries()].find(([k]) => k.startsWith(`${id}#`))[1]; return s + e.texBytes[t] + e.headBytes; }, 0); // ART-26: own textures and the hair-free head glb once per head
   const hairLibFile = path.join(OUT, 'shared', 'hair', 'hair.json');
   const hairShared = existsSync(hairLibFile) ? readJson(hairLibFile).bytesPerTier : Object.fromEntries(TIERS.map((t) => [t, 0]));
   const totals = Object.fromEntries(TIERS.map((t) => [t, [...library.values()].reduce((s, h) => s + h.glbBytes, 0) + texOnce(t) + hairShared[t]]));

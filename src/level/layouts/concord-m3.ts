@@ -103,6 +103,7 @@ const BOULDERS: readonly LandmarkPlacement[] = [
 ];
 
 export const CONCORD_M3: LevelLayout = {
+  beds: [{ sound: 'snd-brook' }],
   terrain: 'set-05-lexington-m3',
   packs: ['set-05-lexington', 'set-11-props'],
   relief: 0.2,

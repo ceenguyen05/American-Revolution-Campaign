@@ -20,7 +20,14 @@ import type { QualityPreset } from '../../core/presets';
 import type { RenderSystem } from '../render-system';
 import type { SkyLook } from '../sky';
 import { EnvironmentRig, type EnvironmentChange, type EnvTargets } from './environment';
-import { KitCatalog, KitModels, buildingLod, loadKits, type KitCatalogView } from './kits';
+import {
+  KitCatalog,
+  KitModels,
+  buildingLod,
+  buildingLodDistancesFor,
+  loadKits,
+  type KitCatalogView,
+} from './kits';
 import { repaintLeaves, tintImpostor, type LeafSeason } from './leaf-paint';
 import { SkyDome } from './sky-dome';
 import { azElToDir, decodeStars, type Look } from './sky-data';
@@ -386,7 +393,11 @@ export async function attachEnvironment(
     if (!asset) return null;
     try {
       const scene = await models.scene(asset.glb);
-      const lod = buildingLod(scene, undefined, render.sky.sun.castShadow);
+      const lod = buildingLod(
+        scene,
+        buildingLodDistancesFor(options.preset.id),
+        render.sky.sun.castShadow,
+      );
       lod.position.set(x, y, z);
       lod.rotation.y = rotY;
       group.add(lod);

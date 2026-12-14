@@ -115,11 +115,17 @@ export const BOAT_SYSTEM_KEY = 'boat';
 export const HORSE_SYSTEM_KEY = 'horse';
 /** `WorldSnapshot.systems` key of the NPCs (E-11a; matches npc-system.ts NPC_SYSTEM). */
 export const NPC_SYSTEM_KEY = 'npc';
+/** The level's own durable state: the water surface, the packhorse string. */
+export const LEVEL_SYSTEM_KEY = 'level';
+/** The NPC boats of the level (src/gameplay/boat/npc-boats.ts). */
+export const NPC_BOATS_SYSTEM_KEY = 'npcBoats';
 
 /** Sound hook (AU-01). The host calls it alongside the world, never instead of it. */
 export interface MissionAudioHook {
   /** ADR 0012 S-15: a script `playSound`; `at` is a marker or zone id (positional). */
-  playSound(sound: string, at?: string): void;
+  playSound(sound: string, at?: string, loop?: boolean): void;
+  /** Ends a looping bed (`playSound` with `loop`). */
+  stopSound?(sound: string): void;
   /** A cutscene began (the intro included: inside `mission.load`, before the first tick). */
   cutsceneStarted(id: string): void;
   /** A cutscene finished or was skipped; also sent on unload for one still playing. */
@@ -133,6 +139,8 @@ export interface MissionAudioHook {
  */
 export interface MissionObservers {
   setEnvironment?(change: { weather?: string; hour?: number; transitionSeconds: number }): void;
+  /** The water surface moves to `level` over `seconds` (the level's plane). */
+  setWater?(level: number, seconds: number, body?: string): void;
   showMarker?(id: string): void;
   hideMarker?(id: string): void;
   /** A cutscene began (true) or ended (false); the intro too, inside `mission.load`. */
@@ -269,6 +277,14 @@ export class MissionHost {
         sound: (sound, at) => {
           const a = this.audio;
           if (a) safely(() => (at === undefined ? a.playSound(sound) : a.playSound(sound, at)));
+        },
+        soundLoop: (sound, at) => {
+          const a = this.audio;
+          if (a) safely(() => a.playSound(sound, at, true));
+        },
+        soundStop: (sound) => {
+          const a = this.audio;
+          if (a) safely(() => a.stopSound?.(sound));
         },
         push: (event) => this.runtime.push(event),
         boat: this.boat,
@@ -564,6 +580,8 @@ interface EngineFreezeHooks {
   choice(active: boolean): void;
   /** Script sound, after the world has had it. */
   sound(sound: string, at?: string): void;
+  soundLoop(sound: string, at?: string): void;
+  soundStop(sound: string): void;
   /** Queues an event for the runtime (rounds catch-up after a restore). */
   push(event: MissionEvent): void;
   /** The mission's boat (ADR 0015), when its data uses one. */
@@ -646,7 +664,14 @@ function withEngineFreeze(
       // E-35: the level swaps its ground by itself once it sees the new stage. Hold the stage
       // load until it has, or the role switch that follows seats the player (on a horse, in a
       // boat) and the level's own placement at the new map's spawn then knocks them out of it.
-      const done = world.loadStage(s).then(() => levelStageSettled(engine, s.id));
+      // Only a mission with a staged level waits: wrapping the world's promise in a real one for
+      // every mission would hold the hand-off back a microtask for nothing (and a synchronous
+      // test world could never finish a stage load).
+      const loaded = world.loadStage(s);
+      const done =
+        engine.readSection('level-stage') === undefined
+          ? loaded
+          : loaded.then(() => levelStageSettled(engine, s.id));
       // ADR 0018: the new stage's footing zones become the horse's bad ground.
       const horse = hooks.horse;
       if (horse)
@@ -699,10 +724,28 @@ function withEngineFreeze(
         );
       return done;
     },
-    playSound: (sound, at) => {
+    setWater: (level, seconds, body) => {
+      world.setWater?.(level, seconds, body);
+      const o = hooks.observers;
+      if (o?.setWater) safely(() => o.setWater?.(level, seconds, body));
+    },
+    setPowderDry: (dry) => {
+      world.setPowderDry?.(dry);
+      if (engine.hasCommand('musket.set')) engine.command('musket.set', { coveredLock: dry });
+    },
+    playSound: (sound, at, loop) => {
+      if (loop === true) {
+        world.playSound(sound, at, true);
+        hooks.soundLoop(sound, at);
+        return;
+      }
       if (at === undefined) world.playSound(sound);
       else world.playSound(sound, at);
       hooks.sound(sound, at);
+    },
+    stopSound: (sound) => {
+      world.stopSound?.(sound);
+      hooks.soundStop(sound);
     },
     casualty: (t, s, n, horse) => {
       world.casualty(t, s, n, horse);
@@ -774,6 +817,11 @@ function withEngineFreeze(
         systems[BOAT_SYSTEM_KEY] = engine.command('boat.capture');
       // E-11a: every NPC, exact to the step (null if taken before the NPC chunk loaded).
       if (hooks.npc) systems[NPC_SYSTEM_KEY] = hooks.npc.capture();
+      // The level's water and packhorses, and its NPC boats (each only when the level has them).
+      if (engine.hasCommand('level.capture'))
+        systems[LEVEL_SYSTEM_KEY] = engine.command('level.capture');
+      if (engine.hasCommand('npcboat.capture'))
+        systems[NPC_BOATS_SYSTEM_KEY] = engine.command('npcboat.capture');
       // E-10: the horse (null on foot), exact to the stride; the snapshot's mounted flag follows it.
       if (hooks.horse) {
         systems[HORSE_SYSTEM_KEY] = hooks.horse.capture();
@@ -792,6 +840,10 @@ function withEngineFreeze(
         hooks.horse.restore((s.systems[HORSE_SYSTEM_KEY] ?? null) as HorseSave | null);
       if (hooks.npc && NPC_SYSTEM_KEY in s.systems)
         hooks.npc.restore((s.systems[NPC_SYSTEM_KEY] ?? null) as NpcSave | null);
+      if (LEVEL_SYSTEM_KEY in s.systems && engine.hasCommand('level.restore'))
+        engine.command('level.restore', s.systems[LEVEL_SYSTEM_KEY] ?? null);
+      if (NPC_BOATS_SYSTEM_KEY in s.systems && engine.hasCommand('npcboat.restore'))
+        engine.command('npcboat.restore', s.systems[NPC_BOATS_SYSTEM_KEY] ?? null);
       // E-35: back to where they stood, unless a boat or a horse has just seated them. A snapshot
       // from before this had no heading and a stub origin: it leaves the player where they are.
       const seated = s.player.mounted || boatSeated(s.systems[BOAT_SYSTEM_KEY]);
@@ -866,10 +918,17 @@ function delegate(world: MissionWorld): MissionWorld {
     playCutscene: (id) => world.playCutscene(id),
     setChoiceFreeze: (active) => world.setChoiceFreeze(active),
     setEnvironment: (c) => world.setEnvironment(c),
+    setWater: (level, seconds, body) => world.setWater?.(level, seconds, body),
+    setPowderDry: (dry) => world.setPowderDry?.(dry),
     loadStage: (s) => world.loadStage(s),
     switchRole: (c) => world.switchRole(c),
-    playSound: (sound, at) =>
-      at === undefined ? world.playSound(sound) : world.playSound(sound, at),
+    playSound: (sound, at, loop) =>
+      loop === true
+        ? world.playSound(sound, at, true)
+        : at === undefined
+          ? world.playSound(sound)
+          : world.playSound(sound, at),
+    stopSound: (sound) => world.stopSound?.(sound),
     casualty: (t, st, n, horse) => world.casualty(t, st, n, horse),
     boat: (order) => world.boat?.(order),
     horse: (order) => world.horse?.(order),

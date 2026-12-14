@@ -327,6 +327,15 @@ export function troopOf(
  * without a camp stays `native`, which `enemies` and `hostile` leave out. Only the friend and
  * foe tests use it; colour, troop class and an officer's fall still read the data's side.
  */
+/** The side enemies take the player's role to be on (`RoleDef.fights` over `side` and `camp`). */
+export function roleFightingSide(role: {
+  side: Side;
+  camp?: NativeCamp | undefined;
+  fights?: Side | undefined;
+}): Side {
+  return role.fights ?? fightingSide(role.side, role.camp);
+}
+
 export function fightingSide(side: Side, camp: NativeCamp | undefined): Side {
   if (side !== 'native' || camp === undefined) return side;
   if (camp === 'crown') return 'british';

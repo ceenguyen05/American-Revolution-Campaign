@@ -24,6 +24,7 @@ import { ProjectileSystem } from '../../src/gameplay/weapons/projectiles';
 import { SmokeField } from '../../src/gameplay/weapons/smoke';
 import { SLICE_ITEMS } from '../../src/missions/data/registries';
 import { A6_ITEMS } from '../../src/missions/data/registries-a6';
+import { M16_ITEMS } from '../../src/missions/data/registries-m16';
 import type { MissionEvent } from '../../src/missions/runtime-api';
 import { CollisionGroups } from '../../src/physics/groups';
 import { loadRapier, type Rapier } from '../../src/physics/rapier';
@@ -497,7 +498,7 @@ describe('smoke (5.2)', () => {
 
 describe('item ids and mission rounds', () => {
   it('every firearm id is in an item registry, and defaults follow row 40', () => {
-    const items: readonly string[] = [...SLICE_ITEMS, ...A6_ITEMS];
+    const items: readonly string[] = [...SLICE_ITEMS, ...A6_ITEMS, ...M16_ITEMS];
     for (const id of Object.keys(FIREARMS)) expect(items).toContain(id);
     expect(defaultRoundsFor(['militia-musket', 'cartridge-box'])).toBe(20);
     expect(defaultRoundsFor(['brown-bess-short', 'bayonet'])).toBe(36);

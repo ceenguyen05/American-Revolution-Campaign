@@ -14,6 +14,8 @@ export interface PackSpec {
   pools: string[];
   assets: string[];
   files: string[];
+  /** ART-26: pack ids this pack's glbs point into (the cast pack requires common). */
+  requires?: string[];
   blobTiers: TierId[];
 }
 export interface PackEntry {
@@ -58,7 +60,12 @@ export function planPack(
   roots?: PackRoots,
 ): Map<string, { src: string; json: boolean }>;
 export function buildEntries(plan: Map<string, { src: string; json: boolean }>): PackEntry[];
-export function checkEntries(spec: PackSpec, entries: PackEntry[]): string[];
+export function checkEntries(spec: PackSpec, entries: PackEntry[], external?: Set<string>): string[];
+export function planWithRequires(
+  specs: Record<string, PackSpec>,
+  id: string,
+  roots?: PackRoots,
+): { plan: Map<string, { src: string; json: boolean }>; external: Set<string> };
 export function makeManifest(spec: PackSpec, entries: PackEntry[]): BuiltManifest;
 export function describeBuilt(
   spec: PackSpec,

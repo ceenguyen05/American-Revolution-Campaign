@@ -60,6 +60,14 @@
       "material": "linen",
       "fabric": "linen",
       "r08": "white linen cap (section 4.1: no coloured caps) [4][25]"
+    },
+    {
+      "id": "shoes_f",
+      "part": "shoes",
+      "tint": "#2A2420",
+      "material": "shoes",
+      "fabric": "wool_broadcloth",
+      "r08": "plain dark leather shoes (uniforms-and-clothing.md women: shoes; buckles and heels not modelled)"
     }
   ],
   "cull": {
@@ -162,7 +170,8 @@
       "overskirt": 100000,
       "apron": 100000,
       "kerchief": 100000,
-      "hat": 100000
+      "hat": 100000,
+      "shoes": 100000
     }
   }
 }

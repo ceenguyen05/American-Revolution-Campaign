@@ -132,6 +132,39 @@
    ],
    "tints": {},
    "r08": "section 5.3: white wool coat (V partial [26][29]); the facing is unconfirmed (G); ART-21"
+  },
+  {
+   "id": "lenape-plain",
+   "from": "lenape-plain",
+   "drop": [
+    "leggings",
+    "flapf",
+    "flapb",
+    "belt"
+   ],
+   "tints": {},
+   "skin": {
+    "baseColor": {
+     "character": "pool_m09",
+     "dir": "out/characters/pool_m09/tex/1k",
+     "uriDir": "../../characters/pool_m09/tex/1k"
+    }
+   },
+   "r08": "docs/missions/m01-the-walk.md section 9 and ART-NEEDS section 5: the plain Lenape build has no sleeve, so the arms are bare forearms and hands in the role's own complexion (pool_m09 skin colour, nation not stated); ART-25"
+  },
+  {
+   "id": "haudenosaunee-trade-cloth",
+   "from": "haudenosaunee-trade-cloth",
+   "drop": [],
+   "tints": {},
+   "skin": {
+    "baseColor": {
+     "character": "pool_m09",
+     "dir": "out/characters/pool_m09/tex/1k",
+     "uriDir": "../../characters/pool_m09/tex/1k"
+    }
+   },
+   "r08": "native-dress-oriskany.md 3.2: forearms in linen shirt sleeves, cuffs turned back (the shirt_long sleeve), the hands in the role's own complexion (pool_m09 skin colour); ART-25"
   }
  ]
 }

@@ -25,14 +25,8 @@ describe('M14 The Night Crossing (mission data)', () => {
     expect(result.ok).toBe(true);
   });
 
-  it('has only the accepted validator warnings', () => {
-    const accepted: string[] = [
-      // Script 4: every node is a design frame. No source records the load (N2) or the lantern
-      // (N5b), so no option at either is `historical`. The History Notes say so.
-      'choices[1]: no option is marked historical',
-      'choices[5]: no option is marked historical',
-    ];
-    expect(result.warnings.map((w) => `${w.path}: ${w.message}`)).toEqual(accepted);
+  it('has no validator warnings (every node marks its likeliest option as historical; MD-07)', () => {
+    expect(result.warnings).toEqual([]);
   });
 
   it('matches the script numbers', () => {
@@ -227,7 +221,7 @@ describe('M14 The Night Crossing (mission data)', () => {
     it('marks the historical option where the record has one and keeps N2 and the lantern open', () => {
       expect(
         M14.choices.map((c) => c.options.filter((o) => o.historical).map((o) => o.id)),
-      ).toEqual([['list'], [], ['pull'], ['again'], ['quiet'], []]);
+      ).toEqual([['list'], ['thirty'], ['pull'], ['again'], ['quiet'], ['douse']]);
       expect(M14.choices.map((c) => c.id)).toEqual([
         'n-first',
         'n-load',
@@ -262,8 +256,16 @@ describe('M14 The Night Crossing (mission data)', () => {
         expect(o.historical).toBeUndefined();
         expect(o.gradeWeight).toBe(0);
       }
-      expect(go.do).toContainEqual({ do: 'endMission', outcome: 'o-wi-deserted' });
-      expect(keep.do).toContainEqual({ do: 'endMission', outcome: 'o-wi-lantern' });
+      // The ending starts when the spoken answer has been heard, so the captions do not stack.
+      for (const [o, say, trig, out] of [
+        [go, 'd-go', 'tr-end-go', 'o-wi-deserted'],
+        [keep, 'd-keep', 'tr-end-keep', 'o-wi-lantern'],
+      ] as const) {
+        expect(o.do).toContainEqual({ do: 'playDialogue', dialogue: say });
+        const t = M14.triggers.find((x) => x.id === trig)!;
+        expect(t.when).toEqual({ kind: 'dialogueDone', dialogue: say });
+        expect(t.do).toContainEqual({ do: 'endMission', outcome: out });
+      }
       expect(M14.outcomes.filter((o) => o.kind === 'whatif').map((o) => o.gradeCap)).toEqual([
         undefined,
         undefined,
@@ -481,7 +483,7 @@ describe('M14 The Night Crossing (mission data)', () => {
     expect(
       words(n.whatHappened) + n.dramatized.reduce((sum, s) => sum + words(s), 0),
     ).toBeLessThanOrEqual(200);
-    expect(n.limits).toHaveLength(12);
+    expect(n.limits).toHaveLength(13);
     expect(n.sources).toHaveLength(12);
     for (const s of n.sources) expect(s.url).toMatch(/^https:\/\//);
     expect(new Set(n.sources.map((s) => s.url)).size).toBe(n.sources.length);

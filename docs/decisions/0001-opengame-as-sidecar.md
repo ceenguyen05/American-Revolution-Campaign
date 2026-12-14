@@ -29,7 +29,7 @@ The user asked for OpenGame QA to run regularly, not only at polish. It is now a
 **Pass rule:** an act is not marked done until both Playwright and the OpenGame gate are clean. The architect may waive a failure only by writing the reason in the report.
 
 ## Configuration
-- Checkout: `C:/Users/caseyn/tools/opengame`. Workspace: `C:/Users/caseyn/.opengame/workspace` (outside both repos).
+- Checkout: `~/tools/opengame`. Workspace: `~/.opengame/workspace` (outside both repos).
 - Studio port **4317**, to avoid clashing with Vite preview/Playwright (port 4280; 4173 belongs to the user's other OpenGame session).
 - Telemetry is off (`OPENMOTION_TELEMETRY=0`, `DO_NOT_TRACK=1`).
 - No paid provider keys are configured.

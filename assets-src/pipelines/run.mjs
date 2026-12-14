@@ -198,15 +198,16 @@ function garmentSteps() {
     // An 'extract' garment also depends on the .blend of the garment it is cut from.
     // ART-08: "builder": "female" runs 26_female_build.py (25 plus the skirt, body-region and cap kinds of common/femalegen.py).
     const female = spec.builder === 'female';
+    const breech = spec.builder === 'breech'; // ART-25: 27_breech_build.py = 26 plus the flap kind of common/breechgen.py
     const coat = spec.builder === 'coat';
-    const script = female ? '26_female_build.py' : coat ? '25_coat_build.py' : '20_garment_build.py';
+    const script = breech ? '27_breech_build.py' : female ? '26_female_build.py' : coat ? '25_coat_build.py' : '20_garment_build.py';
     const extra = spec.extract ? [GWORK(spec.extract.from, `${spec.extract.from}.blend`), path.join(SPECS_DIR, 'garments', `${spec.extract.from}.json`)] : [];
     steps.push({
-      key: `${female ? '26_female_build' : coat ? '25_coat_build' : '20_garment_build'}:${gid}`,
+      key: `${breech ? '27_breech_build' : female ? '26_female_build' : coat ? '25_coat_build' : '20_garment_build'}:${gid}`,
       id: gid,
       kind: 'blender',
       script,
-      inputs: () => [P(script), ...(female ? [P('25_coat_build.py'), P('common/femalegen.py')] : []), P('common/state.py'), P('common/garment.py'), specFile, FABRICS,
+      inputs: () => [P(script), ...(female || breech ? [P('25_coat_build.py'), P('common/femalegen.py')] : []), ...(breech ? [P('common/breechgen.py')] : []), P('common/state.py'), P('common/garment.py'), specFile, FABRICS,
         path.join(SPECS_DIR, 'characters', `${spec.drape.character}.json`), ...lower.map((o) => GWORK(o, `${o}.obj`)), ...extra],
       params: (tools) => ({ blender: tools.blender, mpfb: tools.mpfb, installed: installedFingerprint() }),
     });
@@ -447,10 +448,13 @@ function poolSteps() {
     for (const id of ids) {
       const spec = readJson(path.join(dir, `${id}.json`));
       files.push(path.join(dir, `${id}.json`));
-      const outfit = readJson(path.join(SPECS_DIR, 'outfits', `${spec.outfit}.json`));
-      files.push(path.join(SPECS_DIR, 'outfits', `${spec.outfit}.json`), OUT(spec.base, `${spec.base}.budget.json`),
-        path.join(ASSETS_SRC, 'out', 'outfits', spec.outfit, spec.base, `${spec.outfit}.budget.json`),
-        ...outfit.garments.map((g) => path.join(SPECS_DIR, 'garments', `${g.id}.json`)));
+      // ART-25: a colourway may name its own outfit (`colorways.<id>.outfit`)
+      for (const oid of new Set([spec.outfit, ...Object.values(spec.colorways ?? {}).map((c) => c.outfit).filter(Boolean)])) {
+        const outfit = readJson(path.join(SPECS_DIR, 'outfits', `${oid}.json`));
+        files.push(path.join(SPECS_DIR, 'outfits', `${oid}.json`), OUT(spec.base, `${spec.base}.budget.json`),
+          path.join(ASSETS_SRC, 'out', 'outfits', oid, spec.base, `${oid}.budget.json`),
+          ...outfit.garments.map((g) => path.join(SPECS_DIR, 'garments', `${g.id}.json`)));
+      }
       for (const h of Object.keys(spec.heads)) files.push(...characterSpecChain(h), OUT(h, `${h}.budget.json`));
     }
     return [...new Set(files)];
@@ -461,7 +465,8 @@ function poolSteps() {
       path.join(REPO_ROOT, 'node_modules/three/package.json')];
     for (const id of ids) {
       const spec = readJson(path.join(dir, `${id}.json`));
-      files.push(POUT(id, `${id}.pool.json`), OUT(spec.base, `${spec.base}.glb`), path.join(ASSETS_SRC, 'out', 'outfits', spec.outfit, spec.base, `${spec.outfit}.glb`),
+      files.push(POUT(id, `${id}.pool.json`), OUT(spec.base, `${spec.base}.glb`),
+        ...[...new Set([spec.outfit, ...Object.values(spec.colorways ?? {}).map((c) => c.outfit).filter(Boolean)])].map((oid) => path.join(ASSETS_SRC, 'out', 'outfits', oid, spec.base, `${oid}.glb`)),
         ...Object.keys(spec.heads).map((h) => OUT(h, `${h}.glb`)));
     }
     return [...new Set(files)];

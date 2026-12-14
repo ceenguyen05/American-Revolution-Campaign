@@ -52,8 +52,12 @@ export interface MissionHorse {
   readonly system: HorseSystem;
   /** Seats the player on a `mount` horse at `at` (default: where the player is, facing their way). */
   mountRole(mount: string, at?: HorseSpot): void;
-  /** The role has no horse: the rider steps down and the horse is taken away. */
-  footRole(): void;
+  /**
+   * The role has no horse: the rider steps down and the horse is taken away. A rider who was in
+   * the saddle is put at `at` (the segment spawn) afterwards: stepping down alone would leave
+   * them wherever the horse had got to.
+   */
+  footRole(at?: { x: number; z: number; headingDeg: number }): void;
   /**
    * A main role that has a mount starts on foot beside its horse: a riderless `mount`
    * horse stands `STAND_BY_OFFSET` m to the player's right, facing the same way (E mounts).
@@ -89,8 +93,14 @@ export function missionHorseFor(system: HorseSystem, player: Player | null): Mis
         seatPlayer: true,
       });
     },
-    footRole() {
+    footRole(at) {
+      const wasSeated = system.mounted;
       system.remove();
+      if (at && wasSeated && player) {
+        player.teleport(at.x, at.z);
+        player.heading =
+          ((((at.headingDeg * Math.PI) / 180) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      }
     },
     standBy(mount) {
       const f = player?.controller.state.feet ?? { x: 0, z: 0 };

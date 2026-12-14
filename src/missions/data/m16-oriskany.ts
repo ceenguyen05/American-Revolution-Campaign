@@ -20,6 +20,7 @@ import type {
   Weather,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M16, Oriskany (6 August 1777, the ravine near Oriska, Mohawk Valley). Source of truth for the
@@ -1057,8 +1058,8 @@ const objectives: MissionDef['objectives'] = [
 
 // ---------------------------------------------------------------------------
 // Choice nodes (script 4). `historical` marks what the record shows happening, not what scores
-// best. A flight up the road is a documented act of real men, so it is the one what-if and
-// carries no verdict and no grade. Nothing here changes M17. Every option and hesitate result
+// best. A flight up the road is a documented act of real men, so it is the historical option
+// and ends the mission as a pass, capped at C, with no verdict. Nothing here changes M17. Every option and hesitate result
 // ends with the node's `done` flag.
 // ---------------------------------------------------------------------------
 
@@ -1198,7 +1199,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 0,
         summary: 'You ran back up the road with the rear guard.',
-        do: [setFlag('n2-done'), cutscene('c-run'), end('o-wi-run')],
+        do: [setFlag('n2-done'), cutscene('c-run'), end('o-pass-run')],
       },
     ],
     hesitate: {
@@ -1481,7 +1482,7 @@ const triggers: MissionDef['triggers'] = [
       checkpoint('cp-circle'),
       setFlag('circle-live'),
       say('d-circle'),
-      startTimer('t-ruse', 40),
+      startTimer('t-ruse', 43),
     ],
   },
   {
@@ -1605,6 +1606,7 @@ const LIMITS: string[] = [
   "The Oneida messenger. The Park Service garrison page says an Oneida brought Willett word that the camps were largely deserted on 6 August, and that before Willett set out another Oneida posed as an ally of the Crown and gave a British detachment false information that sent it marching toward Oriskany. The page names no one and gives no route. The game's route and the messenger's role are invented.",
   'The Oneida scouts. The Park Service lesson says they "detected no enemy". It does not say how many scouts there were or whom they told. The scouts\' report to the officers in the game is the game\'s own.',
   'Scale and compression. The game shows about 70 people, not 1,500 or more; moves the camp and the hill closer to the ravine; fits about six hours into about fourteen minutes; and tells the sortie rather than showing it.',
+  'What "historical" means in the choices. No source records what any one militiaman said, did or saw at the council, the scouting, the ambush or the fight at the edge of the circle. The marked option at each choice is the likeliest reading, not an act on record: the column marching without waiting for the guns, scouts going ahead, the rear guard running back up the road, and men standing with the wounded. The game does not say any of these things happened to the player.',
 ];
 
 const SOURCES: SourceRef[] = [
@@ -1694,7 +1696,7 @@ export const M16: MissionDef = {
   intro: { cutscene: 'c-intro', seconds: INTRO_SECONDS },
   actors,
   groups,
-  dialogue,
+  dialogue: splitCaptions(dialogue, 210),
   cutscenes,
   objectives,
   choices,
@@ -1754,11 +1756,12 @@ export const M16: MissionDef = {
       summary: 'You were taken. The sources do not record what happened to the captured militia.',
     },
     {
-      id: 'o-wi-run',
-      kind: 'whatif',
+      id: 'o-pass-run',
+      kind: 'pass',
       title: 'Back Up the Road',
       summary:
         'You ran back up the road with the rear guard, as about 200 men did. The sources say they were pursued.',
+      gradeCap: 'C',
     },
   ],
   grading: {

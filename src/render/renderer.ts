@@ -6,6 +6,7 @@
 import { HalfFloatType, UnsignedByteType, WebGPURenderer, setConsoleFunction } from 'three/webgpu';
 import type { BackendChoice } from '../core/flags';
 import { log } from '../core/log';
+import { powerPreferenceFor } from '../core/capabilities/probe';
 
 export type ActiveBackend = 'webgpu' | 'webgl2';
 
@@ -57,7 +58,7 @@ export async function createRenderer(options: RendererOptions): Promise<CreatedR
     canvas: options.canvas,
     forceWebGL: options.backend === 'webgl2',
     antialias: false,
-    powerPreference: 'high-performance',
+    ...powerPreferenceFor(typeof navigator === 'undefined' ? undefined : navigator),
     outputBufferType: options.hdrTargets ? HalfFloatType : UnsignedByteType,
     trackTimestamp: options.trackTimestamp === true,
   });

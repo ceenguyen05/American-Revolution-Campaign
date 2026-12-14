@@ -219,8 +219,11 @@
   position: absolute;
   inset: 0;
   display: grid;
-  align-items: center;
+  /* Low on the screen, so the objectives panel (top right) stays clear while a choice is open. */
+  align-items: end;
   justify-items: center;
+  padding-bottom: 4vh;
+  box-sizing: border-box;
   pointer-events: auto;
   background: radial-gradient(
     ellipse at center,
@@ -231,7 +234,7 @@
 }
 .arc-choice__panel {
   width: min(78em, 92vw);
-  max-height: 92vh;
+  max-height: 64vh;
   overflow-y: auto;
   display: flex;
   flex-direction: column;

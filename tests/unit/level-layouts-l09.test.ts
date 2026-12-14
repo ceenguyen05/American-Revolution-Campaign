@@ -353,7 +353,9 @@ describe('M21 Kings Mountain', () => {
 
   it('draws the wagons across the camp end and leaves the clearing open', () => {
     const camp = zone(M21.map, 'z-camp');
-    const carts = KINGS_MOUNTAIN_M21.props.filter((p) => p.kind === 'cart');
+    // The wagons are the set-11 army wagons now (landmarks), no longer placeholder carts.
+    const carts = KINGS_MOUNTAIN_M21.landmarks.filter((p) => p.id.startsWith('pr_wagon_'));
+    expect(KINGS_MOUNTAIN_M21.props.some((p) => p.kind === 'cart')).toBe(false);
     expect(carts.length).toBeGreaterThanOrEqual(3);
     for (const p of carts) expect(distance(p, camp)).toBeLessThan(camp.r + 40);
     const clearing = zone(M21.map, 'z-clearing');

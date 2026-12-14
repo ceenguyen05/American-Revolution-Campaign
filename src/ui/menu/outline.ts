@@ -53,7 +53,7 @@ export const OUTLINE: readonly OutlineMission[] = [
     'a1-the-walk',
     'The Walk',
     'September 1737',
-    'Forks of the Delaware, Pennsylvania',
+    'The Lehigh River, Pennsylvania',
     'A young Lenape person',
   ),
   m(
@@ -71,8 +71,8 @@ export const OUTLINE: readonly OutlineMission[] = [
     'a1-road-south',
     'The Road South',
     'October to November 1753',
-    'The Great Wagon Road, Virginia',
-    'An emigrant, free of the contract',
+    'The Waggon-Road, Virginia',
+    'A young settler with a wagon',
   ),
   m(
     4,

@@ -24,14 +24,9 @@ const SILENT = ['steuben', 'washington', 'waldo', 'wayne', 'angell', 'greene', '
 describe('M18 The Winter Camp (mission data)', () => {
   const result = validateMission(M18, M18_REGISTRIES);
 
-  it('has no validator errors and only the accepted N1 and N2 warnings', () => {
+  it('has no validator errors and no warnings (N1 and N2 mark the likeliest reading; MD-07)', () => {
     expect(result.errors).toEqual([]);
-    // N1 (the farm) and N2 (the drill) have no `historical` option: no source records a private's
-    // payment at a farm or a choice about drilling. N3 has one (`slip`, the what-if).
-    expect(result.warnings.map((w) => `${w.path}: ${w.message}`)).toEqual([
-      'choices[0]: no option is marked historical',
-      'choices[1]: no option is marked historical',
-    ]);
+    expect(result.warnings).toEqual([]);
     expect(result.ok).toBe(true);
   });
 
@@ -47,7 +42,7 @@ describe('M18 The Winter Camp (mission data)', () => {
     expect(M18.outcomes.map((o) => [o.id, o.kind])).toEqual([
       ['o-pass-week', 'pass'],
       ['o-fail-killed', 'fail'],
-      ['o-wi-desert', 'whatif'],
+      ['o-pass-desert', 'pass'],
     ]);
     expect(M18.objectives.filter((o) => o.kind === 'primary')).toHaveLength(5);
     expect(M18.objectives.filter((o) => o.kind === 'optional')).toHaveLength(4);
@@ -181,12 +176,12 @@ describe('M18 The Winter Camp (mission data)', () => {
       expect(M18.choices.map((c) => c.hesitate.gradeWeight)).toEqual([-0.25, -0.25, -0.25]);
       expect(
         M18.choices.map((c) => c.options.filter((o) => o.historical).map((o) => o.id)),
-      ).toEqual([[], [], ['slip']]);
+      ).toEqual([['pay'], ['join'], ['slip']]);
       for (const node of M18.choices)
         for (const o of node.options) expect(o.label.length).toBeLessThanOrEqual(60);
     });
 
-    it('sets the node flag on every option and hesitate result except the what-if', () => {
+    it('sets the node flag on every option and hesitate result except the leaving option', () => {
       const flags = ['n1-done', 'n2-done', 'n3-done'];
       M18.choices.forEach((node, i) => {
         for (const o of node.options) {
@@ -201,7 +196,9 @@ describe('M18 The Winter Camp (mission data)', () => {
       const slip = M18.choices[2]!.options.find((o) => o.id === 'slip')!;
       expect(slip.tone).toBe('dark');
       expect(slip.do).toContainEqual({ do: 'cutscene', cutscene: 'c-desert' });
-      expect(slip.do).toContainEqual({ do: 'endMission', outcome: 'o-wi-desert' });
+      expect(slip.historical).toBe(true);
+      expect(slip.do).toContainEqual({ do: 'endMission', outcome: 'o-pass-desert' });
+      expect(M18.outcomes.find((o) => o.id === 'o-pass-desert')!.gradeCap).toBe('C');
     });
 
     it('lets the coughing man be helped with the assisted walk and never die', () => {
@@ -243,7 +240,7 @@ describe('M18 The Winter Camp (mission data)', () => {
       expect(attested('d-night', 3)).toContain('journals-of-valley-forge-jan');
       expect(attested('d-dr-end', 0)).toContain('vonsteuben');
       expect(attested('d-wash', 0)).toContain('valleyforgewomen');
-      expect(attested('d-end', 2)).toContain('patriotsofcoloratvalleyforge');
+      expect(attested('d-end', 3)).toContain('patriotsofcoloratvalleyforge');
       expect(M18.dialogue['d-wash-names']![1]!.text).toContain(
         '"Mrs Washington arrivd in Camp this evening."',
       );
@@ -316,14 +313,14 @@ describe('M18 The Winter Camp (mission data)', () => {
         expect(id).not.toMatch(/native|paint|feather|regalia|headdress|whoop|war-/);
     });
 
-    it('puts the card in a narrator-only cutscene after the close, with six lines and a source on each deed', () => {
+    it('puts the card in a narrator-only cutscene after the close, with nine caption parts and a source on each deed', () => {
       const card = M18.dialogue['d-oneida']!;
-      expect(card).toHaveLength(6);
+      expect(card).toHaveLength(9);
       for (const line of card) {
         expect(line.speaker).toBe('narrator');
         expect(line.tone).toBe('neutral');
       }
-      expect(card.slice(0, 5).every((x) => x.attested !== undefined)).toBe(true);
+      expect(card.slice(0, 8).every((x) => x.attested !== undefined)).toBe(true);
       expect(card[0]!.attested!.url).toBe(
         'https://www.oneidaindiannation.org/polly-cooper-oneida-heroine/',
       );
@@ -333,17 +330,20 @@ describe('M18 The Winter Camp (mission data)', () => {
 
     it("gives the Oneida Indian Nation's account first and says where the sources differ", () => {
       const card = M18.dialogue['d-oneida']!.map((x) => x.text);
-      expect(card[0]).toContain('The Oneida Indian Nation says');
-      expect(card[0]).toContain('Chief Shenendoah');
-      expect(card[1]).toContain('gives no year');
-      expect(card[1]).toContain('"their time of need"');
-      expect(card[2]).toContain('15 May 1778');
-      expect(card[2]).toContain('April');
-      expect(card[3]).toContain(
+      // The splitter cut the long lines: [0] says the sources differ, [1] to [3] are the Nation's
+      // account, [4] and [5] the Park Service and the Trust.
+      expect(card[0]).toContain('The sources tell one part of this winter differently');
+      expect(card[1]).toContain('The Oneida Indian Nation says');
+      expect(card[1]).toContain('Chief Shenendoah');
+      expect(card[2]).toContain('gives no year');
+      expect(card[3]).toContain('"their time of need"');
+      expect(card[4]).toContain('15 May 1778');
+      expect(card[5]).toContain('April');
+      expect(card[6]).toContain(
         'The sources do not agree, so this game shows no Oneida in the February camp.',
       );
-      expect(card[4]).toContain('thirty-four of the fifty');
-      expect(card[5]).toContain('are present today');
+      expect(card[7]).toContain('thirty-four of the fifty');
+      expect(card[8]).toContain('are present today');
     });
 
     it("keeps 'warriors' and 'Indians' out of the narrator's words and on the card only as quotations in the notes", () => {
@@ -379,8 +379,9 @@ describe('M18 The Winter Camp (mission data)', () => {
       expect(M18.actors.find((a) => a.id === 'mate-3')).toBeDefined();
       const speakers = new Set(lines.map((x) => x.speaker));
       expect(speakers.has('hull') || speakers.has('poor')).toBe(false);
-      expect(M18.dialogue['d-end']![2]!.text).toContain('700 to 720 Patriots of African descent');
-      expect(M18.dialogue['d-end']![2]!.text).toContain(
+      const endText = M18.dialogue['d-end']!.map((x) => x.text).join(' ');
+      expect(endText).toContain('700 to 720 Patriots of African descent');
+      expect(endText).toContain(
         'at least 115 Black soldiers from Rhode Island',
       );
     });
@@ -436,7 +437,7 @@ describe('M18 The Winter Camp (mission data)', () => {
       words(n.whatHappened) + n.dramatized.reduce((sum, s) => sum + words(s), 0),
     ).toBeLessThanOrEqual(200);
     expect(n.dramatized).toHaveLength(5);
-    expect(n.limits).toHaveLength(12);
+    expect(n.limits).toHaveLength(13);
     expect(n.sources).toHaveLength(18);
     for (const s of n.sources) expect(s.url).toMatch(/^https:\/\//);
     expect(new Set(n.sources.map((s) => s.url)).size).toBe(n.sources.length);
@@ -547,12 +548,13 @@ describe('M18 The Winter Camp (mission data)', () => {
       expect(t.host.calls).toContain('setObjective o-drill failed');
     });
 
-    it('ends in the what-if, with no grade, when the player slips away from the camp', () => {
+    it('passes, capped at C, when the player slips away from the camp', () => {
       const t = toNight('pay', 'join');
       t.choose('n-night', 'slip');
       t.wait(4);
-      expect(t.rt.result?.outcome).toBe('o-wi-desert');
-      expect(t.rt.result?.grade).toBeUndefined();
+      expect(t.rt.result?.outcome).toBe('o-pass-desert');
+      expect(t.rt.result?.kind).toBe('pass');
+      expect(['C', 'D']).toContain(t.rt.result?.grade);
       expect(t.host.calls).toContain('playCutscene c-desert');
     });
 

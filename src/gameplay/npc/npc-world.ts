@@ -122,6 +122,7 @@ import {
   TROOP,
   enemies,
   fightingSide,
+  roleFightingSide,
   isOfficer,
   npcFirearm,
   troopOf,
@@ -714,7 +715,7 @@ export class NpcWorld implements CombatHost, TacticsHost {
       smoke: options.smoke ?? null,
       ballCast: options.ballCast ?? null,
     });
-    this.playerSide = fightingSide(def.role.side, def.role.camp);
+    this.playerSide = roleFightingSide(def.role);
     this.hour = def.environment.startHour;
     this.hourTo = this.hour;
     this.weather = def.environment.weather;
@@ -1791,8 +1792,8 @@ export class NpcWorld implements CombatHost, TacticsHost {
   }
 
   /** A role switch: friend and foe are judged against the new role (its camp included). */
-  setRole(role: Pick<RoleDef, 'side' | 'camp'>): void {
-    this.playerSide = fightingSide(role.side, role.camp);
+  setRole(role: Pick<RoleDef, 'side' | 'camp' | 'fights'>): void {
+    this.playerSide = roleFightingSide(role);
   }
 
   /** Nearest enemy of fighting side `side` to (x, z) within `max`: a standing NPC or the player. */

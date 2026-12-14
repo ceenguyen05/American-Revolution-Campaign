@@ -12,8 +12,10 @@ import { begin, done, fail, getEntry, key } from './common/art13_state.mjs';
 
 const TIERS = ['512', '1k', '2k'];
 const KNOWN = new Set(['IMAGE_UNRECOGNIZED_FORMAT', 'VALUE_NOT_IN_LIST', 'MESH_PRIMITIVE_GENERATED_TANGENT_SPACE']);
-const OUT_DIR = path.join(ASSETS_SRC, 'out', 'ships', 'somerset');
-const LIB_DIR = path.join(ASSETS_SRC, 'out', 'shared', 'env-boston');
+const SPEC_NAME = process.argv.includes('--spec') ? process.argv[process.argv.indexOf('--spec') + 1] : 'hms_somerset';
+const SPEC0 = JSON.parse(readFileSync(path.join(SPECS_DIR, 'ships', `${SPEC_NAME}.json`), 'utf8'));
+const OUT_DIR = path.join(ASSETS_SRC, 'out', 'ships', SPEC0.outDir ?? 'somerset'); // ART-32: spec.outDir / spec.library
+const LIB_DIR = path.join(ASSETS_SRC, 'out', 'shared', SPEC0.library ?? 'env-boston');
 
 async function main() {
   const argv = process.argv.slice(2);

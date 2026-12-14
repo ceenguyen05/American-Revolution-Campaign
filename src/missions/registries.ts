@@ -1,6 +1,6 @@
 /**
  * Name registries the validator checks mission data against (ADR 0006 ruling 1).
- * The behavior list is the contract between mission data and the engine's AI: the engine
+ * The behavior list is the contract between mission data and the engine's NPC behaviour: the engine
  * implements every name here, and names stay stable once shipped. Character, outfit and item
  * registries are filled by the art and engine pipelines as assets land; mounts and boats
  * default to the engine's profile id lists.

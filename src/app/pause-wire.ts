@@ -17,6 +17,7 @@
  */
 import type { Engine } from '../core/engine';
 import { createPauseMenu, type ObjectiveLike, type PauseMenuHandle } from '../ui/pause';
+import type { PauseMenuOptions } from '../ui/pause/pause-view';
 import type { ControlsControl, GraphicsControl, SettingsController } from '../ui/settings';
 import type { FrontContext } from '../ui/front';
 import type { BindingTable } from '../ui/front/text-utils';
@@ -43,6 +44,8 @@ export interface PauseWireOptions {
     parent: HTMLElement,
     ctx: FrontContext,
   ) => Promise<unknown>;
+  /** The "Character" row in Settings (main build only). */
+  character?: PauseMenuOptions['character'];
   /** Mission title, shown under "Paused". */
   subtitle?: string;
   /** Current objectives (the mission UI's tracker, else the summary). */
@@ -85,6 +88,7 @@ export function attachPause(options: PauseWireOptions): PauseWire {
     ...(options.subtitle ? { subtitle: options.subtitle } : {}),
     ...(options.bindings ? { front: { bindings: options.bindings } } : {}),
     ...(options.openFront ? { openFront: options.openFront } : {}),
+    ...(options.character ? { character: options.character } : {}),
     objectives: options.objectives,
     onOpen: () => {
       openedAt = Date.now();

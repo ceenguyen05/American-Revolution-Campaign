@@ -27,33 +27,15 @@ export function poolManifestPath(pool: string): string {
 
 /**
  * A character that has no pool of its own wears the nearest one until its own is built, so no
- * man on the field is a grey capsule. A real pool always wins over this table.
+ * man on the field is a grey capsule. A real pool always wins over this table (`poolSourceFor`
+ * asks for the character's own first). L-27: the art pass built a real pool for every character
+ * that used to be listed here except the two Hessian ranks below, so only those remain; add a
+ * line again only for a character a mission names before its pool exists, and drop it when the
+ * pool lands.
  */
 export const STAND_IN_POOLS: Readonly<Record<string, string>> = {
-  'redcoat-officer': 'redcoat-line-infantry',
-  'redcoat-grenadier': 'redcoat-line-infantry',
-  'redcoat-drummer': 'redcoat-line-infantry',
-  'naval-watch': 'redcoat-line-infantry',
-  'british-highlander': 'redcoat-line-infantry',
-  'british-dragoon': 'redcoat-line-infantry',
-  'british-dragoon-officer': 'redcoat-line-infantry',
-  sailor: 'militia-man',
-  'militia-officer': 'militia-man',
-  'civilian-artisan': 'civilian-farmer',
-  'civilian-boy': 'civilian-farmer',
-  'civilian-gentleman': 'civilian-farmer',
-  'civilian-woman-working': 'woman-with-army',
-  'civilian-woman-middling': 'woman-with-army',
-  'continental-officer': 'continental-private',
-  'continental-sergeant': 'continental-private',
-  'continental-artillery': 'continental-private',
-  'continental-line': 'continental-private',
-  'continental-dragoon': 'continental-private',
-  'continental-light-infantry': 'continental-private',
   'hessian-officer': 'hessian-musketeer',
   'hessian-gunner': 'hessian-musketeer',
-  'brunswick-officer': 'hessian-musketeer',
-  'french-officer': 'french-grenadier',
 };
 
 /** The pool a character is drawn from: its own when the packs hold it, else its stand-in. */
@@ -83,6 +65,24 @@ export function poolsUsed(def: MissionDef, has: (pool: string) => boolean = () =
     for (const id of [role.outfit, ...Object.values(SEX_OUTFIT_VARIANTS[role.outfit] ?? {})])
       if (id && has(id)) out.add(id);
   return [...out].sort();
+}
+
+/**
+ * The manifest path each pool of the mission is read from, by pool id: its own, or its stand-in's
+ * (`poolSourceFor`). `has` says whether the packs hold a manifest path. One answer for the pack
+ * planner (which packs to fetch) and the dresser (which manifests to read).
+ */
+export function poolManifestPaths(
+  def: MissionDef,
+  has: (manifestPath: string) => boolean,
+): Map<string, string> {
+  const hasPool = (pool: string): boolean => has(poolManifestPath(pool));
+  const out = new Map<string, string>();
+  for (const pool of poolsUsed(def, (id) => poolSourceFor(id, hasPool) !== null)) {
+    const source = poolSourceFor(pool, hasPool);
+    if (source) out.set(pool, poolManifestPath(source));
+  }
+  return out;
 }
 
 export class LookBook {

@@ -35,7 +35,7 @@
 - **Premise.** 6 August 1777. About 800 Tryon County militia, many of them German-speaking farmers, and a party of Oneida are marching to relieve Fort Stanwix (the Americans call it Fort Schuyler). In a ravine near Oriska, Loyalists block the road and Mohawk and Seneca fighters hold the sides and the rear. The ambush opens early, about 200 men of the rear guard run, and Herkimer is shot in the leg. A storm halts the fight for nearly an hour. The militia then forms a rough circle on a hillside and fights in pairs. Willett's sortie raids the camps around the fort, the Crown's Native allies and then the Loyalists leave the field about four, and the militia carries its wounded back toward Fort Dayton.
 - **Haudenosaunee fought Haudenosaunee.** The sources describe the split in different words, and the History Notes give each (section 10.2, limits 6 to 9). What no caption does is say more than the sources do: **the captions name only the Oneida (with the militia) and the Mohawk and Seneca (with the Crown)**, the three nations OR documents on the ground at Oriskany. The NPS lesson and the Onondaga Nation's chronology put the Onondaga and Cayuga on the Crown side as nations; the NPS Fort Stanwix page says small numbers of Cayuga, Onondaga, some Tuscarora and some Oneida joined the British at a second council; and both sides "counted among their forces members of all six nations" (NPS lesson). Both sides get the same weight: the same animation sets, the same morale, the same scripted losses per head, the same named leaders told in the same way.
 - **One map, a main role and two short segments.** One 1,000 m by 800 m window (0.8 km2, set #3 kit plus a mission-unique ravine window, G). The player is a composite **Tryon County militiaman** for the camp, the ravine, the circle and the end. Two Oneida segments: **the sweep** (a small party goes out ahead and to the sides, and "detected no enemy", NPS lesson) and **the word** (an Oneida brings Willett word that the camps are largely deserted, NPS garrison page). The Oneida also appear as NPCs beside the militia at the circle, with Han Yerry and Tyonajanegen as named NPCs cast only with the acts the sources give. On the Crown side, Old Smoke and Cornplanter stand as named NPCs with the Seneca fighters, with no lines and no scripted deeds (ADR 0019 D-40, confirmed 2026-12-07).
-- **Four choice nodes** (3 to 4 options each, plus a hesitate result): N1 the signal (camp), N4 the sweep (Oneida segment start), N2 the first volleys, N3 hand to hand at the circle. Five outcomes: two passes (one capped at C), two fails, one what-if ("Back Up the Road").
+- **Four choice nodes** (3 to 4 options each, plus a hesitate result): N1 the signal (camp), N4 the sweep (Oneida segment start), N2 the first volleys, N3 hand to hand at the circle. Five outcomes: three passes (two capped at C), two fails, and a third pass ("Back Up the Road", capped at C, the historical flight).
 - **Powder is the limit.** The militiaman starts with 15 rounds and there is no resupply (G, from the militia law, as M13). Kills are never graded: the grade measures wounded carried, discipline in the circle and the pairs, a neighbour saved, and conduct.
 - **Length.** 14 min 6 s on a first play by the beat table (section 2), inside 12 to 15. The mission clock (play only) is about 11 min 30 s. Section 12.1 lists cuts.
 - **Not in the mission:** a kill score; any Native speech; a playable Seneca or Mohawk role (ADR 0019 D-40); Thaonawyuthe, Brant or Molly Brant as placed NPCs; any line, deed, wound or kill count for Old Smoke or Cornplanter; any deed scripted for Brant; Han Yerry's "killed nine" or any kill count; Blatcop's fight; scalping, torture or mutilation in any form; the fate of captured militia (told as unrecorded, never shown); the "Beast" sentence from Blacksnake's memoir; "war paint", feathers or regalia on any Native figure; whoops, drums or "Native" music; violence offered against a wounded, captive or helpless person (ADR 0012 S-34).
@@ -47,7 +47,7 @@ The outline sheet is the proposal; these differences are deliberate and are list
 1. **The sweep is the morning of 6 August, not "the night of 5 August".** OR has the militia camped near Oriska on the evening of the 5th and the scouts "ahead and to the sides" of the marching column. No source dates the sweep to the night. The segment card says "morning, near Oriska".
 2. **Two Oneida segments, not one with an "alternative second beat".** The sweep and the messenger beat are both documented, and both fit. The third Oneida beat in the sheet, "Oneida warriors fighting in the ravine", is NPCs only: "their position is not attested" (OUT), and a player role in the melee would need an invented position and inner life.
 3. **N1 moves to the camp and "halt the column" becomes "say wait".** A private cannot halt a column (the M4 ruling, ADR 0021). The node is the company's mood at the signal argument. All options end in the same march (the record), and an after-card says the scout choice bought nothing.
-4. **N2 option 3 "run for the river" becomes "run back up the road".** No source puts a river on the rear guard's route. The option stays the what-if, with the "were pursued" fact and no verdict (OR choice point 2).
+4. **N2 option 3 "run for the river" becomes "run back up the road".** No source puts a river on the rear guard's route. The option stays, as the historical option, a pass capped at C, with the "were pursued" fact and no verdict (OR choice point 2).
 5. **N4 (the outline's fourth, Oneida node) sits at the start of the sweep.** Its H option, "warn the militia officers about the silence in the woods", becomes "report back to the officers": no Oneida person speaks, so the report is the scouts' finding told by the narrator ("detected no enemy"). Flagged G, undocumented.
 6. **Old Smoke and Cornplanter are named NPCs; Thaonawyuthe and Brant are narrator and History Notes names.** The first pass (MD-16a) left all four out, because no source puts any of them at a point in the ravine. ADR 0019 D-40, confirmed by the user on 2026-12-07, makes Old Smoke and Cornplanter visible named NPCs with the Crown-side Native force at the ambush, with no lines and no scripted deeds. Their presence rests on the NPS (elected co-leaders of the Six Nations forces) and the Dictionary of Canadian Biography (Old Smoke, Cornplanter and Brant "were all present to lead the Six Nations warriors"); the position is the game's (section 8.1) and the History Notes say so. Thaonawyuthe and Brant stay in narration and History Notes only (section 16, Q1, resolved).
 7. **Han Yerry and Tyonajanegen are NPCs at the circle with narrator lines only.** Their position is G (OR: "fighting with the militia is attested; the position in the ravine is not"). Her acts are told in the two sources' own words and the note says they differ (OR Uncertain 13).
@@ -151,7 +151,7 @@ Seconds are wall time on a first competent play with the intro. Fixed beats are 
 | 11 | `c-end` and the end summary (`d-close`, 54.9 s) | C | 55 |
 | | **Total** | | **846 s = 14 min 6 s** |
 
-By category: play 689 s, cutscene 105 s (`c-intro` 50, `c-end` 55; `c-run` is the what-if only), cards 12 s (segment sweep 4, ravine 4, messenger 4), choices 40 s. Cards hold the clock (S-32, S-5).
+By category: play 689 s, cutscene 105 s (`c-intro` 50, `c-end` 55; `c-run` plays only on the flight), cards 12 s (segment sweep 4, ravine 4, messenger 4), choices 40 s. Cards hold the clock (S-32, S-5).
 
 **Mission clock (S-5).** `elapsedSeconds` counts play only, so a first competent run is about **689 s (11 min 29 s)**, a fast run that skips every optional is about 600 s, and a replay that skips the intro is about 13 min of wall time. The 8-minute floor (ADR 0011 R-B, S-22) is met with a wide margin. No time metric is graded (section 7).
 
@@ -216,7 +216,7 @@ Fail on an optional never ends the mission. `o-scout` is the only objective that
 | -- | ------ | ------- | ------- |
 | `fc-killed` | player dead | `o-fail-killed` | You fell at Oriskany. About half of the militia were killed, wounded or captured that day. |
 | `fc-taken` | all of: flag `broke`, timer `t-rejoin` elapsed, not player in `z-circle` | `o-fail-taken` | You were taken. The sources used for this game say many militiamen were taken prisoner. They do not record what happened to them. |
-| what-if | N2 `run` | `o-wi-run` | Section 5 |
+| pass, cap C | N2 `run` | `o-pass-run` | Section 5 |
 
 Story difficulty: `fc-killed` becomes a knock-down and recovery (ADR 0003, LC G6). **Player exposure** is an engine tuning target for E-11, not data (S-18); the targets are in 7.5.
 
@@ -271,7 +271,7 @@ Rules for all nodes: bullet-time freeze, 15 s default timer (Settings can change
 | - | ---- | ---- | --------------- | ------- | ----------- |
 | 1 | `cover` "Get behind a tree and return fire" | **Heroic** | `d-n2-cover` | none beyond `n2-done` | +1 |
 | 2 | `line` "Form a line on the road" | **Neutral** | `d-n2-line` | `setFlag in-the-open true` (exposure x1.4 on the road for about 15 s; section 7.5) | 0 |
-| 3 | `run` "Run back up the road with the rear guard" | **Bad, what-if**, `historical: true` | `d-n2-run` | `cutscene c-run`; `endMission o-wi-run` | n/a |
+| 3 | `run` "Run back up the road with the rear guard" | **Bad, but historical** (a pass capped at C) | `d-n2-run` | `cutscene c-run`; `endMission o-pass-run` | n/a |
 | Hesitate | (timer) | Neutral | `d-n2-hesitate` | A neighbour pulls you behind a tree: same as option 1 but `gradeWeight` -0.25 | -0.25 |
 
 ### N3. Hand to hand (`n-hand`, circle, speaker `officer-company`)
@@ -291,7 +291,7 @@ Rules for all nodes: bullet-time freeze, 15 s default timer (Settings can change
 
 ## 5. Outcomes and the end-of-mission summary
 
-Five outcomes, so the branch tracker reads "2 of 5 outcomes discovered". Two are passes, two are fails, one is a what-if. A what-if is recorded as discovered but carries no grade.
+Five outcomes, so the branch tracker reads "2 of 5 outcomes discovered". Three are passes, two are fails. The flight up the road is a pass capped at C: "historical always passes" (user ruling 2026-12-11), so it unlocks M17.
 
 | Id | Kind | Title | How you get it | Summary line (end screen) | `gradeCap` |
 | -- | ---- | ----- | -------------- | ------------------------- | ---------- |
@@ -299,9 +299,9 @@ Five outcomes, so the branch tracker reads "2 of 5 outcomes discovered". Two are
 | `o-pass-late` | pass | Rejoined the Circle | N3 `break`, back in `z-circle` before `t-rejoin` | You broke from the circle and came back as the fight ended. The circle held without you. | C |
 | `o-fail-killed` | fail | Killed in the Ravine | `fc-killed` | You fell at Oriskany. About half of the militia were killed, wounded or captured. | none |
 | `o-fail-taken` | fail | Taken at the Hill | `fc-taken` | You were taken. The sources do not record what happened to the captured militia. | none |
-| `o-wi-run` | what-if | Back Up the Road | N2 `run` | You ran back up the road with the rear guard, as about 200 men did. The sources say they were pursued. | none |
+| `o-pass-run` | pass, cap C | Back Up the Road | N2 `run` | You ran back up the road with the rear guard, as about 200 men did. The sources say they were pursued. | C |
 
-Every outcome is reachable: `o-wi-run` by N2 `run`, `o-fail-killed` by `fc-killed`, `o-fail-taken` by N3 `break` and staying out, `o-pass-late` by `break` and rejoining, `o-pass-full` otherwise (including N3 `fall`, which fails `o-hold` but is not capped).
+Every outcome is reachable: `o-pass-run` by N2 `run`, `o-fail-killed` by `fc-killed`, `o-fail-taken` by N3 `break` and staying out, `o-pass-late` by `break` and rejoining, `o-pass-full` otherwise (including N3 `fall`, which fails `o-hold` but is not capped).
 
 **One-line choice summaries** (schema `summary` per option; the hesitate results carry their own):
 
@@ -338,7 +338,7 @@ Every outcome is reachable: `o-wi-run` by N2 `run`, `o-fail-killed` by `fc-kille
 - **Spelling:** modern American. Attributed quotations keep their own wording.
 - **Lines kept out on purpose:** the "Beast" sentence and the rest of Blacksnake's quotation but its last sentence (that sentence is in History Notes `limits` 12 only, with the NPS caution); "killed nine of the enemy" and any kill count for Han Yerry; any act of Blatcop's (the History Notes name him and tell no act); the Arnold proclamation language about "savages" (NN 2.4); "Tory Indians", "Indian Tories", "braves", "warpath"; any speech for Brant or Johnson; Herkimer's pipe (the NPS person page tells it as fact, OR calls it P, and the beat adds nothing); "coward" as a word for anyone; the fate of captured militia; any figure for Native numbers or casualties.
 - **Real people's lines.** Herkimer's spoken lines restate what the sources say he did or said, and none quotes an invented word: waiting for the three guns (`d-camp` 3, P), setting his saddle against a tree (`d-fight1` 3, P: the saddle and the tree are in the lesson and ABT, the wording is mine), fighting in pairs (`d-storm` 3, P) and "I will face the enemy" (`d-storm` 6, P: ABT gives it with no original named). The junior officer's "Tory" line restates the NPS garrison page and the lesson (P). Every `neighbour` and `officer-company` line is I.
-- **Tag counts:** 78 lines (main path 362.2 s, about 6 min 2 s of caption time, 94.5 s of it inside cutscenes; branch lines 87.7 s more, of which about a quarter play in one run). Tags: V 5, P 42, I 31, no R, no G. The 31 I lines are all spoken by non-Native composites or by the narrator as game frames (the role line, the sweep checks, the report, the choice results).
+- **Tag counts:** 78 lines as scripted (79 caption parts in the data after the splitter) (main path 362.2 s, about 6 min 2 s of caption time, 94.5 s of it inside cutscenes; branch lines 87.7 s more, of which about a quarter play in one run). Tags: V 5, P 42, I 31, no R, no G. The 31 I lines are all spoken by non-Native composites or by the narrator as game frames (the role line, the sweep checks, the report, the choice results).
 - **German and Dutch.** Many of the militia spoke German or Dutch (OR). The captions are in English; `CaptionLine` has no language field, so no line is tagged; no caption below is spoken in German or Dutch, and the murmur in the camp is sound only (Q6).
 - **Ids for the sweep checks.** `d-sweep` is one table here; in data each row is its own dialogue (`d-sweep-1` to `d-sweep-6`) so each check plays when its marker is used. The same goes for the `d-s2` rows (`d-s2a` for rows 1 and 2, `d-s2b` for rows 3 and 4) and the `d-end` rows.
 
@@ -538,7 +538,7 @@ Every outcome is reachable: `o-wi-run` by N2 `run`, `o-fail-killed` by `fc-kille
 | 4 | M | narrator |  | The 1784 Treaty of Fort Stanwix secured their lands, but that part was never enforced. New York's purchases eventually cut their land to 32 acres near Sherrill. | neutral |  | P | 10.2 |
 | 5 | M | narrator |  | Today the Haudenosaunee include the Oneida Indian Nation, the Oneida Nation of Wisconsin, the Seneca Nation, the Cayuga Nation, the Onondaga Nation, the Saint Regis Mohawk Tribe, the Mohawk Council of Kahnawà:ke, the Six Nations of the Grand River and the Tuscarora Nation. | neutral |  | P | 17.0 |
 
-#### W The what-if card (cutscene `c-run`)
+#### W The flight card (cutscene `c-run`)
 
 **`d-run`**. Plays in `c-run`.
 
@@ -550,7 +550,7 @@ Every outcome is reachable: `o-wi-run` by N2 `run`, `o-fail-killed` by `fc-kille
 
 ## 7. Grading rubric (S to D)
 
-Pass outcomes only; fails and what-ifs get no grade (ADR 0003 item 5). Every number is something the engine already counts or that one counter or flag supplies. Written against `src/missions/grading.ts` (`metricValue`, `computeScore`, `scoreToGrade`).
+Pass outcomes only (the flight is one, capped at C); fails and what-ifs get no grade (ADR 0003 item 5). Every number is something the engine already counts or that one counter or flag supplies. Written against `src/missions/grading.ts` (`metricValue`, `computeScore`, `scoreToGrade`).
 
 ### 7.1 Metrics and weights
 
@@ -838,7 +838,7 @@ A nation's own name goes in the Codex, attributed, and never on a card or in a c
 | 27 | `d-close` 3 | "Oriska was destroyed, and the Oneida were attacked for the rest of the war. In 1780 one principal village was destroyed." | NPS Oneida article ("One of the principal Oneida villages was destroyed in 1780", no village named); Oneida Indian Nation ("Their once tranquil village of Oriska was destroyed"; "In 1780, the Oneida fortress at present day Oneida Castle also was destroyed"); NPS lesson | C4, C5, C2 | OK. MD-16b removed the name "Kanonwalohale" and the word "burned": neither the NPS article nor the Oneida Indian Nation page uses them |
 | 28 | `d-close` 4 | "The 1784 Treaty of Fort Stanwix secured their lands, but that part was never enforced. New York's purchases eventually cut their land to 32 acres near Sherrill." | NPS Oneida article, opened 2026-12-07: a provision of the 1784 treaty "secured the Oneida and Tuscarora their traditional lands", and "the new government never enforced this part of the treaty"; the process of New York purchases "eventually reduced the Oneidas' land holdings down to a small reservation of 32 acres" near the modern city of Sherrill | C4 | OK. MD-16b removed "by 1846": the article gives no year for the 32 acres (its paragraph names 1784, 1785 and 1788), so the caption says "eventually" |
 | 29 | `d-close` 5 and `whatHappened` | The nine nations named as the Haudenosaunee nations today | C13 (the six nations' names); the nine governments each carry a row for the nation's own site: C2 (Oneida Indian Nation), C3 (Oneida Nation of Wisconsin), C11 (Onondaga Nation), and N1 to N6 (Seneca Nation of Indians, Cayuga Nation, Saint Regis Mohawk Tribe, Mohawk Council of Kahnawà:ke, Six Nations of the Grand River, Tuscarora Nation) | C13 (the six nations' names) for the roll; **NEW** for the nine present-day governments | OK. All nine rows exist (MD-16b); each nation's own page was opened 2026-12-07 and confirmed to load. The rows cite the sites for the Nation's existence and name only; no history is taken from the six new ones |
-| 30 | `d-run` (what-if) | None. "As about 200 men did. The sources say they were pursued." | NPS lesson, ABT | none (militia) | OK |
+| 30 | `d-run` (the flight) | None. "As about 200 men did. The sources say they were pursued." | NPS lesson, ABT | none (militia) | OK |
 | 31 | Cards ONEIDA SCOUTS and ONEIDA MESSENGER | The segment titles | The roles are composites of the two acts in rows 8 to 10 and 21 and 22 | C5, C6 | OK |
 | 32 | After-card 1 | "The Oneida scouts found no enemy, and the ambush came anyway." | NPS lesson | C5 | OK |
 
@@ -908,7 +908,7 @@ Start `{ startHour: 8.5, weather: 'clear' }`. `tr-to-ravine`: hour 9.8 over 20 s
 | -- | ------- | ----- | -------- |
 | `c-intro` | 50 | The camp at first light; the map card; the officers; the cartridge box (section 3.1) | `d-intro` |
 | `c-end` | 55 | Five cards, one per `d-close` line, over a held, wide shot of the hillside in rain: the cost, the siege, Oriska, the 1784 treaty and the land, the nations today. No faces, no bodies. The captions run 54.9 s, so the cutscene has 0.1 s to spare; if the data task times the cards longer, set `c-end` to 56 s | `d-close` |
-| `c-run` | 10 | The what-if: a fade up the road with the fleeing rear guard, backs to the camera, no faces | `d-run` |
+| `c-run` | 10 | The flight: a fade up the road with the fleeing rear guard, backs to the camera, no faces | `d-run` |
 
 ### 12.4 Asset needs and pack size
 
@@ -943,7 +943,7 @@ All triggers fire once unless marked. Ids are proposals.
 | `tr-herkimer` | `interact herkimer` | `setBehavior herkimer follow:player`; flag `herkimer-carried` when in `z-tree` |
 | `tr-wounded` | `interact neighbour-1` | `setBehavior neighbour-1 follow:player`; flag `n2-helped` when in `z-hill` |
 | `tr-storm` | `timerElapsed t-storm` | `setEnvironment weather storm 20`; `setAlertness 1` (a pause: volley orders are fired high or held); `playSound snd-thunder at m-storm`; `playDialogue d-storm`; `startTimer t-storm-end 45`; `setFlag storm-on true` |
-| `tr-circle` | `timerElapsed t-storm-end` | `setEnvironment weather rain`; `setAlertness 3`; `setBehavior g-oneida line-hold:z-circle`; the circle casualties of 8.2; `setObjective o-hold active`; `playDialogue d-circle`; `startTimer t-ruse 40`; `checkpoint cp-circle` |
+| `tr-circle` | `timerElapsed t-storm-end` | `setEnvironment weather rain`; `setAlertness 3`; `setBehavior g-oneida line-hold:z-circle`; the circle casualties of 8.2; `setObjective o-hold active`; `playDialogue d-circle`; `startTimer t-ruse 43`; `checkpoint cp-circle` |
 | `tr-ruse` | `timerElapsed t-ruse` | `spawnGroup g-turncoats`; `playDialogue d-ruse`; `startTimer t-n3 14` |
 | `tr-n3` | `timerElapsed t-n3` | `startChoice n-hand` |
 | `tr-to-word` | all of: flag `n3-done`, any of: not flag `broke`, `inZone z-circle` | `switchRole seg-oneida-word`; `setObjective o-word active`; `playDialogue d-s2a`; `checkpoint cp-word` |
@@ -1005,7 +1005,7 @@ Checked read-only against `src/missions/schema.ts` and the ADRs. "Exists" means 
 - **Counts.** 4 primary, 3 optional objectives; 4 choice nodes (16 options with hesitate results); 5 outcomes; 78 caption lines in 18 dialogue groups (the per-row splits in section 6 are for timing); `primaryTotal` 4, `optionalTotal` 3.
 - **Validator expectations.** No warning is accepted except, if the validator raises it, a node with no `historical` option on N1 (option 2 `march` is the historical one). Every Native actor and group has a `camp`; the `camp` is on no non-Native entry; no Native `ActorDef` has a spoken line (a test can assert that no caption's `speaker` is `han-yerry`, `tyonajanegen`, `old-smoke` or `cornplanter`, and that the last two have `camp: 'crown'`, `essential: true` and no `casualty` action aimed at them).
 - **Attested refs.** The `attested` refs go on the five V rows only (`d-s1` 1 and 2, `d-sweep` 4, `d-s2` 3 and 4). Herkimer's lines are P: none carries an `attested` ref.
-- **The what-if.** `o-wi-run` is reached by N2 `run` with `cutscene c-run` then `endMission`; it carries no grade.
+- **The flight.** `o-pass-run` is reached by N2 `run` with `cutscene c-run` then `endMission`; it is graded like any pass, capped at C.
 
 ### 16.2 CREDITS rows: widened and added (done in MD-16b, 2026-12-07)
 
@@ -1036,7 +1036,7 @@ Marked **Architect** (a design or source-handling call) or **User** (a genuinely
 | Q7 | Add the garrison page's "Oneida posed as a British ally" sentence to `battles/oriskany.md`, and the NPS "British Allied Forces" and "Battle at Oriska" lines (already in OR) to CREDITS? | **Resolved (MD-16b):** the garrison page's sentence is in `battles/oriskany.md`; the rows are added (16.2). The first is the only source for the second half of the messenger beat | Architect | |
 | Q8 | Han Yerry's "killed nine": the NPS Oneida article and the garrison page say it, the NPS person page does not. | **Leave it out** (limit 13 names the conflict). It would turn a documented war captain into a body count | Architect |
 | Q9 | Length: 14 min 6 s first play. Inside 12 to 15. | Keep. Trims 1 to 6 (12.1) cover an overrun | Architect |
-| Q10 | The what-if "Back Up the Road" ends the mission. Is a flight a fair what-if, or should N2 have no flight option? | **Keep it**, because about 200 men did it (lesson, ABT) and the outline asks for it. It carries no verdict and no grade | Architect |
+| Q10 | "Back Up the Road" ends the mission. Is a flight a fair option, or should N2 have no flight option? | **Keep it**, because about 200 men did it (lesson, ABT) and the outline asks for it. It carries no verdict; the user ruled on 2026-12-11 that the historical option always passes, so it is a pass capped at C | Architect |
 
 ### 16.5 Not touched
 
@@ -1068,7 +1068,7 @@ The typed file is written, validated against `M16_REGISTRIES` in the new `src/mi
 11. **Cutscenes.** `c-intro` is 50 s (5 shots), `c-end` is four 14 s shots (56 s; its five cards run 54.9 s), `c-run` is two 5 s shots. Shots are blockout positions.
 12. **Objectives.** `o-scout` and `o-hold` complete by their conditions; the wagons option fails `o-scout` by action. `o-herkimer` completes on the carry reaching `z-tree` and sets `herkimer-carried`; `o-wounded` on `neighbour-1` reaching `z-hill`.
 13. **Grade.** Unchanged (30/25/25/20, maximum 2 losses, S 90, A 75, B 58, C 40, cap C on `o-pass-late`). The test grades a clean run S and checks the other runs' grades; the script's worked examples were computed by hand and not all are asserted to the decimal.
-14. **Playthroughs.** The fake-host runs in the test reach `o-pass-full` (grade S), `o-pass-late`, `o-fail-taken`, `o-fail-killed` and `o-wi-run`, and the sweep skipped with the wagons.
+14. **Playthroughs.** The fake-host runs in the test reach `o-pass-full` (grade S), `o-pass-late`, `o-fail-taken`, `o-fail-killed` and `o-pass-run`, and the sweep skipped with the wagons.
 15. **Native content checklist (section 11) after the data.** No Native speaker; 10 Native actors and groups each with a `camp`; Old Smoke and Cornplanter `essential`, hidden until the ambush, with no line, deed or casualty; the only scripted casualty on a named Native person is Han Yerry's wrist wound (`wounded`); every Native group tuned alike; the sounds list has no whoop, drum or Native music; no self-name, no regalia word (except the Dress limit, which says none is used), no "the Indians" and no claim that a nation reviewed anything (all asserted in the test).
 
 **Engine needs (script section 15, updated).** Built since the script: ring formation, `spawnActor`, `holdFire`, `pair carry` and `assist`, the Native `camp`. Still needed: gap 7 (a mount killed under its rider, or a dismount for an NPC); gap 10 (a same-stage `switchRole` that freezes and thaws the world: the first build must run it twice, to `seg-oneida-sweep` and `seg-oneida-word`, and back); gap 1's early-spring test (five groups and two hidden actors springing on one trigger, with a second group still outside); the same-tuning fairness test (gap 11) against the engine, not only the data; the creek, rims and hill terrain window with the circle on a rise (gap 13); the Native and Loyalist art (gaps 14 and 15); `snd-*` builds. No boat or other profile is named.
@@ -1077,3 +1077,9 @@ The typed file is written, validated against `M16_REGISTRIES` in the new `src/mi
 16. **MD-16d (2026-12-10): Native dress spec.** `docs/research/native-dress-oriskany.md` is the art spec for every Native figure in M16. Data changes: the generic ids became nation-named ones (`oneida-man` for `han-yerry`, `g-oneida`, `g-oneida-scouts`; `oneida-woman` for `tyonajanegen`; `seneca-man` for `old-smoke`, `cornplanter`, `g-seneca-1`, `g-seneca-2`; `mohawk-man` for `g-mohawk-1` and `g-mohawk-2`; outfit `haudenosaunee-trade-cloth` for both Oneida segment roles, with `-f` as the woman's cut); the History Notes Dress limit (row 23 in section 10.1, data index 21) reworded with two new sources (Six Nations Polytechnic lesson, Kane's dissertation; 27 sources); the Han Yerry limit notes the account has him on horseback and the game shows him on foot. No caption changed: the captions already name only Oneida, Mohawk and Seneca, and no staging change was needed.
 
 **Questions.** None for the user. For the architect: (a) confirm the terrain crop id and the set number (item 3); (b) accept the `g-column` to `g-circle` swap at the storm and `spawnActor` for the Oneida pair (item 4); (c) the four Oneida Indian Nation and NPS wording corrections in item 1 (the Nation's page does not say what the script said about the sword and tomahawk, and the "terrible cost" line is on a different page from "chose the colonists"): CREDITS rows C1 and C2 may need their "Used in" text checked; (d) limit 26 tells players which wording was not re-read: keep it on the card or move it to the Codex; (e) accept the unverified Park Service Oriska, Fort Stanwix, Six Nations and Journal of the American Revolution figures as "not re-read" (item 1) until those pages are re-opened.
+
+
+**Update 2026-12-11 (MD-16).** `t-ruse` 40 to 43 s, so `d-ruse` follows `d-circle`.
+
+
+**Update 2026-12-11 (MD-23, user ruling "historical always passes").** N2 `run`, the historical option, now ends in a pass: `o-wi-run` became `o-pass-run`, capped at C like `o-pass-late`. It still ends the mission with `c-run`, and still unlocks M17. The outcome count is three passes and two fails; the History Notes text is unchanged (it never called the flight a what-if).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { installAsyncPipelines } from '../../src/render/async-pipelines';
+import { guardDeletedPrograms, installAsyncPipelines } from '../../src/render/async-pipelines';
 
 /** A stand-in for three's Pipelines: builds async when given a promise list, else at once. */
 function fakeRenderer(parallel = true) {
@@ -74,5 +74,32 @@ describe('async pipelines (E-12b)', () => {
     expect(f.pipelines.getForRender).not.toBe(original);
     a.uninstall();
     expect(f.pipelines.getForRender).toBe(original);
+  });
+});
+
+describe('deleted program guard', () => {
+  it('answers for a deleted program without asking GL, and undoes itself', () => {
+    const asked: unknown[] = [];
+    const gl = {
+      deleteProgram: (_p: unknown) => undefined,
+      getProgramParameter: (p: unknown, _k: number) => {
+        asked.push(p);
+        return true;
+      },
+    };
+    const undo = guardDeletedPrograms({ backend: { gl } })!;
+    const live = {};
+    const gone = {};
+    expect(gl.getProgramParameter(live, 1)).toBe(true);
+    gl.deleteProgram(gone);
+    expect(gl.getProgramParameter(gone, 1)).toBeNull();
+    expect(asked).toEqual([live]);
+    undo();
+    expect(gl.getProgramParameter(gone, 1)).toBe(true);
+  });
+
+  it('does nothing without a WebGL2 context', () => {
+    expect(guardDeletedPrograms({ backend: {} })).toBeNull();
+    expect(guardDeletedPrograms(null)).toBeNull();
   });
 });

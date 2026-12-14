@@ -47,8 +47,9 @@ const CAMP: readonly PropPlacement[] = [
 ];
 
 export const COWPENS_M22: LevelLayout = {
+  beds: [{ sound: 'snd-camp-night' }],
   terrain: 'set-09-carolinas-m2',
-  packs: ['set-09-carolinas', 'set-11-props'],
+  packs: ['set-09-carolinas', 'set-11-props', 'set-08-saratoga', 'set-05-lexington'],
   relief: 0.14,
   seed: 'terrain-carolinas-m2',
   // January in the Carolinas: grazed, dead grass and no snow.

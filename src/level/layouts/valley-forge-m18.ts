@@ -89,8 +89,15 @@ const FIXED: LandmarkPlacement[] = [
 ];
 
 export const VALLEY_FORGE_M18: LevelLayout = {
+  beds: [{ sound: 'snd-camp-fire' }, { sound: 'snd-creek-ice' }],
   terrain: 'set-07-delaware-m3',
-  packs: ['set-07-delaware', 'set-11-props'],
+  packs: [
+    'set-07-delaware',
+    'set-11-props',
+    'set-03-frontier',
+    'set-05-lexington',
+    'set-08-saratoga',
+  ],
   relief: 0.2,
   seed: 'terrain-delaware-m3',
   // The February camp: trampled dead grass with only a thin, broken snow cover.

@@ -36,13 +36,8 @@ describe('M15 Crossing the Ice (mission data)', () => {
     expect(result.ok).toBe(true);
   });
 
-  it('has only the accepted validator warning', () => {
-    const accepted: string[] = [
-      // Script 4 N1: no source records soldiers lending a hand at the ramp, so no option at the
-      // gun node is `historical`. The History Notes say the ramp and the oar are devices.
-      'choices[0]: no option is marked historical',
-    ];
-    expect(result.warnings.map((w) => `${w.path}: ${w.message}`)).toEqual(accepted);
+  it('has no validator warnings (every node marks its likeliest option as historical; MD-07)', () => {
+    expect(result.warnings).toEqual([]);
   });
 
   it('matches the script numbers', () => {
@@ -69,7 +64,7 @@ describe('M15 Crossing the Ice (mission data)', () => {
     expect(M15.checkpoints).toHaveLength(8);
     expect(M15.cutscenes).toHaveLength(5);
     expect(Object.keys(M15.dialogue)).toHaveLength(42);
-    expect(lines).toHaveLength(118);
+    expect(lines).toHaveLength(119);
     expect(M15.actors).toHaveLength(14);
     expect(M15.groups).toHaveLength(16);
   });
@@ -276,7 +271,7 @@ describe('M15 Crossing the Ice (mission data)', () => {
     it('marks the historical option where the record has one and keeps the gun node open', () => {
       expect(
         M15.choices.map((c) => c.options.filter((o) => o.historical).map((o) => o.id)),
-      ).toEqual([[], ['advance'], ['escort'], ['ground']]);
+      ).toEqual([['help'], ['advance'], ['escort'], ['ground']]);
     });
 
     it('carries the script weights', () => {
@@ -616,7 +611,7 @@ describe('M15 Crossing the Ice (mission data)', () => {
       words(n.whatHappened) + n.dramatized.reduce((sum, s) => sum + words(s), 0),
     ).toBeLessThanOrEqual(200);
     expect(n.dramatized).toHaveLength(5);
-    expect(n.limits).toHaveLength(12);
+    expect(n.limits).toHaveLength(13);
     expect(n.sources).toHaveLength(16);
     for (const s of n.sources) expect(s.url).toMatch(/^https:\/\//);
     expect(new Set(n.sources.map((s) => s.url)).size).toBe(n.sources.length);

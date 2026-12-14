@@ -1,6 +1,6 @@
 /**
  * Time channels. Real time drives the UI, menus and the choice countdown. Sim time
- * (real time x simScale) drives physics, AI, animation, effects and mission timers.
+ * (real time x simScale) drives physics, NPC behaviour, animation, effects and mission timers.
  * simScale never jumps: it follows ramps that advance in real time, so the choice
  * freeze eases in and out the same way regardless of how slow the sim currently is.
  */

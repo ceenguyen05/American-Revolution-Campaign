@@ -17,7 +17,7 @@ import { begin, done, fail, getEntry, key } from './common/art13_state.mjs';
 const TIERS = ['512', '1k', '2k'];
 const argv = process.argv.slice(2);
 const specName = argv.includes('--spec') ? argv[argv.indexOf('--spec') + 1] : 'hms_somerset';
-const OUT_KEY = 'ships/somerset';
+const OUT_KEY = `ships/${JSON.parse(readFileSync(path.join(SPECS_DIR, 'ships', `${specName}.json`), 'utf8')).outDir ?? 'somerset'}`; // ART-32: spec.outDir
 const OUT = path.join(ASSETS_SRC, 'out', ...OUT_KEY.split('/'));
 const WORK = path.join(ASSETS_SRC, 'work', 'ship');
 const CACHE = path.join(ASSETS_SRC, 'work', 'env', 'ktxcache');

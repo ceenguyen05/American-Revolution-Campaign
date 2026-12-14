@@ -218,6 +218,10 @@ export class CharacterController {
   speedLimit = Number.POSITIVE_INFINITY;
   /** Run speed multiplier (E-33: a strained player, thirst or heat). Not saved. */
   runScale = 1;
+  /** Pace multiplier for wading (src/gameplay/player/wading.ts); every gait. Not saved. */
+  wadeScale = 1;
+  /** Water over the feet, m (wading.ts sets it every step); the musket reads it for wet powder. */
+  waterDepth = 0;
 
   private jumpHeld = false;
   private coyote = 0;
@@ -361,7 +365,7 @@ export class CharacterController {
         : running
           ? t.runSpeed * this.runScale
           : t.walkSpeed;
-      const speed = Math.min(maxSpeed * factor, this.speedLimit);
+      const speed = Math.min(maxSpeed * factor * this.wadeScale, this.speedLimit);
       // right = (cos h, 0, sin h), forward = (sin h, 0, -cos h)
       tx = (mx * cosH + my * sinH) * speed;
       tz = (mx * sinH - my * cosH) * speed;

@@ -268,6 +268,50 @@
    "title": "Field-gun limber: two 1.3 m wheels, ammunition chest with iron straps, pintle hook at the rear, pole with splinter bar to the front (the grasshopper three-pounders at Cowpens and the guns of Camden; design estimate)",
    "wheel": 0.66,
    "seed": 439
+  },
+  "pr_flour_stack_a": {
+   "kind": "flourstack",
+   "budget": "flourstack",
+   "set": "props",
+   "lods": 3,
+   "title": "Stack of flour bags, four courses (Bouquet's convoy, Bushy Run 1763: the wounded were covered with flour bags; design estimate)",
+   "rows": 4,
+   "seed": 441
+  },
+  "pr_flour_stack_b": {
+   "kind": "flourstack",
+   "budget": "flourstack",
+   "set": "props",
+   "lods": 3,
+   "title": "Small stack of flour bags, three courses (design estimate)",
+   "rows": 3,
+   "seed": 443
+  },
+  "pr_litter": {
+   "kind": "litter",
+   "budget": "litter",
+   "set": "props",
+   "lods": 3,
+   "title": "Hand litter for the wounded: two poles, a blanket bed, a rolled coat (design estimate)",
+   "seed": 449
+  },
+  "pr_flour_pack": {
+   "kind": "flourpack",
+   "budget": "flourpack",
+   "set": "props",
+   "lods": 3,
+   "title": "Packhorse flour load: pack saddle with a sack slung on each side and one on top (design estimate; origin at the horse back)",
+   "seed": 457
+  },
+  "pr_gun_6pdr": {
+   "kind": "fieldgun_split",
+   "budget": "fieldgun",
+   "set": "props",
+   "lods": 3,
+   "buildScript": "68_fieldgun_build.py",
+   "title": "Six-pounder field gun with a recoil-capable barrel: bronze tube 1.6 m with trunnions on a static carriage (axletree, bracket cheeks, sloped trail, spade) and two 1.3 m spoked wheels; the LOD node is the carriage and its children are the barrel (origin on the trunnion axis) and the two wheels (origin on the hubs); muzzle toward -Y (glTF +Z) (gun drill; Light 6-pdr size is a type estimate)",
+   "wheel": 0.66,
+   "seed": 463
   }
  }
 }

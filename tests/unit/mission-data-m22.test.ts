@@ -54,7 +54,7 @@ describe('M22 Cowpens (mission data)', () => {
     expect(M22.cutscenes.map((c) => c.id)).toEqual(['c-intro', 'c-stayed', 'c-end', 'c-cherokee']);
     expect(M22.actors).toHaveLength(16);
     expect(M22.groups).toHaveLength(11);
-    expect(lines).toHaveLength(84);
+    expect(lines).toHaveLength(91);
   });
 
   it('names the set pack, the crop and the size (S-50), a dusk start and a winter season', () => {
@@ -118,13 +118,13 @@ describe('M22 Cowpens (mission data)', () => {
       ]);
     });
 
-    it('holds the British for 35 s, then 22 s of volleys, then the charge', () => {
+    it('holds the British for 35 s, then 25 s of volleys, then the charge', () => {
       const secs = (n: string) =>
         collectScript(M22).actions.flatMap(([a]) =>
           a.do === 'startTimer' && a.timer === n ? [a.seconds] : [],
         );
       expect(secs('t-close')).toEqual([35, 35, 35, 35]);
-      expect(secs('t-volleys')).toEqual([22]);
+      expect(secs('t-volleys')).toEqual([25]);
       expect(secs('t-dragoons')).toEqual([120]);
       expect(secs('t-turn')).toEqual([20, 20, 20, 20]);
       expect(trigger('tr-charge').when).toEqual({ kind: 'timerElapsed', timer: 't-volleys' });
@@ -260,13 +260,13 @@ describe('M22 Cowpens (mission data)', () => {
       expect(text('d-camp', 0).text).toContain(
         '"Just hold up your heads, boys, give them three fires, and you will be free."',
       );
-      expect(text('d-n1-early', 1).text).toContain('on their own responsibility."');
-      expect(text('d-charge', 0).text).toContain(
+      expect(text('d-n1-early', 2).text).toContain('on their own responsibility."');
+      expect(text('d-charge', 1).text).toContain(
         '"in very good order, not seeming to be in the least confused."',
       );
-      expect(text('d-hollow', 3).text).toContain('"We retired in good Order about 50 Paces."');
+      expect(text('d-hollow', 4).text).toContain('"We retired in good Order about 50 Paces."');
       expect(text('d-turn', 1).text).toContain('"an unexpected fire at this instant');
-      expect(text('d-surrender', 1).text).toContain(
+      expect(text('d-surrender', 2).text).toContain(
         '"not a man was killed, wounded or even insulted after he surrendered."',
       );
       for (const [id, n, url] of [
@@ -275,8 +275,8 @@ describe('M22 Cowpens (mission data)', () => {
         ['d-alarm', 1, 'the-battle-of-cowpens'],
         ['d-hollow', 0, 'battle-of-cowpens.htm'],
         ['d-turn', 0, 'allthingsliberty.com'],
-        ['d-end', 1, 'battlefields.org'],
-        ['d-end', 4, 'patriot-minorities'],
+        ['d-end', 2, 'battlefields.org'],
+        ['d-end', 5, 'patriot-minorities'],
       ] as const)
         expect(text(id, n).attested?.url, `${id} ${n}`).toContain(url);
     });
@@ -411,9 +411,11 @@ describe('M22 Cowpens (mission data)', () => {
 
     it('names the Black soldiers the Park Service documents and gives them no speech', () => {
       const end = M22.dialogue['d-end']!;
-      expect(end[4]!.text).toContain('15 Black men');
-      expect(end[4]!.text).toContain('Edward Harris');
-      expect(end[4]!.text).toContain('Dick Pickens');
+      // The splitter cut the card line after Andrew Ferguson: [5] and [6] hold it.
+      const card = [end[5]!.text, end[6]!.text].join(' ');
+      expect(card).toContain('15 Black men');
+      expect(card).toContain('Edward Harris');
+      expect(card).toContain('Dick Pickens');
       const speakers = new Set(lines.map((x) => x.speaker));
       expect(speakers.has('harris') || speakers.has('ferguson')).toBe(false);
     });

@@ -10,7 +10,7 @@
  *
  * Pure parts (`parseShipKit`, `shipPoint`, `shipColliders`) run in node tests.
  */
-import { LOD, type Material, type Mesh, type Object3D } from 'three/webgpu';
+import { LOD, Object3D, type Material, type Mesh } from 'three/webgpu';
 import type { PackLoader } from '../core/assets/pack-loader';
 import { log } from '../core/log';
 import { KitModels, buildingLod } from '../render/env/kits';
@@ -18,8 +18,29 @@ import { windowIntensity } from './windows';
 
 export const SOMERSET_KIT = 'ships/somerset/ship.kit.json';
 export const SOMERSET_ID = 'ship_hms_somerset';
+/** The M24 merchant transport (set 6): a backdrop off the Hudson quay, about 34 m on the gundeck. */
+export const TRANSPORT_KIT = 'ships/transport/ship.kit.json';
+export const TRANSPORT_ID = 'ship_merchant_transport';
 /** Switch distances in metres for LOD0, LOD1, LOD2 and the impostor (a ship is about 70 m long). */
 export const SHIP_LOD_DISTANCES: readonly number[] = [0, 160, 420, 900];
+/** The transport is smaller and has no impostor: three levels, then nothing beyond `hideBeyond`. */
+export const TRANSPORT_LOD_DISTANCES: readonly number[] = [0, 100, 260];
+export const TRANSPORT_HIDE_M = 600;
+
+/** The kit file that holds a ship asset (the Somerset's unless the id is the transport's). */
+export function shipKitFile(id: string = SOMERSET_ID): string {
+  return id === TRANSPORT_ID ? TRANSPORT_KIT : SOMERSET_KIT;
+}
+
+/** LOD switch distances for a ship asset, and the distance beyond which a ship without an impostor is hidden. */
+export function shipLodFor(id: string = SOMERSET_ID): {
+  distances: readonly number[];
+  hideBeyond: number | null;
+} {
+  return id === TRANSPORT_ID
+    ? { distances: TRANSPORT_LOD_DISTANCES, hideBeyond: TRANSPORT_HIDE_M }
+    : { distances: SHIP_LOD_DISTANCES, hideBeyond: null };
+}
 
 type V3 = readonly [number, number, number];
 
@@ -238,7 +259,8 @@ export async function placeShip(o: {
     log.warn(`ship ${kit.id} failed to load`, error);
     return null;
   }
-  const lod: LOD = buildingLod(source, SHIP_LOD_DISTANCES, o.castShadow ?? false);
+  const { distances, hideBeyond } = shipLodFor(kit.id);
+  const lod: LOD = buildingLod(source, distances, o.castShadow ?? false);
   lod.name = kit.id;
   const lamps = lampMaterials(lod, windowIntensity(o.hour));
   let hasImpostor = false;
@@ -254,11 +276,18 @@ export async function placeShip(o: {
         }
       });
       lod.add(far);
-      lod.addLevel(far, SHIP_LOD_DISTANCES[3] ?? 900, 20);
+      lod.addLevel(far, distances[3] ?? 900, 20);
       hasImpostor = true;
     } catch (error) {
       log.warn(`ship ${kit.id} impostor failed to load`, error);
     }
+  }
+  if (!hasImpostor && hideBeyond !== null) {
+    // No impostor: past this distance the ship is an empty level (nothing drawn).
+    const gone = new Object3D();
+    gone.name = `${kit.id}_HIDDEN`;
+    lod.add(gone);
+    lod.addLevel(gone, hideBeyond, 0.05);
   }
   lod.position.set(pl.x, y, pl.z);
   lod.rotation.y = pl.rotY;

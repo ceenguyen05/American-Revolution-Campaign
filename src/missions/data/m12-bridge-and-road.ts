@@ -21,6 +21,7 @@ import type {
   Vec3,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M12, The Bridge and the Road Back (19 April 1775, about nine in the morning to dusk). Source
@@ -574,13 +575,16 @@ const stage1Zones: ZoneDef[] = [
   circle('z-acton-file', v(-100, 20), 6, "Davis's company"),
   circle('z-council', v(-95, 15), 20),
   // A 14 m corridor around p-column that takes in the causeway wall strip.
+  // The corner at the file (-100, 20) sat on the lane's own edge, so a player waiting at Davis's file
+  // was 'out of the column' the moment it stepped off and lost o-column before he moved.
   polygon('z-march-lane', [
-    [-94, 17],
+    [-112, 10],
+    [-88, 10],
     [-76, 46],
     [100, 46],
     [100, 62],
     [-90, 62],
-    [-106, 23],
+    [-112, 30],
   ]),
   circle('z-planks', v(-10, 55), 8),
   circle('z-causeway-mid', v(35, 55), 8),
@@ -1317,6 +1321,7 @@ const choices: MissionDef['choices'] = [
         id: 'carry',
         label: 'Call a comrade to carry him toward the village',
         tone: 'neutral',
+        historical: true,
         gradeWeight: 0.5,
         summary: 'You called men to carry him toward the village.',
         do: [
@@ -1644,6 +1649,13 @@ const triggers: MissionDef['triggers'] = [
     ],
   },
   // --- Stage 2: Meriam's Corner and the road back ---
+  // The stage 1 optionals cannot be done from the 23rd Foot's side of the day; they were left on the
+  // tracker through the whole road back. Close whichever is still open when the new stage starts.
+  ...(['o-column', 'o-blanchard', 'o-davis'] as const).map((id) => ({
+    id: `tr-close-${id}`,
+    when: all(objective('o-brook', 'active'), objective(id, 'active')),
+    do: [{ do: 'setObjective', objective: id, state: 'failed' } as Action],
+  })),
   {
     id: 'tr-meriam-fire',
     when: timer('t-meriam-fire'),
@@ -1800,7 +1812,7 @@ export const M12: MissionDef = {
   intro: { cutscene: 'c-intro', seconds: INTRO_SECONDS },
   actors,
   groups,
-  dialogue,
+  dialogue: splitCaptions(dialogue),
   cutscenes,
   objectives,
   choices,
@@ -1905,6 +1917,7 @@ export const M12: MissionDef = {
       "The British loss of 273 is the National Park Service count. Gage's official return gives 272, and Mackenzie's own return gives different numbers again.",
       'The National Park Service has three British companies at the bridge. American Battlefield Trust has one at the bridge end and two on the road.',
       "Percy's brigade is placed at Lexington at about 2:30 (Mackenzie) or about 3:00 (the National Park Service), so the hour of its meeting with Smith's column is uncertain.",
+      'What "historical" means at the wounded man. No source records what a militiaman did for the wounded British soldier at the bridge, so the option marked historical there, calling a comrade to carry him toward the village, is the likeliest reading and not an act on record. The game does not say it happened to you.',
     ],
     sources: [
       {
@@ -1920,6 +1933,7 @@ export const M12: MissionDef = {
         url: 'https://www.nps.gov/mima/learn/historyculture/meriam-s-corner.htm',
       },
       NPS_HOLLISTER,
+      ABT_RETREAT,
       {
         title: 'National Park Service, The Militia and Minute Men of 1775',
         url: 'https://www.nps.gov/mima/learn/historyculture/the-militia-and-minute-men-of-1775.htm',

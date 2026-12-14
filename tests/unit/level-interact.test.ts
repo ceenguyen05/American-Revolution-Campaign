@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { M10, M11, M12 } from '../../src/missions/data';
 import {
   INTERACT_REACH,
+  MOUNTED_INTERACT_REACH,
   interactIds,
   interactTargets,
   pickTarget,
@@ -65,5 +66,16 @@ describe('pickTarget', () => {
     expect(pickTarget([further, near], pose, where)?.id).toBe('near');
     expect(pickTarget([under], { x: 0, z: 0, heading: Math.PI / 2 }, where)?.id).toBe('under');
     expect(pickTarget([near], pose, () => null)).toBeNull();
+  });
+});
+
+describe('interact reach from the saddle', () => {
+  const door: InteractTarget = { id: 'hall', kind: 'actor', x: 0, z: 0, prompt: 'Speak to Hall' };
+  const where = (): { x: number; z: number } => ({ x: 0, z: -5.5 });
+  it('a man 5.5 m ahead is out of reach on foot and in reach from the saddle', () => {
+    const pose = { x: 0, z: 0, heading: 0 };
+    expect(pickTarget([door], pose, where)).toBeNull();
+    expect(pickTarget([door], pose, where, MOUNTED_INTERACT_REACH)?.id).toBe('hall');
+    expect(MOUNTED_INTERACT_REACH).toBeGreaterThan(INTERACT_REACH);
   });
 });

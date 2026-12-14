@@ -415,6 +415,33 @@
       ],
       "maxGlbBytes": 40960,
       "maxMaterials": 3
+    },
+    "flourstack": {
+      "trisPerLod": [
+        500,
+        320,
+        230
+      ],
+      "maxGlbBytes": 49152,
+      "maxMaterials": 3
+    },
+    "litter": {
+      "trisPerLod": [
+        200,
+        140,
+        90
+      ],
+      "maxGlbBytes": 32768,
+      "maxMaterials": 3
+    },
+    "flourpack": {
+      "trisPerLod": [
+        300,
+        200,
+        150
+      ],
+      "maxGlbBytes": 32768,
+      "maxMaterials": 3
     }
   },
   "sets": {

@@ -14,7 +14,9 @@ const force = argv.includes('--force');
 const specName = argv.includes('--spec') ? argv[argv.indexOf('--spec') + 1] : 'hms_somerset';
 const P = (f) => path.join(PIPELINES_DIR, f);
 const WORK = path.join(ASSETS_SRC, 'work', 'ship');
-const OUT_DIR = path.join(ASSETS_SRC, 'out', 'ships', 'somerset');
+const SPEC0 = JSON.parse(readFileSync(path.join(SPECS_DIR, 'ships', `${specName}.json`), 'utf8'));
+const OUT_DIR = path.join(ASSETS_SRC, 'out', 'ships', SPEC0.outDir ?? 'somerset'); // ART-32: spec.outDir / spec.library
+const LIB_NAME = SPEC0.library ?? 'env-boston';
 
 function node(script, args) {
   const r = spawnSync(process.execPath, [P(script), ...args], { stdio: 'inherit', windowsHide: true });
@@ -47,14 +49,14 @@ async function kit(spec) {
   const b = readJson(f);
   if (!b.ok) throw new Error(`${id}: ${b.failures.join('; ')}`);
   const impF = path.join(OUT_DIR, `${id}.impostor.json`);
-  const entry = { glb: `ships/somerset/${id}.glb`, title: b.title, class: b.class, glbBytes: b.glbBytes, lods: b.lods.map((l) => ({ node: l.node, tris: l.tris, draws: l.draws })), parts: [], bbox: b.bbox, anchors: b.anchors, colliders: b.colliders, textures: b.texturesUsed, textureFiles: b.textureFiles, extra: b.extra };
+  const entry = { glb: `ships/${SPEC0.outDir ?? 'somerset'}/${id}.glb`, title: b.title, class: b.class, glbBytes: b.glbBytes, lods: b.lods.map((l) => ({ node: l.node, tris: l.tris, draws: l.draws })), parts: [], bbox: b.bbox, anchors: b.anchors, colliders: b.colliders, textures: b.texturesUsed, textureFiles: b.textureFiles, extra: b.extra };
   if (existsSync(impF)) { const ij = readJson(impF); entry.impostor = ij; entry.glbBytes += ij.glbBytes ?? 0; }
   const manifest = {
     version: 1,
     set: spec.set,
     pack: spec.pack,
     notes: 'ART-13 kit manifest (the HMS Somerset). Same conventions as env-boston.kit.json (ART-12): glb paths relative to out/, Y up, bow +X, starboard +Z (the transverse axis is Z; ART-11 buildings face +Z), waterline y 0, origin at midships on the centreline. Anchors and colliders in glTF space. Hull planking, deck and spars point at the Boston library textures (shared/env-boston/tex/<tier>/), canvas and the ratline card at ships/somerset/tex/<tier>/; swap the tier folder with the loader URL modifier. Anchors: lights (kind stern or riding, point-light positions), watch (standing points for 4 to 6 deck figures), berths (hawse, where the cable leaves the ship and the pivot for a slow yaw on the cable). Dimensions are design estimates from the 160 ft gundeck and 45 ft beam in naval-war.md section 5.1, not a survey.',
-    library: { path: 'shared/env-boston', ownTextures: 'ships/somerset/tex' },
+    library: { path: `shared/${LIB_NAME}`, ownTextures: `ships/${SPEC0.outDir ?? 'somerset'}/tex` },
     totals: { assets: 1, glbBytes: entry.glbBytes },
     assets: { [id]: entry },
   };

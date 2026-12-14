@@ -24,6 +24,7 @@ import { getPackLoader, type PackLoader } from '../../core/assets/pack-loader';
 import { log } from '../../core/log';
 import { loadAnimSet, type AnimSet } from './assets';
 import type { AnimatedCharacter, AnimOverride } from './character';
+import { RiderMotion } from './rider-motion';
 
 export const POSE_SET = 'loco_pose';
 
@@ -206,12 +207,35 @@ export class PoseClips implements AnimOverride {
 /** Mounted rider: idle at a halt, `ride_seat_gait` through the walk, trot and canter, `ride_seat_gallop` at the gallop. */
 export class RidePose extends PoseClips {
   override readonly kind = 'ride';
+  /** The trunk's lean with the horse (E-15). */
+  readonly motion = new RiderMotion();
+
+  override update(ch: AnimatedCharacter, dt: number): void {
+    super.update(ch, dt);
+    this.motion.step(dt);
+  }
+
+  afterPose(ch: AnimatedCharacter): void {
+    this.motion.apply(ch.model, 1);
+  }
+
+  override dispose(ch?: AnimatedCharacter): void {
+    super.dispose();
+    if (ch) this.motion.release(ch.model);
+  }
 
   /**
    * Picks the clip for the horse's state and sets its rate. `strideRate` is the horse sim's
    * strides per second; `gallop` is true in the gallop gait; `halted` below walking pace.
    */
-  drive(ch: AnimatedCharacter, strideRate: number, gallop: boolean, halted: boolean): void {
+  drive(
+    ch: AnimatedCharacter,
+    strideRate: number,
+    gallop: boolean,
+    halted: boolean,
+    turnRate = 0,
+  ): void {
+    this.motion.drive(halted ? 0 : gallop ? 1 : 0.45, turnRate, halted ? 0 : strideRate);
     if (halted) {
       this.play(ch, 'ride_seat_idle');
       return;

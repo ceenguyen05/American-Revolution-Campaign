@@ -9,7 +9,7 @@ from envgen import MB
 from mathutils import Vector
 
 EARTH = "dirt_road"
-BRUSH = "thatch"
+BRUSH = "brush"  # ART-28: the procedural brush material (66_winter_textures.mjs, out/shared/env-winter); thatch before
 CANVAS = "plaster__lime_white"
 IRON = "plaster__black"
 

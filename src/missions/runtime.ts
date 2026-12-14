@@ -900,14 +900,28 @@ export class MissionRuntime {
         this.world.setEnvironment(change);
         return false;
       }
+      case 'setWater':
+        this.note('action', `water ${a.level} over ${a.transitionSeconds}s`);
+        if (a.body !== undefined) this.world.setWater?.(a.level, a.transitionSeconds, a.body);
+        else this.world.setWater?.(a.level, a.transitionSeconds);
+        return false;
+      case 'powderDry':
+        this.note('action', `powder ${a.dry ? 'dry' : 'exposed'}`);
+        this.world.setPowderDry?.(a.dry);
+        return false;
       case 'enterStage':
         return this.enterStage(a.stage, thread);
       case 'switchRole':
         return this.switchRole(a.segment, thread, a.freeze === true);
       case 'playSound':
-        this.note('action', `sound ${a.sound}${a.at ? ` at ${a.at}` : ''}`);
-        if (a.at !== undefined) this.world.playSound(a.sound, a.at);
+        this.note('action', `sound ${a.sound}${a.at ? ` at ${a.at}` : ''}${a.loop ? ' loop' : ''}`);
+        if (a.loop === true) this.world.playSound(a.sound, a.at, true);
+        else if (a.at !== undefined) this.world.playSound(a.sound, a.at);
         else this.world.playSound(a.sound);
+        return false;
+      case 'stopSound':
+        this.note('action', `stop sound ${a.sound}`);
+        this.world.stopSound?.(a.sound);
         return false;
       case 'showCard': {
         const seconds = a.seconds ?? DEFAULT_SCRIPTED_CARD_SECONDS;

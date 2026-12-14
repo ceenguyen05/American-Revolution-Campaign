@@ -35,8 +35,9 @@ const EDGE_FENCES: Run[] = [
 ];
 
 export const YORKTOWN_FIELD_M23: LevelLayout = {
+  beds: [{ sound: 'snd-wind-harbour' }],
   terrain: 'set-10-yorktown-m2',
-  packs: ['set-10-yorktown', 'set-11-props', 'set-08-saratoga', 'set-05-lexington'],
+  packs: ['set-10-yorktown', 'set-08-saratoga', 'set-05-lexington'],
   relief: 0.1,
   seed: 'terrain-yorktown-m2',
 

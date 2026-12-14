@@ -17,6 +17,7 @@ import type {
   Vec3,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M19, The Hottest Day (28 June 1778, Perrine's ridge, Monmouth Court House, New Jersey). Source of
@@ -1023,6 +1024,7 @@ const choices: MissionDef['choices'] = [
         id: 'crew',
         label: 'Carry the bucket to the gun crew first',
         tone: 'heroic',
+        historical: true,
         gradeWeight: 1,
         summary: 'You carried the first bucket to the gun crew.',
         do: [
@@ -1030,7 +1032,7 @@ const choices: MissionDef['choices'] = [
           setFlag('first-crew'),
           show('m-crew'),
           setFlag('n1-done'),
-          startTimer('t-cannon', 3),
+          startTimer('t-cannon', 6),
         ],
       },
       {
@@ -1044,7 +1046,7 @@ const choices: MissionDef['choices'] = [
           setFlag('first-wounded'),
           show('m-wounded'),
           setFlag('n1-done'),
-          startTimer('t-cannon', 3),
+          startTimer('t-cannon', 5),
         ],
       },
       {
@@ -1079,7 +1081,7 @@ const choices: MissionDef['choices'] = [
     hesitate: {
       summary: 'You froze with a full bucket, and the lieutenant sent you to the guns.',
       gradeWeight: -0.25,
-      do: [say('d-n1-hesitate'), setFlag('n1-done'), startTimer('t-cannon', 3)],
+      do: [say('d-n1-hesitate'), setFlag('n1-done'), startTimer('t-cannon', 4)],
     },
   },
   {
@@ -1143,6 +1145,7 @@ const choices: MissionDef['choices'] = [
         id: 'water',
         label: 'Keep to the water: pour for him and the crew',
         tone: 'heroic',
+        historical: true,
         gradeWeight: 1,
         summary: 'You poured for the gunner who went down, and for the crew.',
         do: [
@@ -1542,7 +1545,7 @@ export const M19: MissionDef = {
   // E-21b: heat as a meter. It climbs while the mission clock runs (about 227 s from a drink to
   // collapse), the spring resets it, and it never enters the grade.
   meters: [{ id: 'thirst', label: 'Thirst', start: 0, rate: 0.0044 }],
-  dialogue,
+  dialogue: splitCaptions(dialogue, 210),
   cutscenes,
   objectives,
   choices,
@@ -1608,7 +1611,10 @@ export const M19: MissionDef = {
   historyNotes: {
     whatHappened: WHAT_HAPPENED,
     dramatized: DRAMATIZED,
-    limits: LIMITS,
+    limits: [
+      ...LIMITS,
+      'What "historical" means at the bucket and the sponge. No source records who watered the gun crew or who served the gun, so the option marked historical there, carrying the bucket to the crew first, and keeping to the water,, is the likeliest reading and not an act on record. The game does not say it happened to you.',
+    ],
     sources: SOURCES,
   },
 };

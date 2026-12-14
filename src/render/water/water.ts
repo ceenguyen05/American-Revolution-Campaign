@@ -60,10 +60,14 @@ export interface WaterOptions {
 
 export class Water {
   readonly mesh: Mesh<PlaneGeometry, MeshBasicNodeMaterial>;
-  readonly level: number;
+  /** Water surface height now, metres (`setLevel` moves it: a trench filling, a tide). */
+  get level(): number {
+    return this.uLevel.value;
+  }
   /** Drawn only while true (debug). */
   enabled = true;
 
+  private readonly uLevel = uniform(0);
   private readonly uTime = uniform(0);
   private readonly uSunDir = uniform(new Vector3(0, 1, 0), 'vec3');
   private readonly uSunColor = uniform(new Vector3(1, 1, 1), 'vec3');
@@ -78,7 +82,7 @@ export class Water {
     heightTex: DataTexture,
     options: WaterOptions,
   ) {
-    this.level = options.level;
+    this.uLevel.value = options.level;
     this.uAbsorb.value = options.absorption ?? 0.55;
     const b = options.bounds ?? {
       minX: map.originX,
@@ -127,6 +131,12 @@ export class Water {
     this.mesh.visible = this.enabled;
   }
 
+  /** Moves the surface (the depth, the foam line and the plane follow). */
+  setLevel(level: number): void {
+    this.uLevel.value = level;
+    this.mesh.position.y = level;
+  }
+
   dispose(): void {
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
@@ -134,7 +144,7 @@ export class Water {
 
   private buildMaterial(heightTex: DataTexture, options: WaterOptions): MeshBasicNodeMaterial {
     const heightAt = makeHeightAt(this.map, heightTex);
-    const level = float(options.level);
+    const level = this.uLevel;
     const world = positionWorld;
     const xz = vec2(world.x, world.z);
     const t = this.uTime;

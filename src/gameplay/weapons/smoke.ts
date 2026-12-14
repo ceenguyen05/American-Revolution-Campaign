@@ -1,6 +1,6 @@
 /**
  * Black-powder smoke (E-07), simulation only: puffs that grow, drift with the wind and
- * linger (weapons-and-tactics.md 5.2). The renderer (smoke-render.ts) draws them; AI
+ * linger (weapons-and-tactics.md 5.2). The renderer (smoke-render.ts) draws them; NPC
  * sight (E-11) asks `lineVisibility(a, b)` how much smoke lies between two points, and the
  * musket asks `densityAt(muzzle)` for the row 22 "firing in a smoke bank" cone penalty.
  *
@@ -12,7 +12,8 @@ import type { Rng } from '../../core/rng';
 import type { Weather } from '../../missions/schema';
 import type { Vec3Like } from './ballistics';
 
-export type PuffKind = 'muzzle' | 'pan';
+/** `cannon` (E-19): a field piece's bank, about 3 m across at 1 s and 6 to 8 m high within the half minute. */
+export type PuffKind = 'muzzle' | 'pan' | 'cannon';
 
 export interface Puff {
   x: number;
@@ -53,6 +54,12 @@ export interface SmokeTuning {
   maxPuffs: number;
   /** Peak opacity of a fresh muzzle puff. */
   opacity: number;
+  /** Cannon puff (E-19): r = cannonGrowth * sqrt(age), capped; it jets and rises more; lives at most `cannonLife` s. */
+  cannonGrowth: number;
+  cannonMaxRadius: number;
+  cannonJet: number;
+  cannonRise: number;
+  cannonLife: number;
 }
 
 export const SMOKE_TUNING: Readonly<SmokeTuning> = {
@@ -68,6 +75,11 @@ export const SMOKE_TUNING: Readonly<SmokeTuning> = {
   lifeRain: [10, 15],
   maxPuffs: 48,
   opacity: 0.85,
+  cannonGrowth: 3,
+  cannonMaxRadius: 8,
+  cannonJet: 4,
+  cannonRise: 0.3,
+  cannonLife: 45,
 };
 
 export class SmokeField {
@@ -96,7 +108,8 @@ export class SmokeField {
     if (this.puffs.length >= t.maxPuffs) this.puffs.shift();
     const rain = this.weather === 'rain' || this.weather === 'storm';
     const range = rain ? t.lifeRain : this.windSpeed < 0.5 ? t.lifeStill : t.lifeWindy;
-    const life = kind === 'pan' ? t.panLife : this.rng.range(range[0], range[1]);
+    const drawn = kind === 'pan' ? t.panLife : this.rng.range(range[0], range[1]);
+    const life = kind === 'cannon' ? Math.min(drawn, t.cannonLife) : drawn;
     const p: Puff = {
       x: at.x,
       y: at.y,
@@ -117,9 +130,19 @@ export class SmokeField {
     return p;
   }
 
+  /** Takes one puff out of the field (a gun's third bank replaces its first). False if it was gone already. */
+  drop(p: Puff): boolean {
+    const i = this.puffs.indexOf(p);
+    if (i < 0) return false;
+    this.puffs.splice(i, 1);
+    return true;
+  }
+
   radius(p: Puff): number {
     const t = this.tuning;
     if (p.kind === 'pan') return t.panRadius * (1 + Math.min(1, p.age) * 1.5);
+    if (p.kind === 'cannon')
+      return Math.min(t.cannonMaxRadius, Math.max(0.5, t.cannonGrowth * Math.sqrt(p.age)));
     return Math.min(t.maxRadius, Math.max(0.25, t.growth * Math.sqrt(p.age)));
   }
 
@@ -144,10 +167,11 @@ export class SmokeField {
         this.puffs.splice(i, 1);
         continue;
       }
-      const jet = t.jetDistance * (1 - Math.exp(-p.age * t.jetRate));
+      const cannon = p.kind === 'cannon';
+      const jet = (cannon ? t.cannonJet : t.jetDistance) * (1 - Math.exp(-p.age * t.jetRate));
       const windAge = Math.max(0, p.age - 0.3);
       p.x = p.ox + p.dx * jet + this.windX * windAge;
-      p.y = p.oy + p.dy * jet + t.rise * p.age;
+      p.y = p.oy + p.dy * jet + (cannon ? t.cannonRise : t.rise) * p.age;
       p.z = p.oz + p.dz * jet + this.windZ * windAge;
       i++;
     }
@@ -172,9 +196,15 @@ export class SmokeField {
   /** Cache rebuilds (tests, debug). */
   rebuilds = 0;
 
-  private fresh(): boolean {
+  private tuningKey(): number {
     const t = this.tuning;
-    const key = t.growth + t.maxRadius * 7 + t.panRadius * 13 + t.opacity * 17;
+    return (
+      t.growth + t.maxRadius * 7 + t.panRadius * 13 + t.opacity * 17 + t.cannonGrowth * 19 + t.cannonMaxRadius * 23
+    );
+  }
+
+  private fresh(): boolean {
+    const key = this.tuningKey();
     const n = this.puffs.length;
     if (key !== this.cacheKey || n !== this.cachePuffs.length) return false;
     for (let i = 0; i < n; i++) {
@@ -188,8 +218,7 @@ export class SmokeField {
     if (this.fresh()) return;
     this.rebuilds++;
     const n = this.puffs.length;
-    const t = this.tuning;
-    this.cacheKey = t.growth + t.maxRadius * 7 + t.panRadius * 13 + t.opacity * 17;
+    this.cacheKey = this.tuningKey();
     this.cachePuffs = this.puffs.slice();
     this.cacheAge = this.puffs.map((p) => p.age);
     if (this.cacheR.length < n) {
@@ -249,7 +278,7 @@ export class SmokeField {
   }
 
   /**
-   * Stub sight hook for AI (E-11): 1 = clear line, 0 = fully hidden. Each puff the segment
+   * Stub sight hook for NPC behaviour (E-11): 1 = clear line, 0 = fully hidden. Each puff the segment
    * crosses dims it by exp(-chord x opacity x 1.2 per m).
    */
   lineVisibility(a: Vec3Like, b: Vec3Like): number {

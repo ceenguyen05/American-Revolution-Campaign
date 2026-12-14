@@ -1,6 +1,9 @@
 {
   "$comment": "ART-15: which hair each pool head wears. `natural` is the civilian and militia style (head glb <head>.natural.glb); `british` lists the variant glbs the British pools use (club = battalion companies and gunners, plait = light company); the African-descent heads are not in a British pool (ADR 0022 source rules). colour = sRGB hex of the hair as seen in light; the baked strand tile's mean is divided out in 79_hair_attach.mjs (the way 72 does for fabric). powder = the clubbed British hair is powdered (G: the research doc names clubbing, not powder). recede raises the temples in degrees, thin lets the scalp show at the crown (0..1), seed varies the noise.",
   "version": 1,
+  "dropMorphLods": [
+    1
+  ],
   "heads": {
     "pool_m01": {
       "natural": "queue",
@@ -152,6 +155,35 @@
       "thin": 0,
       "seed": 33,
       "dz": -0.139
+    },
+    "pool_f04": {
+      "natural": "cap",
+      "colour": "#17120f",
+      "recede": 0,
+      "thin": 0,
+      "seed": 34,
+      "dz": -0.139
+    },
+    "pool_c01": {
+      "natural": "short",
+      "colour": "#5b4129",
+      "recede": 0,
+      "thin": 0,
+      "seed": 41
+    },
+    "pool_c02": {
+      "natural": "short",
+      "colour": "#a98a5c",
+      "recede": 0,
+      "thin": 0,
+      "seed": 42
+    },
+    "pool_m12": {
+      "natural": "queue",
+      "colour": "#19130f",
+      "recede": 0,
+      "thin": 0,
+      "seed": 22
     }
   },
   "powder": {

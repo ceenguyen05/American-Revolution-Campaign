@@ -67,6 +67,8 @@ export interface MusketContext {
   coveredLock: boolean;
   /** E-33: strain 0..1 from a mission meter (thirst, heat); widens the cone. */
   strain: number;
+  /** Water over the shooter's feet, m (wading.ts); above the ankle it dampens the powder. */
+  wetDepth: number;
 }
 
 export type MusketEvent =
@@ -110,6 +112,8 @@ export interface MusketSnapshot {
   stageTime: number;
   shotsSinceClean: number;
   flintShots: number;
+  /** Powder dampness 0 to 1. */
+  damp: number;
   consecutiveMisfires: number;
   lastMisfire: MisfireKind | null;
   aim: number;
@@ -136,6 +140,8 @@ export interface MusketSave {
   shotsSinceClean: number;
   /** Flint wear: trigger pulls on this flint. */
   flintShots: number;
+  /** Powder dampness 0 to 1 (absent in older saves: dry). */
+  damp?: number;
   consecutiveMisfires: number;
   lastMisfire: MisfireKind | null;
   shots: number;
@@ -164,6 +170,7 @@ const DEFAULT_CONTEXT: MusketContext = {
   windy: false,
   coveredLock: false,
   strain: 0,
+  wetDepth: 0,
 };
 
 const STAGE_BY_ID = new Map<ReloadStageId, ReloadStageDef>(LOAD_STAGES.map((s) => [s.id, s]));
@@ -181,6 +188,8 @@ export class Musket {
   seated: boolean;
   cartridgeInHand = false;
   shotsSinceClean = 0;
+  /** Powder dampness 0 to 1 (standing in water); see `MusketTuning.dampSeconds`. */
+  damp = 0;
   flintShots = 0;
   consecutiveMisfires = 0;
   lastMisfire: MisfireKind | null = null;
@@ -279,6 +288,8 @@ export class Musket {
     const flint = this.flintShots >= t.flintLifeShots ? t.flintWornPenalty : 0;
     let weather = (t.weatherMultiplier[c.weather] ?? 1) * (c.windy ? t.windMultiplier : 1);
     if (c.coveredLock) weather = Math.max(1, weather / 2);
+    // Wet powder: the soaked cartridge adds to the weather's share (a covered lock keeps most dry).
+    if (this.damp > 0) weather *= 1 + t.dampMax * this.damp * (c.coveredLock ? t.dampCovered : 1);
     const chance = Math.min(t.misfireCap, (base + fouling + flint) * weather);
     return { base, fouling, flint, weather, chance };
   }
@@ -344,6 +355,11 @@ export class Musket {
     const t = this.tuning;
     const c = this.context;
 
+    // Powder dampness: fills while the feet are in water above the ankle, dries on dry ground.
+    if (c.wetDepth > 0.08)
+      this.damp = Math.min(1, this.damp + (dt / t.dampSeconds) * (1 + t.dampPerMetre * c.wetDepth));
+    else if (this.damp > 0) this.damp = Math.max(0, this.damp - dt / t.drySeconds);
+
     // Raise / lower the piece. Never while reloading or sprinting.
     const wantAim = input.aim && !c.sprinting && this.phase !== 'reload';
     const aimEdge = input.aim && !this.aimHeld;
@@ -402,6 +418,7 @@ export class Musket {
       stageTime: Math.round(this.stageTime * 1000) / 1000,
       shotsSinceClean: this.shotsSinceClean,
       flintShots: this.flintShots,
+      damp: Math.round(this.damp * 1000) / 1000,
       consecutiveMisfires: this.consecutiveMisfires,
       lastMisfire: this.lastMisfire,
       aim: Math.round(this.aim * 1000) / 1000,
@@ -428,6 +445,7 @@ export class Musket {
       cartridgeInHand: this.cartridgeInHand,
       shotsSinceClean: this.shotsSinceClean,
       flintShots: this.flintShots,
+      damp: Math.round(this.damp * 1000) / 1000,
       consecutiveMisfires: this.consecutiveMisfires,
       lastMisfire: this.lastMisfire,
       shots: this.shots,
@@ -461,6 +479,7 @@ export class Musket {
     this.cartridgeInHand = s.cartridgeInHand;
     this.shotsSinceClean = s.shotsSinceClean;
     this.flintShots = s.flintShots;
+    this.damp = Math.min(1, Math.max(0, s.damp ?? 0));
     this.consecutiveMisfires = s.consecutiveMisfires;
     this.lastMisfire = s.lastMisfire;
     this.shots = s.shots;
@@ -753,9 +772,4 @@ export class Musket {
     this.phase = 'idle';
     this.plan = [];
   }
-}
-
-/** Keep-progress flags of the load stages, for the panel ("survives an interrupt"). */
-export function stageKeeps(id: ReloadStageId): boolean {
-  return STAGE_BY_ID.get(id)?.keep ?? true;
 }

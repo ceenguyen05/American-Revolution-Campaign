@@ -20,6 +20,7 @@ import type {
   Weather,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M21, The Ridge (7 October 1780, Kings Mountain, South Carolina). Source of truth for the beats,
@@ -1012,7 +1013,7 @@ const choices: MissionDef['choices'] = [
           setFlag('climbed'),
           setFlag('n1-done'),
           show('m-rocks'),
-          startTimer('t-first', 3),
+          startTimer('t-first', 5),
         ],
       },
       {
@@ -1074,7 +1075,7 @@ const choices: MissionDef['choices'] = [
           setFlag('n2-done'),
           behave('g-va-col', 'retreat:p-fall'),
           show('m-foot'),
-          startTimer('t-prov-back', 12),
+          startTimer('t-prov-back', 13),
         ],
       },
       {
@@ -1088,7 +1089,7 @@ const choices: MissionDef['choices'] = [
           say('d-n2-stand'),
           setFlag('stood'),
           setFlag('n2-done'),
-          startTimer('t-prov-back', 10),
+          startTimer('t-prov-back', 14),
         ],
       },
       {
@@ -1101,7 +1102,7 @@ const choices: MissionDef['choices'] = [
           say('d-n2-press'),
           setFlag('pressed'),
           setFlag('n2-done'),
-          startTimer('t-prov-back', 10),
+          startTimer('t-prov-back', 11),
         ],
       },
     ],
@@ -1133,7 +1134,7 @@ const choices: MissionDef['choices'] = [
           setFlag('grounded'),
           setFlag('n3-done'),
           setFlag('flag-up'),
-          startTimer('t-loy-fire', 4),
+          startTimer('t-loy-fire', 11),
         ],
       },
       {
@@ -1161,7 +1162,7 @@ const choices: MissionDef['choices'] = [
           setFlag('resisted'),
           setFlag('n3-done'),
           setFlag('flag-up'),
-          startTimer('t-loy-fire', 4),
+          startTimer('t-loy-fire', 12),
         ],
       },
     ],
@@ -1203,6 +1204,7 @@ const choices: MissionDef['choices'] = [
         id: 'watch',
         label: 'Hold your fire and stand by',
         tone: 'neutral',
+        historical: true,
         gradeWeight: 0,
         summary: 'You held your fire and stood by.',
         do: [
@@ -1278,7 +1280,7 @@ const triggers: MissionDef['triggers'] = [
       sound('snd-volley-ragged', 'z-crest'),
       show('m-rocks'),
       say('d-climb'),
-      startTimer('t-volley', 14),
+      startTimer('t-volley', 21),
       startTimer('t-charge-fb', 75),
     ],
   },
@@ -1371,7 +1373,7 @@ const triggers: MissionDef['triggers'] = [
       env(2, 15.4),
       checkpoint('cp-seg'),
       objectiveOn('o-crest'),
-      startTimer('t-loy-wound', 20),
+      startTimer('t-loy-wound', 31),
       startTimer('t-loy-fall', 38),
       { do: 'switchRole', segment: 'seg-crest', freeze: true },
       say('d-loy-card'),
@@ -1648,7 +1650,7 @@ export const M21: MissionDef = {
   intro: { cutscene: 'c-intro', seconds: INTRO_SECONDS },
   actors,
   groups,
-  dialogue,
+  dialogue: splitCaptions(dialogue, 210),
   cutscenes,
   objectives,
   choices,
@@ -1703,7 +1705,10 @@ export const M21: MissionDef = {
   historyNotes: {
     whatHappened: WHAT_HAPPENED,
     dramatized: DRAMATIZED,
-    limits: LIMITS,
+    limits: [
+      ...LIMITS,
+      'What "historical" means at the prisoners. No source records what any one man did when the loyalists had surrendered, so the option marked historical there, holding your fire and standing by, is the likeliest reading and not an act on record. The game does not say it happened to you.',
+    ],
     sources: SOURCES,
   },
 };

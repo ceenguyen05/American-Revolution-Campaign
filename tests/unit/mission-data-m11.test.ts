@@ -38,7 +38,7 @@ describe('M11 The Green (mission data)', () => {
     expect(M11.checkpoints).toHaveLength(4);
     expect(M11.cutscenes).toHaveLength(4);
     expect(Object.keys(M11.dialogue)).toHaveLength(23);
-    expect(new Set(Object.values(M11.dialogue).flat()).size).toBe(48);
+    expect(new Set(Object.values(M11.dialogue).flat()).size).toBe(50);
     expect(M11.actors).toHaveLength(15);
     expect(M11.groups).toHaveLength(4);
   });

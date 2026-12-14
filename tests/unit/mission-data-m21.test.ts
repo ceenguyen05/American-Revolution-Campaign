@@ -24,11 +24,9 @@ const SILENT = ['ferguson', 'de-peyster', 'campbell', 'shelby', 'johnson'];
 describe('M21 The Ridge (mission data)', () => {
   const result = validateMission(M21, M21_REGISTRIES);
 
-  it('has no validator errors, and only the what-if node without a historical option', () => {
+  it('has no validator errors and no warnings (N4 marks the likeliest reading; MD-07)', () => {
     expect(result.errors).toEqual([]);
-    expect(result.warnings).toEqual([
-      { path: 'choices[3]', message: 'no option is marked historical' },
-    ]);
+    expect(result.warnings).toEqual([]);
     expect(result.ok).toBe(true);
   });
 
@@ -177,7 +175,7 @@ describe('M21 The Ridge (mission data)', () => {
       expect(M21.choices.map((c) => c.hesitate.gradeWeight)).toEqual([-0.25, -0.25, -0.25, -0.25]);
       expect(
         M21.choices.map((c) => c.options.filter((o) => o.historical).map((o) => o.id)),
-      ).toEqual([['climb'], ['fall', 'stand'], ['ground'], []]);
+      ).toEqual([['climb'], ['fall', 'stand'], ['ground'], ['watch']]);
       for (const node of M21.choices)
         for (const o of node.options) expect(o.label.length).toBeLessThanOrEqual(60);
     });
@@ -250,8 +248,8 @@ describe('M21 The Ridge (mission data)', () => {
       expect(text('d-n2-stand', 0).text).toContain(
         '"obstinately stood until some of them were thrust through the body"',
       );
-      expect(text('d-loy-fall', 1).text).toContain('"impossible to form six men together"');
-      expect(text('d-loy-fall', 1).text).toContain(
+      expect(text('d-loy-fall', 2).text).toContain('"impossible to form six men together"');
+      expect(text('d-loy-fall', 2).text).toContain(
         '"to save the lives of the brave men who were left"',
       );
       expect(text('d-loy-card', 1).text).toContain(
@@ -262,7 +260,7 @@ describe('M21 The Ridge (mission data)', () => {
         ['d-form', 2, 'battles/kings-mountain'],
         ['d-climb', 0, 'allaire'],
         ['d-n2-stand', 0, 'teachingamericanhistory'],
-        ['d-loy-fall', 1, 'we-were-attacked'],
+        ['d-loy-fall', 2, 'we-were-attacked'],
         ['d-n3-ground', 1, 'encyclopedia.com'],
         ['d-end', 2, 'fruits-of-victory'],
         ['d-end', 5, 'myfox8'],
@@ -311,18 +309,19 @@ describe('M21 The Ridge (mission data)', () => {
         expect(id).not.toMatch(/native|catawba|paint|feather|regalia|headdress|whoop|war-/);
     });
 
-    it("puts the note in a narrator-only cutscene with two lines, each attributed to the Nation's page", () => {
+    it("puts the note in a narrator-only cutscene with three caption parts, each attributed to the Nation's page", () => {
       const card = M21.dialogue['d-catawba']!;
-      expect(card).toHaveLength(2);
+      expect(card).toHaveLength(3);
       for (const line of card) {
         expect(line.speaker).toBe('narrator');
         expect(line.tone).toBe('neutral');
         expect(line.attested?.url).toBe('https://catawba.com/about-the-nation');
       }
       expect(card[0]!.text).toBe(
-        'The Catawba Indian Nation says on its own website: "During the Revolutionary War, the Catawba aligned with the patriots and fought with them against England to help them gain their independence." The page does not name Kings Mountain.',
+        'The Catawba Indian Nation says on its own website: "During the Revolutionary War, the Catawba aligned with the patriots and fought with them against England to help them gain their independence."',
       );
-      expect(card[1]!.text).toBe(
+      expect(card[1]!.text).toBe('The page does not name Kings Mountain.');
+      expect(card[2]!.text).toBe(
         'The Catawba Indian Nation has its lands in York County, South Carolina, today.',
       );
       const tail = [trigger('tr-end'), trigger('tr-catawba'), trigger('tr-finish')].flatMap((t) =>
@@ -448,7 +447,7 @@ describe('M21 The Ridge (mission data)', () => {
       words(n.whatHappened) + n.dramatized.reduce((sum, s) => sum + words(s), 0),
     ).toBeLessThanOrEqual(200);
     expect(n.dramatized).toHaveLength(3);
-    expect(n.limits).toHaveLength(22);
+    expect(n.limits).toHaveLength(23);
     expect(n.sources).toHaveLength(21);
     for (const s of n.sources) expect(s.url).toMatch(/^https:\/\//);
     expect(new Set(n.sources.map((s) => s.url)).size).toBe(n.sources.length);

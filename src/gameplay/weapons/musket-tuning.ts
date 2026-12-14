@@ -96,6 +96,17 @@ export interface MusketTuning {
   weatherMultiplier: Record<Weather, number>;
   /** Wind multiplier (row 17: x1.2). */
   windMultiplier: number;
+  /**
+   * Wet powder (M4's trench; G): standing in water over the ankle soaks the cartridges. The damp
+   * level (0 to 1) fills in `dampSeconds` of standing in it and dries in `drySeconds` on dry ground;
+   * at full damp the weather multiplier grows by `dampMax` (a covered lock keeps `dampCovered` of
+   * that). Deeper water fills it faster: `dampPerMetre` extra rate per metre of depth.
+   */
+  dampSeconds: number;
+  drySeconds: number;
+  dampMax: number;
+  dampCovered: number;
+  dampPerMetre: number;
   /** Cap on the total chance (row 17: 50 percent). */
   misfireCap: number;
   /** Misfire kinds (row 19): 55 flash in the pan, 35 failure to spark, 10 hangfire. */
@@ -177,6 +188,11 @@ export const MUSKET_TUNING: Readonly<MusketTuning> = {
   flintWornPenalty: 0.1,
   weatherMultiplier: { clear: 1, overcast: 1, fog: 1.5, rain: 2, storm: 3, snow: 2.5 },
   windMultiplier: 1.2,
+  dampSeconds: 240,
+  drySeconds: 900,
+  dampMax: 2.5,
+  dampCovered: 0.4,
+  dampPerMetre: 2,
   misfireCap: 0.5,
   flashInPanShare: 0.55,
   failToSparkShare: 0.35,
@@ -271,6 +287,17 @@ export const FIREARMS: Readonly<Record<string, FirearmItem>> = {
     defaultRounds: 36,
     barrel: 1.13,
   },
+  // The trade gun of the Native fighters (M4, M5, M6, M16): a light smoothbore fusil of about .60,
+  // a barrel near 1.05 m (42 in), no bayonet lug. A smoothbore like the musket, so it takes the
+  // musket's drill and cone (an NPC's come from his troop class anyway); a shot pouch of about 18
+  // balls for the playable Oneida scout. The first-person gun falls back to the militia piece.
+  'trade-gun': {
+    id: 'trade-gun',
+    label: 'Trade gun',
+    defaultRounds: 18,
+    barrel: 1.05,
+    bayonet: false,
+  },
   'long-rifle': {
     id: 'long-rifle',
     label: 'Long rifle',
@@ -301,10 +328,12 @@ export function firearmInLoadout(loadout: readonly string[]): FirearmItem | null
 
 /**
  * E-20: a role with no weapon: no firearm in the loadout and `rounds: 0` (a boatman with a
- * lantern, a woman with a bucket). A role that merely lists no known firearm id keeps the
- * default piece, as before.
+ * lantern, a woman with a bucket). An empty loadout is empty hands whatever `rounds` says (the
+ * civilian roles of M7 to M9 list nothing and set no rounds). A role that lists items but no
+ * known firearm id keeps the default piece unless its rounds are 0.
  */
 export function roleIsArmed(role: { loadout: readonly string[]; rounds?: number }): boolean {
+  if (role.loadout.length === 0) return false;
   return !(firearmInLoadout(role.loadout) === null && role.rounds === 0);
 }
 

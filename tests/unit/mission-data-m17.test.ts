@@ -26,13 +26,9 @@ const SILENT = ['morgan', 'dearborn', 'fraser', 'arnold', 'gates', 'wilkinson', 
 describe('M17 Bemis Heights (mission data)', () => {
   const result = validateMission(M17, M17_REGISTRIES);
 
-  it('has no validator errors and only the accepted N2 warning', () => {
+  it('has no validator errors and no warnings (N2 marks the officer as the likeliest reading; MD-07)', () => {
     expect(result.errors).toEqual([]);
-    // N2 (Fraser) has no `historical` option: aiming at a chosen man is the game's, not the
-    // record's, and the card says so.
-    expect(result.warnings.map((w) => `${w.path}: ${w.message}`)).toEqual([
-      'choices[1]: no option is marked historical',
-    ]);
+    expect(result.warnings).toEqual([]);
     expect(result.ok).toBe(true);
   });
 
@@ -71,10 +67,10 @@ describe('M17 Bemis Heights (mission data)', () => {
       'c-allies',
     ]);
     expect(Object.keys(M17.dialogue)).toHaveLength(40);
-    expect(lines).toHaveLength(92);
+    expect(lines).toHaveLength(94);
     expect(M17.actors).toHaveLength(12);
     expect(M17.groups).toHaveLength(14);
-    expect(M17.triggers).toHaveLength(31);
+    expect(M17.triggers).toHaveLength(33);
   });
 
   it('names the set pack, the crop and the size (S-50)', () => {
@@ -248,7 +244,7 @@ describe('M17 Bemis Heights (mission data)', () => {
     it('marks the historical option where the record has one, and none at Fraser', () => {
       expect(
         M17.choices.map((c) => c.options.filter((o) => o.historical).map((o) => o.id)),
-      ).toEqual([['edge'], [], ['charge'], ['tents'], ['woods']]);
+      ).toEqual([['edge'], ['officer'], ['charge'], ['tents'], ['woods']]);
     });
 
     it('carries the script weights, with hesitation never better than neutral', () => {
@@ -287,23 +283,27 @@ describe('M17 Bemis Heights (mission data)', () => {
     it('makes the refusal and the stay the two what-ifs: dark, no grade, ending in a cutscene', () => {
       const refuse = M17.choices[1]!.options.find((o) => o.id === 'refuse')!;
       const stay = M17.choices[2]!.options.find((o) => o.id === 'stay')!;
-      for (const [o, cs, out] of [
-        [refuse, 'c-lowered', 'o-wi-lowered'],
-        [stay, 'c-behind', 'o-wi-behind'],
+      // Each ending starts when the spoken answer has been heard, so the captions do not stack.
+      for (const [o, say, trig, cs, out] of [
+        [refuse, 'd-fr-refuse', 'tr-end-lowered', 'c-lowered', 'o-wi-lowered'],
+        [stay, 'd-rd-stay', 'tr-end-behind', 'c-behind', 'o-wi-behind'],
       ] as const) {
         expect(o.tone).toBe('dark');
         expect(o.gradeWeight).toBe(0);
-        expect(o.do).toContainEqual({ do: 'cutscene', cutscene: cs });
-        expect(o.do).toContainEqual({ do: 'endMission', outcome: out });
+        expect(o.do).toContainEqual({ do: 'playDialogue', dialogue: say });
+        const t = trigger(trig);
+        expect(t.when).toEqual({ kind: 'dialogueDone', dialogue: say });
+        expect(t.do).toContainEqual({ do: 'cutscene', cutscene: cs });
+        expect(t.do).toContainEqual({ do: 'endMission', outcome: out });
       }
-      // Only those two options end the mission, and the N3 what-if sets no done flag (the done
-      // flag starts the assault).
+      // No option ends the mission itself, and the N3 what-if sets no done flag (the done flag
+      // starts the assault).
       for (const node of M17.choices)
         for (const o of node.options)
           expect(
             o.do.some((a) => a.do === 'endMission'),
             `${node.id}.${o.id}`,
-          ).toBe(o === refuse || o === stay);
+          ).toBe(false);
       expect(JSON.stringify(stay.do)).not.toContain('n3-done');
     });
 
@@ -448,7 +448,7 @@ describe('M17 Bemis Heights (mission data)', () => {
 
     it('puts the card in a narrator-only cutscene after the end summary, with five lines', () => {
       const allies = M17.dialogue['d-allies']!;
-      expect(allies).toHaveLength(5);
+      expect(allies).toHaveLength(6);
       for (const line of allies) {
         expect(line.speaker).toBe('narrator');
         expect(line.tone).toBe('neutral');
@@ -483,12 +483,15 @@ describe('M17 Bemis Heights (mission data)', () => {
         'Stockbridge-Munsee Community',
         'Mohawk nation',
       ];
+      const presentDay = M17.dialogue['d-allies']!.slice(4)
+        .map((x) => x.text)
+        .join(' ');
       for (const n of nations) {
-        expect(M17.dialogue['d-allies']![4]!.text, n).toContain(n);
+        expect(presentDay, n).toContain(n);
         expect(M17.historyNotes.whatHappened, n).toContain(n);
       }
-      expect(M17.dialogue['d-allies']![4]!.text).toContain('Saint Regis Mohawk Tribe');
-      expect(M17.dialogue['d-allies']![4]!.text).toContain('Mohawk Council of Kahnawà:ke');
+      expect(presentDay).toContain('Saint Regis Mohawk Tribe');
+      expect(presentDay).toContain('Mohawk Council of Kahnawà:ke');
       const urls = M17.historyNotes.sources.map((s) => s.url);
       for (const u of [
         'https://mohican-nsn.gov/tribal-history-timeline/',
@@ -500,7 +503,11 @@ describe('M17 Bemis Heights (mission data)', () => {
       ])
         expect(urls).toContain(u);
       // The present-day line claims no descent from the Fort Hunter group.
-      expect(M17.dialogue['d-allies']![4]!.text).not.toMatch(/descend|successor|Fort Hunter/);
+      expect(
+        M17.dialogue['d-allies']!.slice(4)
+          .map((x) => x.text)
+          .join(' '),
+      ).not.toMatch(/descend|successor|Fort Hunter/);
     });
 
     it('keeps the Seven Nations sentence out of the card and in the limits, and claims no review', () => {
@@ -653,7 +660,7 @@ describe('M17 Bemis Heights (mission data)', () => {
       words(n.whatHappened) + n.dramatized.reduce((sum, s) => sum + words(s), 0),
     ).toBeLessThanOrEqual(200);
     expect(n.dramatized).toHaveLength(3);
-    expect(n.limits).toHaveLength(22);
+    expect(n.limits).toHaveLength(23);
     expect(n.sources).toHaveLength(17);
     for (const s of n.sources) expect(s.url).toMatch(/^https:\/\//);
     expect(new Set(n.sources.map((s) => s.url)).size).toBe(n.sources.length);

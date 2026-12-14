@@ -5,7 +5,6 @@
  */
 
 const TAU = Math.PI * 2;
-export const RAD_TO_DEG = 180 / Math.PI;
 
 /** Degrees shown on each side of the pointer. */
 export const HALF_WINDOW_DEG = 60;

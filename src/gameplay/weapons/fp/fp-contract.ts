@@ -174,6 +174,8 @@ export const FP_ARMS_OUTFITS = [
   'hessian-musketeer',
   'brunswick-grenadier',
   'french-grenadier',
+  'lenape-plain',
+  'haudenosaunee-trade-cloth',
 ] as const;
 
 export const FP_DEFAULT_ARMS = 'male-civilian-farmer';
@@ -189,6 +191,11 @@ export const FP_DEFAULT_ARMS = 'male-civilian-farmer';
 export function armsForOutfit(outfit: string | null | undefined): string {
   if (!outfit) return FP_DEFAULT_ARMS;
   if ((FP_ARMS_OUTFITS as readonly string[]).includes(outfit)) return outfit;
+  // A woman's outfit (`lenape-plain-f`) shows the same bare forearms: the male arms.
+  if (outfit.endsWith('-f')) {
+    const male = outfit.slice(0, -2);
+    if ((FP_ARMS_OUTFITS as readonly string[]).includes(male)) return male;
+  }
   if (outfit.startsWith('british-')) return 'british-line-infantry';
   if (outfit.startsWith('continental-')) return 'continental-light-infantry';
   return FP_DEFAULT_ARMS;

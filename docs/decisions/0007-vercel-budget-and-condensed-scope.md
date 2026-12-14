@@ -31,7 +31,7 @@ Every mission still keeps the BRIEF §5 structure: 2+ choice points with 3–4 o
 - **Texture tiers are 512 / 1K / 2K. The 4K tier is dropped.** Ultra uses 2K textures plus tiling detail normal maps.
 - meshopt geometry plus KTX2 (ETC1S by default; UASTC only for normal maps and hero faces). Aggressive LODs, texture atlases, shared trim sheets, and procedural detail in TSL wherever it replaces a texture.
 - **Per-pack budgets (Low / High):** common ≤ 30 / 80 MB; location set ≤ 10 / 30 MB; mission-unique ≤ 5 / 15 MB. *(ADR 0010: these are ceilings; the campaign totals below bind. Planning averages: set 7 / 20 MB, mission 2 / 5 MB.)*
-- **Campaign totals:** ≤ 600 MB stored across all tiers and hosts; one full playthrough downloads ≤ 150 MB on Low and ≤ 400 MB on High. First interactive load stays under 25 MB.
+- **Campaign totals:** ≤ 600 MB stored across all tiers and hosts; one full playthrough downloads ≤ 150 MB on Low and ≤ 400 MB on High. First interactive load stays under 25 MB. *(Amended by ADR 0028, 2026-12-11: the first mission, M10, now downloads about 36 MB raw, about 32.6 MB compressed, by the user's decision.)*
 - `80_pack.mjs` writes a size report and **fails the job when any budget is exceeded**. The QA gate checks the running totals at the end of each act.
 
 ### Audio

@@ -23,6 +23,7 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ASSETS_SRC, SPECS_DIR, describeOutput, log, markDone, readJson, rel } from './common/state.mjs';
 import { loadGltfSdk } from './common/tools.mjs';
+import { packGlb } from './common/env_glb.mjs';
 
 const STEP = '72_optimize_outfit';
 const TIERS = ['512', '1k', '2k'];
@@ -41,42 +42,6 @@ function hexToLinear(hex) {
   return [0, 2, 4].map((i) => srgbToLin(parseInt(h.slice(i, i + 2), 16) / 255));
 }
 
-function pad4(buf, byte) {
-  const rem = buf.length % 4;
-  return rem ? Buffer.concat([buf, Buffer.alloc(4 - rem, byte)]) : buf;
-}
-
-/** GLB from glTF JSON + its single data buffer; image URIs stay external (same as 70_optimize). */
-function packGlb(json, resources) {
-  const withData = json.buffers.map((b, i) => ({ b, i })).filter(({ b }) => b.uri);
-  if (withData.length !== 1) throw new Error(`expected 1 data buffer, found ${withData.length}`);
-  const dataIdx = withData[0].i;
-  if (dataIdx !== 0) {
-    const order = [dataIdx, ...json.buffers.map((_, i) => i).filter((i) => i !== dataIdx)];
-    const remap = new Map(order.map((o, n) => [o, n]));
-    json.buffers = order.map((i) => json.buffers[i]);
-    for (const bv of json.bufferViews ?? []) {
-      bv.buffer = remap.get(bv.buffer);
-      const ext = bv.extensions?.EXT_meshopt_compression;
-      if (ext) ext.buffer = remap.get(ext.buffer);
-    }
-  }
-  const bin = Buffer.from(resources[json.buffers[0].uri]);
-  delete json.buffers[0].uri;
-  const jsonBuf = pad4(Buffer.from(JSON.stringify(json), 'utf8'), 0x20);
-  const binBuf = pad4(bin, 0);
-  const header = Buffer.alloc(12);
-  header.writeUInt32LE(0x46546c67, 0);
-  header.writeUInt32LE(2, 4);
-  header.writeUInt32LE(12 + 8 + jsonBuf.length + 8 + binBuf.length, 8);
-  const jh = Buffer.alloc(8);
-  jh.writeUInt32LE(jsonBuf.length, 0);
-  jh.writeUInt32LE(0x4e4f534a, 4);
-  const bh = Buffer.alloc(8);
-  bh.writeUInt32LE(binBuf.length, 0);
-  bh.writeUInt32LE(0x004e4942, 4);
-  return Buffer.concat([header, jh, jsonBuf, bh, binBuf]);
-}
 
 function mergeSkins(root) {
   const skins = root.listSkins();
@@ -243,6 +208,9 @@ async function main() {
     fabricOf[g.material ?? g.part] = { fabric: g.fabric ?? gspec.fabric, tint: g.tint };  // `material`: shared group (ART-07)
     if (gspec.buttons) buttonCfg = gspec.buttons;
   }
+  if (outfit.footCover?.tint && !fabricOf[outfit.footCover.material]) {  // ART-29: the foot material of an outfit with no shoe group
+    fabricOf[outfit.footCover.material] = { fabric: outfit.footCover.fabric ?? 'wool_broadcloth', tint: outfit.footCover.tint };
+  }
   const texCache = new Map();
   const texture = (fabric, slot) => {
     const key = `${fabric}_${slot}`;
@@ -284,6 +252,16 @@ async function main() {
       mat.setExtension('KHR_materials_sheen', sheenExt.createSheen().setSheenColorFactor(tint.map((c) => Math.min(1, Math.sqrt(c) * k))).setSheenRoughnessFactor(lib.sheen.roughness ?? 0.7));
     }
     matReport.push({ material: mat.getName(), fabric: f.fabric, tint: f.tint, baseColorFactor: factor.map((x) => +x.toFixed(4)), sheen: Boolean(lib.sheen) });
+  }
+  // ART-29: button domes that share a textured cloth material (outfit.buttonsMaterialFrom) have no UVs: give them one constant UV.
+  for (const mesh of root.listMeshes()) {
+    for (const prim of mesh.listPrimitives()) {
+      const m = prim.getMaterial();
+      if (!m || !m.getBaseColorTexture() || prim.getAttribute('TEXCOORD_0') || mesh.getName().endsWith('_body')) continue;
+      const n = prim.getAttribute('POSITION').getCount();
+      const uv = new Float32Array(n * 2).fill(0.5);
+      prim.setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(uv));
+    }
   }
   for (const t of root.listTextures()) if (!texCache.has(t.getName())) t.dispose();
   doc.createExtension(KHRTextureBasisu).setRequired(true);

@@ -159,7 +159,7 @@ Seconds are wall time on a first competent play of the best path (N1 `silent`, N
 | 4d   | `c-dig` (captions 30.8 s), the night digging                                                                              | C   | 34                      |
 | 5    | Stage card (Surrender Field)                                                                                              | K   | 4                       |
 | 5a   | `c-surrender` (captions 100.1 s)                                                                                          | C   | 105                     |
-| 5b   | `c-cards` (captions 74.0 s), the people the surrender leaves out                                                          | C   | 78                      |
+| 5b   | `c-cards` (captions 80.1 s), the people the surrender leaves out                                                          | C   | 81                      |
 |      | **Total**                                                                                                                 |     | **831 s = 13 min 51 s** |
 
 By category: play 506 s, cutscene 277 s (`c-intro` 60, `c-dig`, `c-surrender`, `c-cards`; `c-shot` is the what-if only), cards 8 s, choices 40 s. Cards hold the clock (S-5, S-32).
@@ -934,7 +934,7 @@ The weather change to `fog` follows the Trust's article; the sources differ and 
 | `c-shot`      | 24 s   | A column of dark figures in a field under fog, a flash, a drum, then the abatis ringed with fire and the same figures lying down in the open, then black. `d-shot` (2 lines, 19.2 s). What-if. No face is held and no body is shown                |
 | `c-dig`       | 34 s   | The new line in grey light, spoil banks, tools stacked, two redoubts in the new trench line, the river beyond. `d-dig` (3 lines, 30.8 s). No figure is held and no body, wound or grave is shown                                                   |
 | `c-surrender` | 105 s  | Stage `st-field`: the lines along Surrender Road, the column coming down it in new coats with cased colours, O'Hara with his hat off before the commanders, a slow drum, piled arms. `d-surrender` (9 lines, 100.1 s). No Cornwallis, no Armistead |
-| `c-cards`     | 78 s   | The river bluff, a trench in rain-dark earth, a road with a wagon track, a meadow edge in afternoon light, empty. `d-cards` (5 lines, 74.0 s). **No figure is held on any shot** and no image of Armistead, a Black soldier or an enslaved person  |
+| `c-cards`     | 81 s   | The river bluff, a trench in rain-dark earth, a road with a wagon track, a meadow edge in afternoon light, empty. `d-cards` (10 lines after the caption splitter, 80.1 s). **No figure is held on any shot** and no image of Armistead, a Black soldier or an enslaved person  |
 
 ---
 
@@ -1088,3 +1088,9 @@ The typed file is written and validated against `M23_REGISTRIES` in the new `src
 8. **History Notes wording.** The limits are the script's with the design-document references taken out (limits 3, 8, 10 and 17). The Redoubt 10 marker's picture caption still rests on summaries of the HMDB page, which refused a direct fetch again; the card says "marker caption" and limit 8 says why. No source was re-opened at data lock.
 9. **Grade rounding.** `gradeMission` rounds the score to one decimal, so the script's 91.2, 61.2 and 56.2 are 91.3, 61.3 and 56.3 in the engine (91.25, 61.25 and 56.25 exactly); every grade letter is unchanged.
 10. **Engine and art needs.** The French and Hessian dress, the sapper and pioneer variants, the `charleville-musket`, the five sound ids, an abatis, ditch, fraise and barrel-rampart kit, the fog look at 30 fps on Low, and the `surrender` and hold-fire behaviours already built (E-21a and E-21b). Timers pausing during a choice card is still assumed (script 14, item 4).
+
+
+**Update 2026-12-11 (MD-14).** `c-cards` is 80 s (the last shot is 21 s) because the splitter cut the card lines in nine parts and each part carries its own minimum display time; `d-cards` now has nine lines.
+
+
+**Update 2026-12-11 (MD-16).** `d-surrender` line 8 and `d-cards` line 5 are cut in two at the comma before a quotation, and `c-cards` is 81 s (the last shot is 22 s), so `d-surrender` has 10 lines and `d-cards` 10.

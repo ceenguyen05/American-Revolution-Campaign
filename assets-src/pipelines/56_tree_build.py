@@ -23,6 +23,7 @@ spec["id"] = aid
 tiles = {k: tuple(v["tileM"]) for k, v in doc["materials"].items() if "tileM" in v}
 tiles["tree_cards"] = (1.0, 1.0)
 tiles["tree_leaf"] = (1.0, 1.0)  # card textures use their own UVs
+tiles["tree_leaf2"] = (1.0, 1.0)  # ART-25: the elm and apple leaf atlas
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 seed = sum(ord(c) for c in aid)
@@ -30,7 +31,7 @@ report = {"id": aid, "title": spec.get("title"), "kind": "tree", "budget": spec[
 objs = []
 sk = None
 for lod in range(spec.get("lods", 2)):
-    mb, sk = treegen.build_tree(spec, tiles, lod, seed, doc["atlasLeaf"] if spec.get("cardMaterial") == "tree_leaf" else doc["atlas"], skeleton=sk)
+    mb, sk = treegen.build_tree(spec, tiles, lod, seed, doc[doc["materials"][spec["cardMaterial"]]["atlas"]] if spec.get("cardMaterial") in ("tree_leaf", "tree_leaf2") else doc["atlas"], skeleton=sk)
     bark_index = mb.mi(spec["bark"])
     obj = mb.build()
     treegen.finalize_normals(obj, bark_index)

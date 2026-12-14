@@ -37,6 +37,7 @@ import {
   color,
   float,
   instancedBufferAttribute,
+  mix,
   perspectiveDepthToViewZ,
   positionView,
   screenUV,
@@ -131,6 +132,8 @@ export class MusketView {
   private readonly panFlash: Sprite;
   readonly light: PointLight;
   private flashT = 0;
+  /** Test hook (`musket.holdFlash`): keeps the muzzle flash lit so a slow headless frame can show it. */
+  holdFlash = false;
   private panT = 0;
   private swayPhase = 0;
   private kickBack = 0;
@@ -180,10 +183,16 @@ export class MusketView {
       depthWrite: false,
       blending: AdditiveBlending,
     });
-    const r = uv().sub(0.5).length().mul(2);
+    const fp = uv().sub(0.5).mul(2);
+    const r = fp.length();
     const core = float(1).sub(r).clamp(0, 1).pow(2);
-    flashMat.colorNode = color(1.0, 0.72, 0.35).mul(core.mul(3));
-    flashMat.opacityNode = core;
+    // Art pass: a bright white-yellow core with orange falloff and four short, uneven streaks (the burst of a
+    // priming and main charge), still one cheap sprite.
+    const streakH = float(1).sub(fp.y.abs().mul(9)).clamp(0, 1).pow(2).mul(float(1).sub(fp.x.abs()).clamp(0, 1)).mul(fp.x.mul(3.1).sin().mul(0.25).add(0.75));
+    const streakV = float(1).sub(fp.x.abs().mul(9)).clamp(0, 1).pow(2).mul(float(1).sub(fp.y.abs()).clamp(0, 1)).mul(fp.y.mul(2.3).sin().mul(0.25).add(0.7));
+    const burst = core.add(streakH.add(streakV).mul(0.55)).clamp(0, 1);
+    flashMat.colorNode = mix(color(1.0, 0.5, 0.16), color(1.0, 0.95, 0.72), core).mul(burst.mul(3));
+    flashMat.opacityNode = burst;
     this.flash = new Sprite(flashMat);
     this.flash.scale.set(0.45, 0.45, 1);
     this.flash.position.set(0, 0.012, -L + 0.02);
@@ -297,7 +306,7 @@ export class MusketView {
     this.rammer.position.z = -this.barrel / 2 + 0.02 - rammerOut * this.barrel * 0.9;
     this.cockMesh.rotation.x = pose.cock === 'full' ? -0.7 : pose.cock === 'half' ? -0.35 : 0;
 
-    this.flashT = Math.max(0, this.flashT - dt);
+    this.flashT = this.holdFlash ? 0.06 : Math.max(0, this.flashT - dt);
     this.panT = Math.max(0, this.panT - dt);
     if (this.warm > 0) {
       this.warm--;
@@ -356,13 +365,23 @@ function smokeMaterial(
   const size = instancedBufferAttribute<'float'>(a.sizes);
   mat.scaleNode = vec2(size, size);
   mat.rotationNode = instancedBufferAttribute(a.rotations);
-  const r = uv().sub(0.5).length().mul(2);
-  // Soft round blob with a lumpy edge from two cheap ripples.
-  const lump = uv().x.mul(9.0).sin().mul(uv().y.mul(7.0).sin()).mul(0.12);
-  const soft = float(1).sub(r.add(lump)).clamp(0, 1).pow(1.6);
-  const shade = float(0.78).add(uv().y.mul(0.16));
-  mat.colorNode = color(0.86, 0.86, 0.84).mul(shade);
-  let opacity = soft.mul(instancedBufferAttribute<'float'>(a.alphas));
+  const p = uv().sub(0.5).mul(2);
+  // Art pass: the blob's coordinates are warped twice (large and small swirl) so the outline billows and no two
+  // puffs look alike (the sprite rotation is per puff); density thins and thickens inside, the underside is
+  // darker and the core is greyer than the edge. Still a handful of ALU ops per fragment (Low draws one blob).
+  const warp = vec2(
+    p.y.mul(4.3).add(1.7).sin().mul(0.13).add(p.y.mul(9.1).sin().mul(0.05)),
+    p.x.mul(3.7).add(0.6).sin().mul(0.13).add(p.x.mul(8.3).add(2.0).sin().mul(0.05)),
+  );
+  const q = p.add(warp);
+  const r = q.length();
+  // Fade by the unwarped radius as well: the warp can pull the shape past the sprite quad, and a puff
+  // must reach zero alpha at the quad edge or a near puff shows a straight edge.
+  const soft = float(1).sub(r.max(p.length())).clamp(0, 1).pow(1.35);
+  const billow = q.x.mul(6.3).sin().mul(q.y.mul(5.1).add(1.0).sin()).mul(0.18).add(0.82);
+  const shade = float(0.7).add(uv().y.mul(0.2)).add(float(1).sub(r).clamp(0, 1).mul(-0.08));
+  mat.colorNode = mix(color(0.9, 0.89, 0.86), color(0.72, 0.72, 0.72), float(1).sub(r).clamp(0, 1)).mul(shade);
+  let opacity = soft.mul(billow).mul(instancedBufferAttribute<'float'>(a.alphas));
   if (depth) {
     const sceneZ = perspectiveDepthToViewZ(depth.sample(screenUV).x, cameraNear, cameraFar);
     opacity = opacity.mul(positionView.z.sub(sceneZ).div(SOFT_EDGE_M).clamp(0, 1));
@@ -383,7 +402,7 @@ function smokeMaterial(
 /**
  * All smoke puffs in one instanced sprite draw. The look (blobs per puff, size, cut-off,
  * distance, particle layer) comes from the preset (smoke-look.ts) and can be edited live;
- * the field itself is never touched here, so AI sight lines do not depend on it.
+ * the field itself is never touched here, so NPC sight lines do not depend on it.
  */
 export class SmokeView {
   readonly sprite: Sprite;
@@ -593,6 +612,10 @@ export class PlayerMusketVisuals {
   fireFlash(): void {
     this.view.fireFlash();
     this.fp?.onShot();
+  }
+
+  holdFlash(on: boolean): void {
+    this.view.holdFlash = on;
   }
 
   panFlashNow(): void {

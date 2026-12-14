@@ -63,11 +63,6 @@ function withTimeout(p: Promise<void>, ms: number): Promise<void> {
 
 const handles = new WeakMap<object, FpHandle>();
 
-/** The first-person handle attached to a musket, if any. */
-export function fpOf(musket: PlayerMusket): FpHandle | null {
-  return handles.get(musket) ?? null;
-}
-
 export async function attachFirstPerson(
   engine: Engine,
   render: RenderSystem,

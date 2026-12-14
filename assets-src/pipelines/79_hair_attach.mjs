@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { ASSETS_SRC, SPECS_DIR, describeOutput, entryIsFresh, inputsHash, log, readJson, rel } from './common/state.mjs';
 import { begin, done, fail, getEntry } from './common/hair_state.mjs';
 import { loadGltfSdk } from './common/tools.mjs';
+import { packGlb } from './common/env_glb.mjs';
 
 const STEP = '79_hair_attach';
 const OUT = path.join(ASSETS_SRC, 'out');
@@ -29,48 +30,49 @@ const MAX_VARIANT_BYTES = 1000000;
 const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const hexLin = (hex) => [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255));
 
-function pad4(buf, byte) {
-  const rem = buf.length % 4;
-  return rem ? Buffer.concat([buf, Buffer.alloc(4 - rem, byte)]) : buf;
-}
-
-function packGlb(json, resources) {
-  const withData = json.buffers.map((b, i) => ({ b, i })).filter(({ b }) => b.uri);
-  if (withData.length !== 1) throw new Error(`expected 1 data buffer, found ${withData.length}`);
-  const dataIdx = withData[0].i;
-  if (dataIdx !== 0) {
-    const order = [dataIdx, ...json.buffers.map((_, i) => i).filter((i) => i !== dataIdx)];
-    const remap = new Map(order.map((oldIdx, newIdx) => [oldIdx, newIdx]));
-    json.buffers = order.map((i) => json.buffers[i]);
-    for (const bv of json.bufferViews ?? []) {
-      bv.buffer = remap.get(bv.buffer);
-      const ext = bv.extensions?.EXT_meshopt_compression;
-      if (ext) ext.buffer = remap.get(ext.buffer);
-    }
-  }
-  const bin = Buffer.from(resources[json.buffers[0].uri]);
-  delete json.buffers[0].uri;
-  const jsonBuf = pad4(Buffer.from(JSON.stringify(json), 'utf8'), 0x20);
-  const binBuf = pad4(bin, 0);
-  const total = 12 + 8 + jsonBuf.length + 8 + binBuf.length;
-  const header = Buffer.alloc(12);
-  header.writeUInt32LE(0x46546c67, 0);
-  header.writeUInt32LE(2, 4);
-  header.writeUInt32LE(total, 8);
-  const jh = Buffer.alloc(8);
-  jh.writeUInt32LE(jsonBuf.length, 0);
-  jh.writeUInt32LE(0x4e4f534a, 4);
-  const bh = Buffer.alloc(8);
-  bh.writeUInt32LE(binBuf.length, 0);
-  bh.writeUInt32LE(0x004e4942, 4);
-  return Buffer.concat([header, jh, jsonBuf, bh, binBuf]);
-}
 
 export function variantList(heads, id) {
   const h = heads.heads[id];
   const out = [{ variant: 'natural', style: h.natural, colour: h.colour, powder: false }];
   for (const [v, cfg] of Object.entries(h.british ?? {})) out.push({ variant: v, style: v, colour: cfg.colour, powder: Boolean(cfg.powder) });
   return out;
+}
+
+/**
+ * ART-26: the head glb WITHOUT hair, one per head (`<id>.head.glb`), with the face morphs the head keeps (specs/hair/heads.json dropMorphLods,
+ * the head's pool.dropMorphs). The hair variants no longer repeat the head: each `<id>.hair-<variant>.glb` holds the hair meshes only, bound to the
+ * same skeleton by bone name like an outfit's garments. The loader composes head glb + hair glb + outfit glb.
+ */
+function dropMorphs(root, lods) {
+  for (const node of root.listNodes()) {
+    const mesh = node.getMesh();
+    const lod = Number(/_LOD(\d+)_/.exec(node.getName())?.[1] ?? -1);
+    if (!mesh || !(lods === 'all' || lods.has(lod))) continue;
+    for (const prim of mesh.listPrimitives()) for (const tg of prim.listTargets()) { const accs = tg.listAttributes(); prim.removeTarget(tg); tg.dispose(); for (const a of accs) a.dispose(); }
+    mesh.setWeights([]);
+    const ex = { ...(mesh.getExtras() ?? {}) };
+    delete ex.targetNames;
+    mesh.setExtras(ex);
+  }
+}
+
+async function writeHeadGlb(sdk, id, heads) {
+  const { NodeIO, Format } = sdk.core;
+  const { ALL_EXTENSIONS } = sdk.extensions;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': sdk.meshopt.MeshoptEncoder, 'meshopt.decoder': sdk.meshopt.MeshoptDecoder });
+  const doc = await io.read(path.join(OUT, 'characters', id, `${id}.glb`));
+  const root = doc.getRoot();
+  const all = readJson(path.join(SPECS_DIR, 'characters', `${id}.json`)).pool?.dropMorphs;
+  const lods = all ? 'all' : new Set(heads.dropMorphLods ?? []);
+  if (all || lods.size) dropMorphs(root, lods);
+  doc.createExtension(sdk.extensions.EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: sdk.extensions.EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+  const { json, resources } = await io.writeJSON(doc, { format: Format.GLTF, basename: id });
+  const glb = packGlb(json, resources);
+  const file = path.join(OUT, 'characters', id, `${id}.head.glb`);
+  writeFileSync(file, glb);
+  writeFileSync(file.replace(/\.glb$/, '.budget.json'), `${JSON.stringify({ id, glbBytes: glb.length, morphLodsDropped: all ? 'all' : [...lods] }, null, 2)}\n`);
+  log(`  ${id}.head.glb: ${(glb.length / 1024).toFixed(0)} KB`);
+  return glb.length;
 }
 
 async function attach(sdk, id, v, heads, hairLib, force) {
@@ -81,7 +83,7 @@ async function attach(sdk, id, v, heads, hairLib, force) {
   if (!existsSync(hairJson)) throw new Error(`${hairJson} missing: run 58_hair_build.py for ${id} first`);
   const outGlb = path.join(OUT, 'characters', id, `${id}.hair-${v.variant}.glb`);
   const stateKey = `art15:attach:${id}:${v.variant}`;
-  const hash = await inputsHash([src, hairJson, path.join(SPECS_DIR, 'hair', 'heads.json'), path.join(OUT, 'shared', 'hair', 'hair.json'), fileURLToPath(import.meta.url)], { v: v.variant, style: v.style, colour: v.colour, powder: v.powder });
+  const hash = await inputsHash([src, hairJson, path.join(OUT, 'characters', id, `${id}.head.glb`), path.join(SPECS_DIR, 'hair', 'heads.json'), path.join(SPECS_DIR, 'characters', `${id}.json`), path.join(OUT, 'shared', 'hair', 'hair.json'), fileURLToPath(import.meta.url)], { v: v.variant, style: v.style, colour: v.colour, powder: v.powder });
   if (!force && existsSync(outGlb) && (await entryIsFresh(getEntry(stateKey), hash))) {
     log(`  ${id}/${v.variant}: fresh`);
     return JSON.parse(readFileSync(outGlb.replace(/\.glb$/, '.budget.json'), 'utf8'));
@@ -173,6 +175,24 @@ async function attach(sdk, id, v, heads, hairLib, force) {
     report.lods.push({ lod, verts: n, tris });
     report.nodes[String(lod)] = name;
   });
+  // ART-24: a head whose spec says pool.dropMorphs ships without its face morphs (about 500 KB): the people it dresses never speak
+  // (native-dress-oriskany.md section 7). Node and mesh names stay, so manifests and loaders see the same head; the face rig skips a mesh
+  // that has no morph targets.
+  if (readJson(path.join(SPECS_DIR, 'characters', `${id}.json`)).pool?.dropMorphs) {
+    for (const mesh of root.listMeshes()) {
+      for (const prim of mesh.listPrimitives()) for (const tg of prim.listTargets()) { const accs = tg.listAttributes(); prim.removeTarget(tg); tg.dispose(); for (const a of accs) a.dispose(); }
+      mesh.setWeights([]);
+      const ex = { ...(mesh.getExtras() ?? {}) };
+      delete ex.targetNames;
+      mesh.setExtras(ex);
+    }
+    report.morphsDropped = true;
+  }
+  // ART-26: this glb holds the hair meshes only (the head is `<id>.head.glb`, written once per head with the morphs the head keeps).
+  for (const node of root.listNodes()) if (node.getMesh() && !/_hair$/.test(node.getName())) node.dispose();
+  await doc.transform(sdk.functions.prune({ keepLeaves: true }));
+  report.hairOnly = true;
+  report.headGlb = `characters/${id}/${id}.head.glb`;
   doc.createExtension(sdk.extensions.EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: sdk.extensions.EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   const { json, resources } = await io.writeJSON(doc, { format: Format.GLTF, basename: id });
   const glb = packGlb(json, resources);
@@ -192,6 +212,7 @@ async function attach(sdk, id, v, heads, hairLib, force) {
   if (glb.length > MAX_VARIANT_BYTES) failures.push(`glb ${glb.length} > ${MAX_VARIANT_BYTES}`);
   if (bad.length) failures.push(`glTF validation: ${bad.length} error(s): ${bad.slice(0, 3).map((m) => `${m.code} ${m.pointer}`).join('; ')}`);
   report.glbBytes = glb.length;
+  report.headGlbBytes = Number(JSON.parse(readFileSync(path.join(OUT, 'characters', id, `${id}.head.budget.json`), 'utf8')).glbBytes);
   report.factor = factor;
   report.textureKind = kind;
   report.ok = failures.length === 0;
@@ -216,6 +237,7 @@ async function main() {
   const hairLib = readJson(path.join(OUT, 'shared', 'hair', 'hair.json'));
   const want = arg('--variants')?.split(',');
   const sdk = await loadGltfSdk();
+  const headBytes = await writeHeadGlb(sdk, id, heads);
   for (const v of variantList(heads, id)) {
     if (want && !want.includes(v.variant)) continue;
     await attach(sdk, id, v, heads, hairLib, force);

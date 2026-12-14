@@ -18,6 +18,7 @@ import type {
   Vec3,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M13, Breed's Hill (night of 16 June and 17 June 1775; a late-afternoon segment as Salem Poor
@@ -1315,7 +1316,7 @@ const triggers: MissionDef['triggers'] = [
       behave('bo-1', 'retreat:p-british-fall-back'),
       alert(2),
       say('d-a1-after'),
-      startTimer('t-a2', 10),
+      startTimer('t-a2', 13),
     ],
   },
   // --- Beat 4: the second assault ---
@@ -1503,7 +1504,7 @@ const triggers: MissionDef['triggers'] = [
     // Brown goes out with a player who stood at the wall; after N2 `left` he stays.
     id: 'tr-breach-brown',
     when: all(flag('breached'), not(flag('left-before'))),
-    do: [behave('peter-brown', 'follow:player')],
+    do: [behave('peter-brown', 'follow:player'), objectiveOn('o-brown')],
   },
   {
     id: 'tr-brown-out',
@@ -1614,6 +1615,7 @@ const LIMITS: string[] = [
   "The rail fence card. The National Park Service and the National Museum of the American Indian name Mohegan men in Captain Durkee's company at the fence and name Joseph Paugenit and Ebenezer Ephraim without a post. Both pages rest on Quintal's Patriots of Color (2004). The Native content is built from published sources only: no nation was contacted, none has reviewed this mission, and the nations' own accounts of the day are theirs to tell.",
   "Where the player stands. Peter Brown is placed at the player's elbow, and Peter Salem in the redoubt in Captain Drury's company; where either stood is not recorded. Stark's, Knowlton's and Durkee's men all at the fence agree in kind across the sources opened, but the order of arrival is not.",
   'The weather is a warm, clear afternoon of about 80 F with a southwest wind. The old tradition of the hottest day is later, so the game has no heat. Sun angles, the moon and the tide are computed, not recorded.',
+  'What "historical" means in the choices. No source records what any one man did at the wall, at the third assault or for a wounded neighbour. The marked option at each choice is the likeliest reading, not an act on record: holding fire until the word follows the order the sources give to the whole line, and fighting on with the butt follows Prescott\'s own account of the redoubt. Stopping to help the wounded man is the least certain of the three; no source records any man doing it. The game does not say any of these things happened to the player.',
 ];
 
 const SOURCES: SourceRef[] = [
@@ -1695,7 +1697,7 @@ export const M13: MissionDef = {
   intro: { cutscene: 'c-intro', seconds: INTRO_SECONDS },
   actors,
   groups,
-  dialogue,
+  dialogue: splitCaptions(dialogue),
   cutscenes,
   objectives,
   choices,

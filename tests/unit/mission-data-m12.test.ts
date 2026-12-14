@@ -14,13 +14,8 @@ describe('M12 The Bridge and the Road Back (mission data)', () => {
     expect(result.ok).toBe(true);
   });
 
-  it('has only the accepted validator warnings', () => {
-    const accepted: string[] = [
-      // ADR 0012 S-34: the sources do not say what anyone did for the wounded man, so no option
-      // at N3 is historical. Accepted; the History Notes say the hatchet story is contested.
-      'choices[2]: no option is marked historical',
-    ];
-    expect(result.warnings.map((w) => `${w.path}: ${w.message}`)).toEqual(accepted);
+  it('has no validator warnings (every node marks its likeliest option as historical; MD-07)', () => {
+    expect(result.warnings).toEqual([]);
   });
 
   it('matches the script numbers', () => {
@@ -43,7 +38,7 @@ describe('M12 The Bridge and the Road Back (mission data)', () => {
     expect(new Set(Object.values(M12.dialogue).flat()).size).toBe(122);
     expect(M12.actors).toHaveLength(19);
     expect(M12.groups).toHaveLength(10);
-    expect(M12.triggers).toHaveLength(36);
+    expect(M12.triggers).toHaveLength(39);
   });
 
   it('names the set pack and the crop ids (S-50)', () => {
@@ -106,7 +101,8 @@ describe('M12 The Bridge and the Road Back (mission data)', () => {
   it('keeps the N3 wounded man free of any violence option (S-34)', () => {
     const n3 = M12.choices.find((c) => c.id === 'n-wounded')!;
     expect(n3.options.map((o) => o.id)).toEqual(['water', 'musket', 'carry']);
-    expect(n3.options.some((o) => o.historical)).toBe(false);
+    // MD-07: `carry` is marked as the likeliest reading (no source records the act).
+    expect(n3.options.filter((o) => o.historical).map((o) => o.id)).toEqual(['carry']);
     expect(M12.outcomes.some((o) => o.id === 'o-pass-struck')).toBe(false);
   });
 

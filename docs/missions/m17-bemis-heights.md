@@ -254,9 +254,9 @@ Rules for all nodes: bullet-time freeze, 15 s default timer (Settings can change
 
 | # | Card | Sheet | Tone | Caption on pick | Actions | gradeWeight |
 | - | ---- | ----- | ---- | --------------- | ------- | ----------- |
-| 1 | `line` "Aim at the man at the end of the line" | **H** | **Historical**, heroic | `d-fr-line` | `setFlag n2-done true`; `startTimer t-fraser 5` | +1 |
-| 2 | `officer` "Aim at the officer on the horse" | **N** | Neutral | `d-fr-officer` | `setFlag n2-done true`; `startTimer t-fraser 5` | 0 |
-| 3 | `refuse` "Lower your rifle and do not fire" | **what-if, G** | Dark | `d-fr-refuse` | `cutscene c-lowered`; `endMission o-wi-lowered` | n/a |
+| 1 | `line` "Aim at the man at the end of the line" | **H** | **Historical**, heroic | `d-fr-line` | `setFlag n2-done true`; `startTimer t-fraser 6` | +1 |
+| 2 | `officer` "Aim at the officer on the horse" | **N** | Neutral | `d-fr-officer` | `setFlag n2-done true`; `startTimer t-fraser 6` | 0 |
+| 3 | `refuse` "Lower your rifle and do not fire" | **what-if, G** | Dark | `d-fr-refuse` | `tr-end-lowered` (when `d-fr-refuse` is done) plays `cutscene c-lowered` and `endMission o-wi-lowered` | n/a |
 | Hesitate | (timer) | | Neutral-bad | `d-fr-hesitate` | `setFlag n2-done true`; `startTimer t-fraser 5` | -0.25 |
 
 ### N3. The redoubt (`n-redoubt`, Beat 2, speaker `sgt-co`)
@@ -267,7 +267,7 @@ Rules for all nodes: bullet-time freeze, 15 s default timer (Settings can change
 | - | ---- | ----- | ---- | --------------- | ------- | ----------- |
 | 1 | `charge` "Join the charge through the gap" | **H** | **Historical**, heroic | `d-rd-charge` | `setFlag charging true`; `setFlag n3-done true`; `setBehavior g-learned line-advance:m-redoubt-front`; `playSound snd-huzza-assault`; `startTimer t-assault 25` | +1 |
 | 2 | `cover` "Give cover fire from the front" | **N** | Neutral | `d-rd-cover` | `setFlag covering true`; `setFlag n3-done true`; `setBehavior g-learned line-advance:m-redoubt-front`; `startTimer t-cover 25` | 0 |
-| 3 | `stay` "Stay behind on the hill" | **B, what-if** | **Bad, what-if** | `d-rd-stay` | `cutscene c-behind`; `endMission o-wi-behind` | n/a |
+| 3 | `stay` "Stay behind on the hill" | **B, what-if** | **Bad, what-if** | `d-rd-stay` | `tr-end-behind` (when `d-rd-stay` is done) plays `cutscene c-behind` and `endMission o-wi-behind` | n/a |
 | Hesitate | (timer) | | Neutral-bad | `d-rd-hesitate` | As option 1 (the sergeant carries you on) | -0.25 |
 
 ### N4. The line at the wall (`n-line`, Brunswick segment, speaker `bru-lt`)
@@ -1031,7 +1031,7 @@ Conditions use only schema kinds. **Alertness (ADR 0020 decision 7):** 2 at the 
 | `tr-break` | any of: groupDefeated `g-brit-line` fraction 0.35; timer `t-wheat-max` elapsed | `setFlag wheat-broken true`; `casualty g-brit-line dead` count 5; `casualty g-brit-line wounded` count 6; `setBehavior g-brit-line retreat:p-brit-fall`; `setBehavior g-dearborn charge-bayonet:m-brit-line`; `setBehavior g-brit-guns flee:m-balcarres`; `setEnvironment weather clear, hour 15.5, 3 s`; `playDialogue d-break` |
 | `tr-n2` | dialogue `d-break` done | `startChoice n-fraser` |
 | `tr-fraser` | timer `t-fraser` elapsed | `casualty fraser wounded`; `setBehavior fraser retreat:p-fraser`; `playSound snd-shot-distant`; `playDialogue d-fraser`; `startTimer t-cut 4` |
-| `tr-cut` | all of: timer `t-cut` elapsed, dialogue `d-fraser` done | `despawnGroup g-brit-line`; `despawnGroup g-brit-guns`; `despawnGroup g-dearborn`; `spawnGroup g-learned`; `spawnGroup g-redoubt`; `spawnGroup g-canadians`; `spawnGroup g-bru-guns`; `switchRole seg-redoubt`; `setEnvironment weather clear, hour 17.0, 3 s`; `checkpoint cp-cut`; `setObjective o-hill active`; `playDialogue d-cut`; `startTimer t-approach 28` |
+| `tr-cut` | all of: timer `t-cut` elapsed, dialogue `d-fraser` done | `despawnGroup g-brit-line`; `despawnGroup g-brit-guns`; `despawnGroup g-dearborn`; `spawnGroup g-learned`; `spawnGroup g-redoubt`; `spawnGroup g-canadians`; `spawnGroup g-bru-guns`; `switchRole seg-redoubt`; `setEnvironment weather clear, hour 17.0, 3 s`; `checkpoint cp-cut`; `setObjective o-hill active`; `playDialogue d-cut`; `startTimer t-approach 32` |
 | `tr-approach` | timer `t-approach` elapsed | `setAlertness 3`; `playDialogue d-approach` |
 | `tr-n3` | all of: dialogue `d-approach` done, inZone `z-hill-redoubt` | `startChoice n-redoubt` |
 | `tr-assault` | flag `n3-done` | `checkpoint cp-assault`; `playDialogue d-assault`; `playSound snd-field-gun at z-redoubt`; `setBehavior g-canadians retreat:p-canadians`; `setBehavior arnold scripted:p-arnold`; `casualty g-redoubt dead` count 3; `casualty g-redoubt wounded` count 5 |
@@ -1046,7 +1046,7 @@ Conditions use only schema kinds. **Alertness (ADR 0020 decision 7):** 2 at the 
 | `tr-n4` | dialogue `d-bru-reload` done | `startChoice n-line` |
 | `tr-bru-cabins` | timer `t-cabins` elapsed | `playDialogue d-bru-cabins`; `setBehavior g-seg-canadians retreat:p-canadians` |
 | `tr-n5` | dialogue `d-bru-cabins` done | `startChoice n-demand` |
-| `tr-bru-end` | timer `t-bru-end` elapsed | `setFlag bru-end true`; `playDialogue d-bru-end`; `startTimer t-back 12` |
+| `tr-bru-end` | timer `t-bru-end` elapsed | `setFlag bru-end true`; `playDialogue d-bru-end`; `startTimer t-back 13` |
 | `tr-back` | all of: timer `t-back` elapsed, dialogue `d-bru-end` done | `setFlag seg-brunswick false`; `despawnGroup g-seg-bru`; `despawnGroup g-seg-us`; `despawnGroup g-seg-canadians`; `spawnGroup g-us-inside`; `spawnGroup g-prisoners`; `spawnGroup bru-giver` (an actor, spawned at the marker); `setAlertness 1`; `switchRole main`; `setFlag back-main true`; `setEnvironment weather clear, hour 17.4, 3 s`; `checkpoint cp-back`; `setObjective o-redoubt active`; `playDialogue d-back`; `startTimer t-giver 14` |
 | `tr-giver` | timer `t-giver` elapsed | `setObjective o-spare active`; `showMarker m-bru-giver`; `playDialogue d-spare` |
 | `tr-giver-follow` | interact `bru-giver` | `setBehavior bru-giver follow:player` |
@@ -1153,3 +1153,11 @@ The typed file is written, validated against `M17_REGISTRIES` in the new `src/mi
 **Engine needs (section 14, updated).** Built since the script: `surrender` (E-21a), `spawnActor` and `holdFire` (E-21b), the `weaponLock`, the pair walk (E-08c) and the `long-rifle` item id. Still needed: item 1 (the rifle's reload, cone and ranges in play, not only the id); item 3 (standing and trampled wheat); item 4 (the log redoubt kit); item 5 (a same-stage `switchRole` freeze and thaw: the first build runs it three times, to `seg-redoubt`, `seg-brunswick` and `seg-back`); item 9 (`casualty` on a mounted actor: Fraser's fall from `horse-officer`, with the horse riderless as the fallback); item 12 (field-gun fire on cue); item 13 (the dusk look); item 14 (the `shotsHit` stat counting a hit on an `essential` actor); an actor teleport (the sergeant); the `goto` of `sgt-rd` across the redoubt; item 11 and the Brunswick and Canadian art (UC 5.2). No boat or other profile is named.
 
 **Questions.** None for the user. For the architect: (a) accept the third segment `seg-back` for the return (item 2); (b) accept two sergeant ids (item 3) or ask for an actor teleport; (c) `surrender` behaviour on the prisoners and the man who yields, against M15's spawn-swap ruling (item 4); (d) the `weaponLock` for the held fire (item 5); (e) the cards' "late afternoon, near sunset, dusk" in place of the script's clock times (item 1); (f) limit 23 keeps the not-re-read list on the card or moves to the Codex; (g) the terrain and pack ids against the pipelines' pack list (item 8).
+
+**Update 2026-12-11 (MD-07 audit, coordinator rule).** N2 `officer` (aim at the officer on the horse) is now marked `historical` as the likeliest reading; the accepted warning is gone and a limit says no source records which man any rifleman aimed at. The game does not say the act happened.
+
+
+**Update 2026-12-11 (MD-14).** The two what-if endings that follow a spoken answer (refusing Fraser, staying behind the redoubt) now start their cutscene from a trigger when the answer is done (`tr-end-lowered`, `tr-end-behind`), so the captions no longer stack. The caption splitter also cut `d-allies` lines 4 and 5 (the present-day nations list), so the card has six lines.
+
+
+**Update 2026-12-11 (MD-16).** `t-approach` 28 to 32 s, `t-back` 12 to 13 s and `t-fraser` 5 to 6 s (the two Fraser options), so each caption starts after the one before it ends.

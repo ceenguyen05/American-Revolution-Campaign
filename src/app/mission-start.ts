@@ -23,6 +23,13 @@ export interface StartSteps<Def> {
   prepare(id: string, resume: boolean): Promise<Def>;
   /** Puts the loading screen up. */
   showLoading(def: Def): Promise<StartLoading>;
+  /**
+   * ART-26: fetches the packs the mission needs behind the loading screen. Optional. A throw is
+   * logged and the mission boots with stand-ins (the step bounds its own wait), except an error with
+   * `fatal: true` (the mission's own cast is not in yet and the wait ran out): that is a failed
+   * start, with the notice and Retry.
+   */
+  fetchPacks?(def: Def, loading: StartLoading): Promise<void>;
   /** Takes the title down, boots the scene and starts the mission. Resolves once it is running. */
   boot(def: Def, id: string, resume: boolean): Promise<void>;
   /**
@@ -60,6 +67,14 @@ export async function startGuarded<Def>(
     const def = await steps.prepare(id, resume);
     started = def;
     loading = await steps.showLoading(def);
+    if (steps.fetchPacks) {
+      try {
+        await steps.fetchPacks(def, loading);
+      } catch (error) {
+        if ((error as { fatal?: boolean } | null)?.fatal === true) throw error;
+        steps.log('The packs were not all fetched; the mission starts anyway.', error);
+      }
+    }
     await steps.boot(def, id, resume);
   } catch (error) {
     steps.log('The mission could not start.', error);

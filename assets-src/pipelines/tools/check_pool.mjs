@@ -63,19 +63,23 @@ window.__run = async (job) => {
   const ktx2 = new KTX2Loader(manager).setTranscoderPath('/three/examples/jsm/libs/basis/').detectSupport(renderer);
   const loader = new GLTFLoader(manager).setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
   const M = job.manifest;
-  const outfitId = Object.keys(M.outfits)[0], O = M.outfits[outfitId];
+  const outfitIds = Object.keys(M.outfits); // ART-25: a pool may wear several outfits (one per colourway) and a colourway may hide parts (a hat)
   const headIds = [...new Set(job.groups.flatMap((g) => g.members.map((e) => e.head)))].sort();
   const t0 = performance.now();
-  const [base, outfit, anim, ...heads] = await Promise.all([loader.loadAsync('/out/' + M.base.glb), loader.loadAsync('/out/' + O.glb),
-    loader.loadAsync(job.anim), ...headIds.map((h) => loader.loadAsync('/out/' + M.heads[h].glb))]);
+  const [base, anim, ...rest] = await Promise.all([loader.loadAsync('/out/' + M.base.glb),
+    loader.loadAsync(job.anim), ...outfitIds.map((o) => loader.loadAsync('/out/' + M.outfits[o].glb)), ...headIds.map((h) => loader.loadAsync('/out/' + M.heads[h].glb)),
+    ...headIds.map((h) => (M.heads[h].hair ? loader.loadAsync('/out/' + M.heads[h].hair.glb) : null))]);
+  const outfitGltf = Object.fromEntries(outfitIds.map((o, i) => [o, rest[i]]));
+  const heads = rest.slice(outfitIds.length, outfitIds.length + headIds.length);
+  const hairGltf = Object.fromEntries(headIds.map((h, i) => [h, rest[outfitIds.length + headIds.length + i]])); // ART-26: hair meshes live in their own glb
   const loadMs = Math.round(performance.now() - t0);
   const headGltf = Object.fromEntries(headIds.map((h, i) => [h, heads[i]]));
   const clips = Object.fromEntries(anim.animations.map((c) => [c.name, c]));
-  const outfitMeshes = []; outfit.scene.updateMatrixWorld(true); outfit.scene.traverse((o) => { if (o.isSkinnedMesh) outfitMeshes.push(o); });
+  const outfitMeshes = {}; for (const oid of outfitIds) { outfitMeshes[oid] = []; outfitGltf[oid].scene.updateMatrixWorld(true); outfitGltf[oid].scene.traverse((o) => { if (o.isSkinnedMesh) outfitMeshes[oid].push(o); }); }
   const baseFace = []; base.scene.updateMatrixWorld(true);
   base.scene.traverse((o) => { if (o.isSkinnedMesh && /_LOD[23]_/.test(o.name) && !o.name.endsWith('_body')) baseFace.push(o); });
   // Garment materials per colourway (shared by every member in that colourway).
-  const partOfMat = Object.fromEntries(Object.entries(O.materials).map(([p, m]) => [m, p]));
+  const partOfMat = Object.fromEntries(outfitIds.flatMap((oid) => Object.entries(M.outfits[oid].materials).map(([p, m]) => [m, p])));
   const cwMats = {};
   const matFor = (orig, cw) => { const part = partOfMat[orig.name]; if (!part || !M.colorways[cw].parts[part]) return orig;
     const k = cw + '/' + part; if (!cwMats[k]) { const c = M.colorways[cw].parts[part]; const m = orig.clone();
@@ -91,9 +95,14 @@ window.__run = async (job) => {
     const add = (src, mat) => { const m = new THREE.SkinnedMesh(src.geometry, mat); m.name = src.name;
       const bones = src.skeleton.bones.map((b) => { const hb = byName[b.name]; if (!hb) unbound++; return hb ?? b; });
       root.add(m); m.bind(new THREE.Skeleton(bones, src.skeleton.boneInverses), src.bindMatrix); meshes.push(m); };
-    for (const s of outfitMeshes) add(s, s.name.endsWith('_body') ? skin : matFor(s.material, entry.colorway));
+    const hide = M.colorways[entry.colorway].hide ?? [];
+    for (const s of outfitMeshes[entry.outfit]) { if (hide.some((p) => s.name.endsWith('_' + p))) continue; add(s, s.name.endsWith('_body') ? skin : matFor(s.material, entry.colorway)); }
     for (const s of baseFace) add(s, s.material);
+    const hg = hairGltf[entry.head];
+    if (hg) { hg.scene.updateMatrixWorld(true); hg.scene.traverse((o) => { if (o.isSkinnedMesh) add(o, o.material); }); }
     for (const m of meshes) m.frustumCulled = false;
+    const sc = M.heads[entry.head].scale ?? 1; // ART-25: a child head scales the whole member
+    if (sc !== 1) root.scale.setScalar(sc);
     const mixer = new THREE.AnimationMixer(root);
     return { root, meshes, mixer, unbound, entry };
   };
@@ -202,7 +211,7 @@ function serve() {
 }
 
 /** Slice groups (mission id, group id, size, formation) the sheets and perf use; members from the seeded pick. */
-const BACKLOG_POOLS = ['continental-officer', 'redcoat-officer', 'continental-sergeant', 'continental-artillery', 'continental-dragoon', 'british-dragoon', 'redcoat-grenadier', 'redcoat-drummer', 'militia-winter', 'civilian-gentleman', 'militia-officer', 'sailor', 'civilian-artisan', 'french-officer'];
+const BACKLOG_POOLS = ['continental-officer', 'redcoat-officer', 'continental-sergeant', 'continental-artillery', 'continental-dragoon', 'british-dragoon', 'redcoat-grenadier', 'redcoat-drummer', 'militia-winter', 'civilian-gentleman', 'militia-officer', 'sailor', 'civilian-artisan', 'french-officer', 'oneida-man', 'seneca-man', 'mohawk-man', 'oneida-woman', 'haudenosaunee-trade-cloth', 'haudenosaunee-trade-cloth-f', 'lenape-man', 'lenape-woman', 'lenape-plain', 'lenape-plain-f', 'ulster-emigrant', 'ulster-emigrant-f', 'highland-soldier', 'packhorse-driver', 'civilian-surtout', 'militia-minuteman', 'naval-watch', 'civilian-boy', 'virginia-provincial', 'french-marine', 'canadian-militia', 'trade-cloth-man', 'tea-party-man', 'civilian-gown', 'militia-farmer', 'militia-summer'];
 
 function groups() {
   const farmer = readJson(path.join(ASSETS_SRC, 'out', 'pools', 'civilian-farmer', 'civilian-farmer.pool.json'));
@@ -328,7 +337,7 @@ async function main() {
       : { channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu'] });
     for (const s of sheets(G).filter((x) => !only || only.includes(x.file))) {
       const { pg, r, errors } = await runPage(browser, base, { backend: 'webgl2', headTier: '1k', fabricTier: '1k' },
-        { mode: 'sheet', manifest: s.manifest, groups: s.groups, anim, ...s.job });
+        { mode: 'sheet', manifest: s.manifest, groups: s.groups, anim: s.manifest?.base?.character === 'hero_f' ? '/out/anim/loco_base_f/loco_base_f.glb' : anim, ...s.job });  // ART-30: the engine drives hero_f with loco_base_f (rigs.ts)
       if (r.ok) await pg.locator('#sheet').screenshot({ path: path.join(outDir, s.file) });
       await pg.close();
       if (r.ok) outputs.push(path.join(outDir, s.file));

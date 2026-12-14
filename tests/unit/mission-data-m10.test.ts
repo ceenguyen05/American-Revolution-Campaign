@@ -27,7 +27,7 @@ describe('M10 The Midnight Ride (mission data)', () => {
     expect(M10.outcomes.filter((o) => o.kind === 'pass')).toHaveLength(3);
     expect(M10.outcomes.filter((o) => o.kind === 'fail')).toHaveLength(3);
     expect(M10.outcomes.filter((o) => o.kind === 'whatif')).toHaveLength(4);
-    expect(M10.objectives.filter((o) => o.kind === 'primary')).toHaveLength(5);
+    expect(M10.objectives.filter((o) => o.kind === 'primary')).toHaveLength(8);
     expect(M10.objectives.filter((o) => o.kind === 'optional')).toHaveLength(5);
     expect(M10.failConditions).toHaveLength(3);
     expect(M10.checkpoints).toHaveLength(7);

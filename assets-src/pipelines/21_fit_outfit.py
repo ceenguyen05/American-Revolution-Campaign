@@ -1021,6 +1021,12 @@ def main():
     if fcfg and fcfg["part"] in garments:
         fobj = garments[fcfg["part"]]["obj"]
         mat = bpy.data.materials.get(f"{oid}_{fcfg['material']}")
+        if mat is None and fcfg.get("tint"):  # ART-29: an outfit without a shoe group gets its own foot material
+            mat = bpy.data.materials.new(f"{oid}_{fcfg['material']}")
+            mat.use_nodes = True
+            bsdf = mat.node_tree.nodes.get("Principled BSDF")
+            bsdf.inputs["Base Color"].default_value = (*srgb_to_linear(fcfg["tint"]), 1.0)
+            bsdf.inputs["Roughness"].default_value = 0.8
         if mat is None:
             raise RuntimeError(f"footCover: material {oid}_{fcfg['material']} not found (name a garment `material` group)")
         faces = zone_weight_faces(fobj, set(fcfg["bones"]), float(fcfg.get("minWeight", 0.5)))
@@ -1041,7 +1047,10 @@ def main():
                 fr["hMm"] = float(g["buttons"].get("heightMm", 2.6))
             button_frames_all.extend(frames_g)
     button_mat = None
-    if button_cfg:
+    bfrom = outfit.get("buttonsMaterialFrom")  # ART-29: cloth-covered buttons share that garment's material (one material fewer)
+    if button_cfg and bfrom and bfrom in garments:
+        button_mat = garments[bfrom]["obj"].data.materials[0]
+    elif button_cfg:
         mcfg = button_cfg.get("material", {})
         button_mat = bpy.data.materials.new(f"{oid}_buttons")
         button_mat.use_nodes = True

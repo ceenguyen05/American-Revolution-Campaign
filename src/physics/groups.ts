@@ -21,8 +21,6 @@ export const Group = {
   PLAYER_BLOCK: 1 << 11,
 } as const;
 
-export type GroupName = keyof typeof Group;
-
 /** Every defined group. */
 export const ALL_GROUPS: number = Object.values(Group).reduce((a, b) => a | b, 0);
 

@@ -10,6 +10,8 @@
  */
 import { CollisionGroups } from '../physics/groups';
 import type { NpcBoatDef } from '../gameplay/boat/npc-boats';
+import type { SmokeEmitter } from './ambient-smoke';
+import type { PackhorseString } from './packhorses';
 import type { ShipPlacement } from './ship';
 
 export interface Point {
@@ -102,6 +104,11 @@ export interface TreeScatter {
   scale?: readonly [number, number];
   /** Skip points inside this ellipse (an open field in a wood), same centre. */
   hole?: { rx: number; rz: number };
+  /**
+   * A single placed tree: it ignores the keep-clear set (the Liberty Tree stands in the middle of
+   * its own crowd zone, which would otherwise clear it away).
+   */
+  placed?: boolean;
   /** Trunk collider radius when the tree stands within `collideWithin` of a landmark or the spawn. */
   trunk?: number;
 }
@@ -124,6 +131,59 @@ export type PropKind =
   | 'flagstaff'
   /** A plain wooden ladder leaning toward +Z. */
   | 'ladder'
+  /** A brick wall segment `len` m long (default 4), plaster on its +Z face, 3.2 m high, 0.4 m thick. */
+  | 'wall'
+  /** A `wall` with window panes along it. */
+  | 'wall_window'
+  /** A partition `len` m long, plaster on both faces, 0.3 m thick. */
+  | 'wall_inner'
+  /** A flat board slab `len` (x) by `wid` (z) m, 0.12 m thick: a floor or a ceiling at `y`. */
+  | 'slab'
+  /** A gable roof `len` (ridge, x) by `wid` (z) m with a chimney; the eaves sit at `y`. */
+  | 'roof'
+  /** A writing desk against its -Z side, with a chair and a sheet of paper on it. */
+  | 'desk'
+  /** A plain table with two stools. */
+  | 'table'
+  /** A stuffed figure hung from a bough, with a boot beside it (M7, August 1765). */
+  | 'effigy'
+  /** A spinning wheel with its stool (M8's bee). */
+  | 'wheel'
+  /**
+   * A placeholder merchantman hull `len` (x, bow at +x) by `wid` (z) m: the origin is the deck top,
+   * bulwarks 1.1 m, three masts. `gap` opens the +z bulwark (a gangway) at that x offset.
+   */
+  | 'hull'
+  /** A timber quay `len` by `wid` m: the origin is the top surface; piles and a skirt go down 3.5 m. */
+  | 'quay'
+  /** A narrow plank walk `len` (x) by `wid` (z) m, the origin on its top surface (a gangway). */
+  | 'plank'
+  /** A stack of flour sacks 1.6 m by 0.8 m, three high (M6's breastwork and its wounded). */
+  | 'flour'
+  /** A litter: two poles and a canvas bed 2 m long, laid on the ground. */
+  | 'litter'
+  /** A loaded packhorse standing, head toward -z, with two flour sacks slung. */
+  | 'packhorse'
+  /** A cut stump 0.5 m across and 0.6 m high. */
+  | 'stump'
+  /** A canvas ridge tent 3 m long, 2.4 m wide, ridge along x. */
+  | 'tent'
+  /** A farm wagon with a canvas cover, 5 m long, bed toward -x at the tailboard (a Conestoga type). */
+  | 'wagon'
+  /** A tarred timber wall `len` (x) by `wid` (height) m, 0.3 m thick, with strakes (ship sides, M2). */
+  | 'timber'
+  /** A mast: `len` is its height, one yard at three quarters. */
+  | 'mast'
+  /** A two-tier berth `len` (x) by `wid` (z) m with straw ticks. */
+  | 'bunk'
+  /** A ship's pump: a post, a brake handle and a spout. */
+  | 'pump'
+  /** A cooking fire: a ring of stones, crossed logs, embers and a low flame (no smoke source yet). */
+  | 'fire'
+  /** A felled log 2.2 m long to sit on, lying along x. */
+  | 'log'
+  /** A stack of tea chests (six in a pyramid), the origin on the deck. */
+  | 'chests'
   /** Nothing to see: a door or a person's place that only carries the interact prompt. */
   | 'spot';
 
@@ -135,6 +195,38 @@ export interface PropPlacement extends Point {
   marker?: string;
   /** Label of the pick-up prompt. */
   prompt?: string;
+  /** Height above the ground, metres (default 0): a ceiling slab or a roof. */
+  y?: number;
+  /** Length along the piece's x axis, metres (`wall`, `slab`, `roof`). */
+  len?: number;
+  /** Width along the piece's z axis, metres (`slab`, `roof`). */
+  wid?: number;
+  /** `y` is an absolute height (a deck over the water), not an offset from the ground. */
+  abs?: boolean;
+  /** Offset along the piece's x axis of an opening in its rail (`hull`). */
+  gap?: number;
+  /** Wall height, metres (`wall`, `wall_window`, `wall_inner`; default 3.2). */
+  hgt?: number;
+}
+
+/**
+ * An absolute collider box: walkable when its top is within a step of the ground it joins (a
+ * quay, a deck, a gangway), a wall when it is tall (a ship's rail). Heights are absolute metres.
+ * Visuals come from props.
+ */
+export interface SolidBox extends Point {
+  /** Half extents along x and z before the turn. */
+  hx: number;
+  hz: number;
+  rotY?: number;
+  /** Underside and top, absolute metres. */
+  y0: number;
+  y1: number;
+  /**
+   * Whether NPC feet follow its top (a deck, a quay, a gangway). Default: yes when the footprint is
+   * at least 1 m2 (a rail or post is not). The player stands on any box through physics.
+   */
+  walk?: boolean;
 }
 
 /** A terrain pad: ground levelled to the height at its centre, blended out over `blend`. */
@@ -162,6 +254,8 @@ export interface Basin {
  * the map. Unlike `water` it does not lift the land: pick a level just under the ground it cuts.
  */
 export interface WaterBody {
+  /** Name a `setWater` action can target (default: moved with the others when there is no main plane). */
+  id?: string;
   /** Surface height, metres. */
   level: number;
   basins: readonly Basin[];
@@ -177,6 +271,12 @@ export interface RoadStrip {
   path?: string;
   points?: readonly Point[];
   width: number;
+}
+
+/** An ambient bed the level plays while it stands (`at` is a marker or zone id of the stage's map). */
+export interface LevelBed {
+  sound: string;
+  at?: string;
 }
 
 export interface LevelLayout {
@@ -226,6 +326,17 @@ export interface LevelLayout {
   ships?: readonly ShipPlacement[];
   /** Invisible limits (M19 `z-front-of-guns`, the M20 swamps). */
   blocks?: readonly Block[];
+  /**
+   * Looping ambient beds (fire, river, woods, crowd) for this layout: started when the level is up
+   * and stopped when another stage replaces it. Positional when `at` names a marker or zone.
+   */
+  beds?: readonly LevelBed[];
+  /** Colliders at absolute heights: quays, ship decks, gangways and rails (M9's wharf). */
+  boxes?: readonly SolidBox[];
+  /** Slow smoke plumes (cooking fires, chimneys); see ambient-smoke.ts. */
+  smokes?: readonly SmokeEmitter[];
+  /** Strings of loaded packhorses (M6); see packhorses.ts. */
+  packhorses?: readonly PackhorseString[];
 }
 
 /** The plane of a local water body: its basins' box plus their shelf and bank, kept inside the map. */
@@ -437,7 +548,7 @@ export function scatterTrees(
     const dz = Math.sin(a) * r * s.rz;
     if (s.hole && (dx / s.hole.rx) ** 2 + (dz / s.hole.rz) ** 2 < 1) continue;
     const p = { x: s.cx + dx, z: s.cz + dz };
-    if (blocked(p, clear, margin)) continue;
+    if (!s.placed && blocked(p, clear, margin)) continue;
     // Keep trees from piling on each other: no two within 3 m inside one scatter.
     if (out.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 3)) continue;
     out.push({

@@ -33,7 +33,7 @@
 - **Premise.** 23 to 28 February 1778, Valley Forge, Pennsylvania. The army has been in its log huts for two months. The mission is a non-combat week of survival and drill: the ration of flour, a farm past the line, Steuben's model company on the Grand Parade, the women's wash, and the hungry night of the 27 February storm. Nobody fires a shot.
 - **Roles.** You are **a private in a Continental regiment** (composite, male, G; the regiment is left unnamed). A short **women's segment** follows **a woman with the army** (composite, a laundress, G) at the creek and the sick hut, and hands you back to the private for the night.
 - **Shape.** One map (set #7, a Valley Forge window of about 0.9 km2, no second crop). Four beats and a card: the hut street and the farm (Beat 1), the drill (Beat 2), the wash (Beat 3, the segment), the hungry night (Beat 4). Then the close (`c-end`) and the **Oneida end card** (`c-oneida`), which is a cutscene, not a scene in the camp.
-- **Three choice nodes** (3 options each, plus a hesitate result): foraging at the farm (N1), the drill (N2), the hungry night (N3). **Three outcomes:** one pass, one fail and one what-if (desertion).
+- **Three choice nodes** (3 options each, plus a hesitate result): foraging at the farm (N1), the drill (N2), the hungry night (N3). **Three outcomes:** one pass, one fail and one more pass (leaving in the night, capped at C).
 - **Nothing here is a fight.** Alertness is 0 throughout, the player's role has no ammunition (`rounds: 0`), no enemy is placed, and no death or sickness is shown as a spectacle. The only fail condition is the player's own death, which no scripted event can cause (section 3.3).
 - **Native card (Tier A).** `c-oneida`, narrator only, over landscape shots with no figure held. It gives the Oneida Indian Nation's account of Polly Cooper and the corn mission first (the walk as oral tradition, no year), then the sources that differ (the NPS Valley Forge page: 15 May 1778; the American Battlefield Trust: April; an NPS article: the winter of 1777 to 1778), then Barren Hill and the 34 who went home, then the Oneida Indian Nation, the Oneida Nation of Wisconsin and the Tuscarora Nation today. It says that this game shows no Oneida in the February camp because the sources do not agree. Section 9.1 is the line-by-line checklist.
 - **Length.** 12 min 4 s on a first play by the beat table (section 2), inside the 10 to 13 band and close to the master table's 12. The mission clock (play only) is about 8 min 24 s. Section 12.1 lists the cuts.
@@ -45,7 +45,7 @@ The sheet is the approved plan; these differences are deliberate, and each is pu
 
 1. **The woman with the army is a short segment, not a second whole role.** The sheet says "a Continental private ... or a woman with the army". A choice of two whole missions would double the cast, the captions and the build, so the private is the main role and the woman is a 90 s segment at the creek and the sick hut. It is the first trim after the optional lines (section 12.1) if the mission runs over; Q1 asks whether to keep it. The segment's person is a composite; Jane Norton and Mary Geyer are named in one narrator line (NPS) and not placed.
 2. **The foraging choice is made at the farmer's door.** The sheet's N1 is "pay with paper / take food without pay / go hungry". The script sends the player to the farm with the sergeant's paper, so the three options are the three things a man at the door can do: offer the paper (H), take what he needs from the barn (B), or turn back (N, "go hungry"). A player who never reaches the farm cannot make the choice, so the sergeant's order makes the trip a primary objective (`o-farm`).
-3. **Desertion is the what-if only.** The sheet lists "Fail: death or desertion. What-if: desert." The script makes desertion the what-if (it ends the mission as a discovered branch with no grade) and keeps death as the one fail, with no scripted way to reach it (section 3.3).
+3. **Desertion is a historical pass.** The sheet lists "Fail: death or desertion. What-if: desert." The script made desertion the what-if; the user ruled on 2026-12-11 that the historical option always passes, so it ends the mission as a pass capped at C. Death stays as the one fail, with no scripted way to reach it (section 3.3).
 4. **"Read the Oneida end card" is not an optional objective.** A cutscene cannot be skipped into an objective, and the card is Tier A and never cut. It plays after `c-end` on every pass.
 5. **A fourth source on the Oneida dates.** VF and the sheet give the NPS Valley Forge page (15 May), the American Battlefield Trust (April) and the NPS Oneida article (winter). I re-opened all three on 2026-12-07 and the card names each, after the Nation's own account. The Nation's page itself says "the bitter cold winter" and gives no year, so the card says that too.
 6. **Optional objectives.** The sheet's "forage; share food; help a sick neighbour" are kept as `o-forage`, `o-share` and `o-sick`. A fourth, `o-learn` (keep your place through all four commands), gives the drill a measurable "learned".
@@ -149,7 +149,7 @@ Seconds are wall time on a first competent play, with the intro. Fixed beats use
 | 5b | `c-oneida` (captions 72.7 s), the Tier A card | C | 73 |
 | | **Total** | | **724 s = 12 min 4 s** |
 
-By category: play 504 s (the hut street and the farm 199, the drill 147, the wash 90, the night 68), cutscene 178 s (`c-intro` 60, `c-end` 45, `c-oneida` 73; `c-desert` is the what-if only), cards 12 s, choices 30 s. Cards hold the clock (S-5, S-32).
+By category: play 504 s (the hut street and the farm 199, the drill 147, the wash 90, the night 68), cutscene 178 s (`c-intro` 60, `c-end` 45, `c-oneida` 73; `c-desert` plays only on leaving), cards 12 s, choices 30 s. Cards hold the clock (S-5, S-32).
 
 **Mission clock (S-5).** `elapsedSeconds` counts play only, so a first competent run is about **504 s (8 min 24 s)**; a fast run that skips every optional is about 470 s; a replay that skips the intro is about 11 min of wall time. The 8-minute floor (ADR 0011 R-B, S-22) is measured on a first play with the intro and is met with a margin. No time metric is graded (section 7).
 
@@ -196,7 +196,7 @@ Zone ids are suggestions. "Complete when" uses only schema conditions. HUD wordi
 | `o-farm` (active at `tr-ration`) | Go to the farm and bring back what you can | `z-farm`, `z-hut` | all of: flag `n1-done`, player in `z-hut` | none. The objective is the trip, not the food: a man who turns back empty-handed still comes home |
 | `o-drill` (active at `tr-parade-call`) | Take your place in Steuben's drill | `z-parade` | all of: flag `drill-over`, not flag `skipped` | flag `skipped` (N2 `skip`): a failed objective, not a failed mission |
 | `o-wash` (active at `tr-wash-seg`) | Take the dry shirts to the sick hut | `z-wash`, `z-sick-hut` | Flag `wash-done` true (segment role) | none |
-| `o-night` (active at `tr-night`) | Get through the night with your mess | `z-hut` | Flag `dawn` true | none (N3 `slip` ends the mission as a what-if before it) |
+| `o-night` (active at `tr-night`) | Get through the night with your mess | `z-hut` | Flag `dawn` true | none (N3 `slip` ends the mission as a pass before it) |
 
 The outline's "take part in Steuben's drill" is `o-drill`; its "bring the company's mess through the week" is `o-ration`, `o-farm` and `o-night` together.
 
@@ -214,7 +214,7 @@ The outline's "take part in Steuben's drill" is `o-drill`; its "bring the compan
 | Id | `when` | Outcome | Message |
 | -- | ------ | ------- | ------- |
 | `fc-killed` | player dead | `o-fail-killed` | You died at Valley Forge. Nearly 2,000 men did that winter, most of them of disease and most in March to May. |
-| what-if | N3 `slip` | `o-wi-desert` | Section 5 |
+| pass, cap C | N3 `slip` | `o-pass-desert` | Section 5 |
 
 **No scripted event can cause `fc-killed`.** Alertness is 0, no enemy or hazard is placed, and the mission has no cold or hunger clock (section 14 item 15). The fail exists because the schema wants one and the sheet lists "death"; story difficulty turns it into a knock-down and recovery (ADR 0003, LC G6). **Not a fail, on purpose:** coming home empty-handed, taking food without paying, missing the drill, a slow march, a coughing man left by the door. Each costs grade, never the mission.
 
@@ -253,7 +253,7 @@ Rules for all nodes: bullet-time freeze, 15 s default timer (Settings can change
 | - | ---- | ---- | --------------- | ------- | ----------- |
 | 1 | `join` "Step into the front file of the model company" | **H**, heroic | `d-dr-join` | `setFlag in-front true`; `setBehavior g-model line-hold:m-front-file`; `startTimer t-cmd-1 5`; `setFlag n2-done true` | +1 |
 | 2 | `motions` "Stand in the rear rank and go through the motions" | **N**, neutral | `d-dr-motions` | `setFlag in-back true`; `startTimer t-cmd-1 5`; `setFlag n2-done true` (the commands run and the checks are made in `z-back-rank`, so `o-drill` completes, but `o-learn` cannot) | 0 |
-| 3 | `skip` "Slip away to the hut" | **B**, dark | `d-dr-skip` | `setFlag skipped true`; `setObjective o-drill failed`; `startTimer t-cmd-1 5`; `setFlag n2-done true` (the company drills without you) | -0.75 |
+| 3 | `skip` "Slip away to the hut" | **B**, dark | `d-dr-skip` | `setFlag skipped true`; `setObjective o-drill failed`; `startTimer t-cmd-1 15`; `setFlag n2-done true` (the company drills without you) | -0.75 |
 | Hesitate | (timer) | Neutral-bad | `d-n2-hesitate` | As option 2 (the sergeant puts you in the rear rank) | -0.25 |
 
 ### N3. The hungry night (`n-night`, Beat 4, speaker `mate-1`)
@@ -264,7 +264,7 @@ Rules for all nodes: bullet-time freeze, 15 s default timer (Settings can change
 | - | ---- | ---- | --------------- | ------- | ----------- |
 | 1 | `stay` "Stay with the mess and share what is left" | **H**, heroic | `d-ni-stay` | `setFlag stayed true`; `setFlag n3-done true`; `startTimer t-night-end 50` | +1 |
 | 2 | `trade` "Trade the mess's spare blanket for a loaf" | **N**, neutral, G | `d-ni-trade` | `setFlag traded true`; `setFlag n3-done true`; `startTimer t-night-end 50` | 0 |
-| 3 | `slip` "Slip away toward the road" | **B, what-if**, `historical: true` | `d-desert` (in `c-desert`) | `cutscene c-desert`; `endMission o-wi-desert` | n/a |
+| 3 | `slip` "Slip away toward the road" | **B, but historical** (a pass capped at C) | `d-desert` (in `c-desert`) | `cutscene c-desert`; `endMission o-pass-desert` | n/a |
 | Hesitate | (timer) | Neutral-bad | `d-ni-hesitate` | As option 1 (the mess pulls you down by the fire) | -0.25 |
 
 **Hooks, strongest first:** N3 (the hard night and the one documented act of leaving, with no punishment shown), N1 (the farmer, the paper and the barn), N2 (the drill, with Steuben).
@@ -273,15 +273,15 @@ Rules for all nodes: bullet-time freeze, 15 s default timer (Settings can change
 
 ## 5. Outcomes and the end-of-mission summary
 
-Three outcomes, so the branch tracker reads "1 of 3 outcomes discovered" on a first pass. One is a pass, one is a fail and one is a what-if. A what-if is recorded as discovered but carries no grade. There is no capped pass: every choice already moves the grade (section 7).
+Three outcomes, so the branch tracker reads "1 of 3 outcomes discovered" on a first pass. Two are passes (one capped at C: leaving in the night, which is historical and so passes by the 2026-12-11 ruling) and one is a fail. Every choice also moves the grade (section 7).
 
 | Id | Kind | Title | How you get it | Summary line (end screen) | `gradeCap` |
 | -- | ---- | ----- | -------------- | ------------------------- | ---------- |
 | `o-pass-week` | pass | Through the Week | The mission reaches `c-oneida` with the player alive | You got your mess through a week at Valley Forge. Nearly 2,000 men died in the camp that winter, most of them after this week, and the army marched out on 19 June. | none |
 | `o-fail-killed` | fail | Died at Valley Forge | `fc-killed` | You died at Valley Forge. Nearly 2,000 men did that winter, most of them of disease. | none |
-| `o-wi-desert` | what-if | The Road Away | N3 `slip` | You left the camp in the night. Desertion is recorded in both directions, and no source used here says what became of you. | none |
+| `o-pass-desert` | pass, cap C | The Road Away | N3 `slip` | You left the camp in the night. Desertion is recorded in both directions, and no source used here says what became of you. | C |
 
-Every outcome is reachable: `o-wi-desert` by N3 `slip`, `o-fail-killed` by `fc-killed` (engine only), `o-pass-week` otherwise.
+Every outcome is reachable: `o-pass-desert` by N3 `slip`, `o-fail-killed` by `fc-killed` (engine only), `o-pass-week` otherwise.
 
 **One-line choice summaries** (schema `summary` per option; the hesitate results carry their own):
 
@@ -307,7 +307,7 @@ Every outcome is reachable: `o-wi-desert` by N3 `slip`, `o-fail-killed` by `fc-k
 
 Dialogue is captions only (ADR 0023). Each line has a speaker, an optional `to` (who is being addressed, so the face turns and the lip-sync targets the right head), a tone, a delivery note where it matters, a source tag and a duration. Duration is the engine's rule, `max(1.5, 0.6 + 0.06 x characters)` seconds, so the table values are a floor, not a script for the cut.
 
-**Path column.** M = main path. B = a branch line, heard only if the player picks that option, uses an optional objective or is in the what-if.
+**Path column.** M = main path. B = a branch line, heard only if the player picks that option, uses an optional objective or leaves in the night.
 
 **Tags.** V = verbatim from a source (named in the line or the History Notes); P = paraphrase of a source (a quoted fragment inside it is exact); I = invented in period register, named as invented in section 10; G = a game frame (the drill commands' wording, flagged: Steuben's 1779 text differs). **No line puts words in the mouth of Washington, Steuben or any named woman.** Steuben, Washington, Waldo, Wayne, Angell, Greene and the committee appear only as quotations or paraphrases in the narrator's voice.
 
@@ -605,7 +605,7 @@ Dialogue is captions only (ADR 0023). Each line has a speaker, an optional `to` 
 | 1 | M | sgt-co | player | Up. The storm is past, and the drill is at nine. | neutral |  | I | 3.5 |
 | 2 | M | mate-1 | player | Still twelve of us. I counted twice. | warm |  | I | 2.8 |
 
-#### W The what-if card (cutscene `c-desert`)
+#### W The leaving card (cutscene `c-desert`)
 
 **`d-desert`**. Plays in `c-desert`.
 
@@ -643,7 +643,7 @@ Dialogue is captions only (ADR 0023). Each line has a speaker, an optional `to` 
 
 ## 7. Grading rubric (S to D)
 
-Pass outcomes only; fails and what-ifs get no grade (ADR 0003 item 5). Every number is something the engine already counts or that one flag supplies. Written against `src/missions/grading.ts` (`metricValue`, `computeScore`, `scoreToGrade`). The outline's inputs are "company kept fed and well, drill learned, no theft from civilians, speed is not graded".
+Pass outcomes only (leaving in the night is one, capped at C); fails and what-ifs get no grade (ADR 0003 item 5). Every number is something the engine already counts or that one flag supplies. Written against `src/missions/grading.ts` (`metricValue`, `computeScore`, `scoreToGrade`). The outline's inputs are "company kept fed and well, drill learned, no theft from civilians, speed is not graded".
 
 ### 7.1 Metrics and weights
 
@@ -756,7 +756,7 @@ Behaviour names are all in `BEHAVIORS_V1` (`idle`, `goto`, `follow`, `crowd`, `l
 - **Women.** The NPS says the women "filled roles deemed essential to the survival of the army". The segment shows work (the wash, the shirts, the sick hut), the half ration in a caption, and nothing about Martha Washington beyond Greene's one sentence. No woman is a love interest, a victim or a decoration. Jane Norton and Mary Geyer are named in one narrator line (NPS) and not placed or given words.
 - **Steuben.** A Prussian-trained volunteer who spoke little English. He is shown at a distance, speaks no line, and is never given an accent in the captions. His oaths are the NPS's paraphrase ("profanity ... in several languages"), told by the narrator as a fact the men liked.
 - **Washington.** Not placed. His words reach the player only as quotations in the narrator's voice ("little less, than a famine", 16 February).
-- **Desertion.** The what-if card says desertion is recorded in both directions and that no source used says what became of you. No punishment is shown or implied.
+- **Desertion.** The leaving card says desertion is recorded in both directions and that no source used says what became of you. No punishment is shown or implied.
 - **Native content (Tier A).** Section 9.1. In play: none. No Native person, scout, delegate or camp is placed in February, because the sources do not agree that any were there, and no source opened describes their dress (NN 2.2 gap). The card is a narrator-only cutscene over landscape shots, and every sentence is attributed to a named source. The Oneida Indian Nation's account is first. `native-nations.md` 2.4: the NPS's own words "warriors" and "Indians" appear **only inside quotation marks in the History Notes**; the narrator's own words are "Oneida and Tuscarora men" and "Oneida men". **No Native person speaks, no Native word is printed, and no line says or implies that a nation reviewed the card.**
 
 ### 9.1 The Tier A checklist (every Native line, with its source and its CREDITS row)
@@ -964,7 +964,7 @@ Conditions use only schema kinds. **Alertness (ADR 0020 decision 7):** 0 through
 | `tr-parade-call` | any of: dialogue `d-home-fed` done, dialogue `d-home-empty` done | `despawnGroup g-hut-street`; `spawnGroup g-company`; `spawnGroup g-model`; `spawnGroup g-ri-company`; `spawnGroup g-aides`; `setEnvironment weather overcast, hour 10.0, 3 s`; `checkpoint cp-parade`; `setObjective o-drill active`; `showCard` (Grand Parade, Valley Forge; "Late February 1778"; line: "Steuben's drills began in late February or March, by the Park Service's dating. The game puts them in this week."; 4 s); then `playDialogue d-parade` |
 | `tr-steuben` | inZone `z-parade` | `showMarker m-front-file`; `playDialogue d-steuben` |
 | `tr-n2` | dialogue `d-steuben` done | `startChoice n-drill` |
-| `tr-cmd-n` (n = 1 to 4) | timer `t-cmd-n` elapsed | `playDialogue d-cmd-n`; `playSound snd-drum-muster`; `setBehavior g-model column-march:p-drill`; `startTimer t-chk-n 6`; for n = 1 to 3 `startTimer t-cmd-(n+1) 12`; for n = 4 `startTimer t-drill-end 12`. The N2 options start `t-cmd-1` at 5 s, so the commands fall at 5, 17, 29 and 41 s |
+| `tr-cmd-n` (n = 1 to 4) | timer `t-cmd-n` elapsed | `playDialogue d-cmd-n`; `playSound snd-drum-muster`; `setBehavior g-model column-march:p-drill`; `startTimer t-chk-n 6`; for n = 1 to 3 `startTimer t-cmd-(n+1) 12`; for n = 4 `startTimer t-drill-end 12`. The N2 options start `t-cmd-1` at 5 s (15 s after the skip option, which says its line first), so the commands fall at 5, 17, 29 and 41 s |
 | `tr-chk-n-ok` (n = 1 to 4) | all of: timer `t-chk-n` elapsed, not flag `chk-n-closed`, any of: (all of: flag `in-front`, inZone `z-front-file`), (all of: flag `in-back`, inZone `z-back-rank`) | `addFlag drill-ok 1`; `setFlag chk-n-closed true` |
 | `tr-chk-n-miss` (n = 1 to 4) | all of: timer `t-chk-n` elapsed, not flag `chk-n-closed`, not (any of: (all of: flag `in-front`, inZone `z-front-file`), (all of: flag `in-back`, inZone `z-back-rank`)) | `setFlag chk-n-closed true` (a missed check is closed, so stepping into the file later cannot earn it) |
 | `tr-learned` | flag `drill-ok` at least 4 | `setFlag learned true` |
@@ -972,7 +972,7 @@ Conditions use only schema kinds. **Alertness (ADR 0020 decision 7):** 0 through
 | `tr-wash-seg` | all of: dialogue `d-dr-end` done, inZone `z-hut` | `despawnGroup g-company`; `despawnGroup g-model`; `despawnGroup g-ri-company`; `despawnGroup g-aides`; `spawnGroup g-women`; `setEnvironment weather overcast, hour 13.0, 3 s`; `checkpoint cp-wash`; `switchRole seg-laundress`; `setObjective o-wash active`; `showMarker m-wash`; `startTimer t-wash-start 1` |
 | `tr-wash-start` | timer `t-wash-start` elapsed | `playDialogue d-wash`; `playSound snd-creek-ice at z-wash` |
 | `tr-wash-pick` | interact `m-wash` | `setFlag shirts-gathered true`; `hideMarker m-wash`; `showMarker m-sick-hut`; `playDialogue d-wash-names` |
-| `tr-wash-done` | all of: flag `shirts-gathered`, inZone `z-sick-hut` | `setFlag wash-done true`; `playDialogue d-wash-end`; `startTimer t-night 3` |
+| `tr-wash-done` | all of: flag `shirts-gathered`, inZone `z-sick-hut` | `setFlag wash-done true`; `playDialogue d-wash-end`; `startTimer t-night 5` |
 | `tr-night` | all of: timer `t-night` elapsed, dialogue `d-wash-end` done | `despawnGroup g-women`; `switchRole main`; then `showCard` (Valley Forge; "February 27, 1778, night"; line: "Colonel Angell wrote on 27 February that eight wagons, with their horses and drivers, had drowned crossing the Schuylkill the night before last."; 4 s); `setEnvironment weather clear, hour 21.0, 4 s`; `checkpoint cp-night`; `setObjective o-night active`; `playSound snd-roof-drip at z-hut`; `playDialogue d-night` |
 | `tr-n3` | dialogue `d-night` done | `startChoice n-night` |
 | `tr-sick-on` | flag `n3-done` | `setObjective o-sick active`; `showMarker m-mate-2`; `showMarker m-fire-place`; `playSound snd-cough at m-mate-2` |
@@ -983,7 +983,7 @@ Conditions use only schema kinds. **Alertness (ADR 0020 decision 7):** 0 through
 | `tr-oneida` | dialogue `d-end` done | `setEnvironment weather clear, hour 9.0, 3 s`; `cutscene c-oneida` |
 | `tr-finish` | dialogue `d-oneida` done | `endMission o-pass-week` |
 
-The `showCard` text lines are at most 160 characters (S-32): the parade line is 116 characters and the night line 99. The what-if runs from N3's actions (section 4) and the fail from `fc-killed`. The two `tr-home-*` triggers are mutually exclusive on `has-food`.
+The `showCard` text lines are at most 160 characters (S-32): the parade line is 116 characters and the night line 99. The leaving runs from N3's actions (section 4) and the fail from `fc-killed`. The two `tr-home-*` triggers are mutually exclusive on `has-food`.
 
 ---
 
@@ -1105,3 +1105,11 @@ The typed file is written and validated against `M18_REGISTRIES` in the new `src
 11. **Terrain id.** `set-07-delaware` and `set-07-delaware-m3` follow the outline's set numbering; neither is likely in `assets-src/pipelines/specs/packs.json` yet.
 
 **Engine needs (section 14, updated, for E-20).** A weaponless role (`rounds: 0`, empty hands, no ammunition display); the same-stage `switchRole` freeze and thaw (`seg-laundress` and back to `main`); the assisted walk for the sick comrade; the hut kit and thaw mud and the `continental-worn` and `woman-with-army` outfits; a pool request for faces including Black and Native men at the Rhode Island company, as ordinary soldiers in army clothes.
+
+**Update 2026-12-11 (MD-07 audit, coordinator rule).** N1 `pay` and N2 `join` are now marked `historical` as the likeliest readings; the two accepted warnings are gone and a limit says no source records either. The game does not say the act happened.
+
+
+**Update 2026-12-11 (MD-16).** `t-night` 3 to 5 s and, on the skip option, `t-cmd-1` 5 to 15 s.
+
+
+**Update 2026-12-11 (MD-23, user ruling "historical always passes").** N3 `slip`, the historical option, now ends in a pass: `o-wi-desert` became `o-pass-desert`, capped at C. It still ends the mission with `c-desert` and now unlocks M19. The ending text is unchanged.

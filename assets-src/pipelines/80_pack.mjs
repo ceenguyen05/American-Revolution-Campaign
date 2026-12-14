@@ -31,7 +31,7 @@ import {
   isCurrent,
   makeManifest,
   mb,
-  planPack,
+  planWithRequires,
   readPublicPacks,
   readSpec,
   sha256,
@@ -100,9 +100,9 @@ async function main() {
     const s = spec.packs[id];
     const key = `${STEP}:${id}`;
     try {
-      const plan = planPack(s);
+      const { plan, external } = planWithRequires(spec.packs, id);
       const entries = buildEntries(plan);
-      const problems = checkEntries(s, entries);
+      const problems = checkEntries(s, entries, external);
       const built = makeManifest(s, entries);
       const { summary, largest } = describeBuilt(s, built);
       const budget = budgetFor({ replace: [...(dry ? done : []), { summary, largest }] });

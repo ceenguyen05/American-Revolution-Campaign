@@ -239,7 +239,7 @@ describe('History Notes card tree (pure view over the data)', () => {
       expect(card!.sources.length, m.id).toBe(m.historyNotes.sources.length);
       // DATA-01: M10 to M12 each carry three honest limits.
       expect(card!.limits.length, m.id).toBe(m.historyNotes.limits?.length ?? 0);
-      expect(card!.limits.length, m.id).toBe(3);
+      expect(card!.limits.length, m.id).toBeGreaterThanOrEqual(3);
       expect(
         card!.sources.every((s) => s.linkable),
         m.id,

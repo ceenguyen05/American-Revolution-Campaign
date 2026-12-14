@@ -213,6 +213,110 @@
           0.85,
           0.62,
           0.225
+        ],
+        "spring_oak_a": [
+          0.1,
+          0.2,
+          0.03
+        ],
+        "spring_oak_b": [
+          0.14,
+          0.23,
+          0.034
+        ],
+        "spring_chestnut_a": [
+          0.09,
+          0.19,
+          0.03
+        ],
+        "spring_chestnut_b": [
+          0.12,
+          0.22,
+          0.036
+        ]
+      }
+    },
+    "tree_leaf2": {
+      "title": "Full-leaf spray cards (elm, apple), procedural (own work), 2x2 atlas in neutral greys; the glb baseColorFactor paints the season (ART-25)",
+      "mode": "cards",
+      "atlas": "atlasLeaf2",
+      "outDir": "shared/env-leaf",
+      "alphaCutoff": 0.45,
+      "tierPx": {
+        "512": [
+          256,
+          256
+        ],
+        "1k": [
+          512,
+          512
+        ],
+        "2k": [
+          1024,
+          1024
+        ]
+      },
+      "seed": 1779,
+      "factorPaints": {
+        "summer_elm_a": [
+          0.085,
+          0.17,
+          0.03
+        ],
+        "summer_elm_b": [
+          0.105,
+          0.19,
+          0.036
+        ],
+        "summer_apple_a": [
+          0.05,
+          0.14,
+          0.04
+        ],
+        "summer_apple_b": [
+          0.07,
+          0.165,
+          0.046
+        ],
+        "autumn_elm_gold": [
+          0.8,
+          0.52,
+          0.05
+        ],
+        "autumn_elm_yellow": [
+          0.9,
+          0.64,
+          0.07
+        ],
+        "autumn_apple_yellow": [
+          0.72,
+          0.5,
+          0.06
+        ],
+        "autumn_apple_orange": [
+          0.62,
+          0.26,
+          0.04
+        ],
+        "spring_elm_a": [
+          0.13,
+          0.23,
+          0.032
+        ],
+        "spring_elm_b": [
+          0.15,
+          0.25,
+          0.036
+        ],
+        "spring_apple_a": [
+          0.1,
+          0.2,
+          0.05
+        ],
+        "spring_apple_b": [
+          0.12,
+          0.22,
+          0.055
         ]
       }
     }
@@ -903,6 +1007,278 @@
         "cardCount": 70,
         "cardScale": 2
       }
+    },
+    "tree_oak_a_leaf": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "lexington",
+      "species": "oak",
+      "state": "summer",
+      "title": "White oak, open-grown, spreading crown in full summer leaf (the same frame as tree_oak_a)",
+      "bark": "bark_oak",
+      "cards": [
+        "oak_a",
+        "oak_b"
+      ],
+      "seed": 11,
+      "lods": 2,
+      "height": 14.5,
+      "crown": 7.8,
+      "clear": 2.4,
+      "trunkR": 0.52,
+      "forkR": 0.36,
+      "primaries": 8,
+      "elev": [
+        12,
+        48
+      ],
+      "droop": 0.5,
+      "wander": 0.5,
+      "tropism": 0.07,
+      "secondaries": 5,
+      "tertiary": 3,
+      "cardCount": 840,
+      "cardSize": [
+        1.888,
+        1.416
+      ],
+      "lod1": {
+        "cardCount": 191,
+        "cardScale": 2.1
+      },
+      "cardMaterial": "tree_leaf",
+      "cardPaints": [
+        "summer_oak_a",
+        "summer_oak_b"
+      ],
+      "leafy": true
+    },
+    "tree_oak_b_leaf": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "lexington",
+      "species": "oak",
+      "state": "summer",
+      "title": "Red oak, taller and more upright, in full summer leaf (the same frame as tree_oak_b)",
+      "bark": "bark_oak",
+      "cards": [
+        "oak_b",
+        "oak_a"
+      ],
+      "seed": 23,
+      "lods": 2,
+      "height": 17.5,
+      "crown": 6.2,
+      "clear": 3.6,
+      "trunkR": 0.46,
+      "forkR": 0.3,
+      "primaries": 7,
+      "elev": [
+        28,
+        62
+      ],
+      "droop": 0.3,
+      "wander": 0.35,
+      "tropism": 0.1,
+      "secondaries": 5,
+      "tertiary": 3,
+      "cardCount": 760,
+      "cardSize": [
+        1.8,
+        1.35
+      ],
+      "lod1": {
+        "cardCount": 172,
+        "cardScale": 2.1
+      },
+      "cardMaterial": "tree_leaf",
+      "cardPaints": [
+        "summer_oak_b",
+        "summer_oak_a"
+      ],
+      "leafy": true
+    },
+    "tree_elm_a_leaf": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "lexington",
+      "species": "elm",
+      "state": "summer",
+      "title": "American elm, vase-shaped, in full summer leaf (the same frame as tree_elm_a)",
+      "bark": "bark_oak",
+      "cards": [
+        "elm_a",
+        "elm_b"
+      ],
+      "seed": 37,
+      "lods": 2,
+      "height": 21,
+      "crown": 7.5,
+      "clear": 5.2,
+      "trunkR": 0.48,
+      "forkR": 0.4,
+      "primaries": 5,
+      "elev": [
+        52,
+        72
+      ],
+      "droop": 0.85,
+      "wander": 0.25,
+      "tropism": 0.02,
+      "vase": true,
+      "secondaries": 5,
+      "tertiary": 3,
+      "cardCount": 820,
+      "cardSize": [
+        1.6,
+        1.2
+      ],
+      "lod1": {
+        "cardCount": 186,
+        "cardScale": 2.1
+      },
+      "cardMaterial": "tree_leaf2",
+      "cardPaints": [
+        "summer_elm_a",
+        "summer_elm_b"
+      ],
+      "leafy": true
+    },
+    "tree_elm_b_leaf": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "lexington",
+      "species": "elm",
+      "state": "summer",
+      "title": "American elm, younger and lighter, in full summer leaf (the same frame as tree_elm_b)",
+      "bark": "bark_oak",
+      "cards": [
+        "elm_b",
+        "elm_a"
+      ],
+      "seed": 41,
+      "lods": 2,
+      "height": 16.5,
+      "crown": 5.6,
+      "clear": 4.2,
+      "trunkR": 0.32,
+      "forkR": 0.26,
+      "primaries": 5,
+      "elev": [
+        55,
+        74
+      ],
+      "droop": 0.8,
+      "wander": 0.25,
+      "tropism": 0.02,
+      "vase": true,
+      "secondaries": 4,
+      "tertiary": 3,
+      "cardCount": 620,
+      "cardSize": [
+        1.5,
+        1.12
+      ],
+      "lod1": {
+        "cardCount": 140,
+        "cardScale": 2.1
+      },
+      "cardMaterial": "tree_leaf2",
+      "cardPaints": [
+        "summer_elm_b",
+        "summer_elm_a"
+      ],
+      "leafy": true
+    },
+    "tree_apple_a_leaf": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "lexington",
+      "species": "apple",
+      "state": "summer",
+      "title": "Apple tree, old and low, in full summer leaf (the same frame as tree_apple_a)",
+      "bark": "bark_apple",
+      "cards": [
+        "apple_a",
+        "apple_b"
+      ],
+      "seed": 53,
+      "lods": 2,
+      "height": 5.4,
+      "crown": 3.4,
+      "clear": 1.2,
+      "trunkR": 0.2,
+      "forkR": 0.15,
+      "primaries": 6,
+      "elev": [
+        32,
+        58
+      ],
+      "droop": 0.35,
+      "wander": 0.6,
+      "tropism": 0.05,
+      "secondaries": 5,
+      "tertiary": 4,
+      "cardCount": 420,
+      "cardSize": [
+        1,
+        0.78
+      ],
+      "lod1": {
+        "cardCount": 96,
+        "cardScale": 2
+      },
+      "cardMaterial": "tree_leaf2",
+      "cardPaints": [
+        "summer_apple_a",
+        "summer_apple_b"
+      ],
+      "leafy": true
+    },
+    "tree_apple_b_leaf": {
+      "kind": "tree",
+      "budget": "tree",
+      "set": "lexington",
+      "species": "apple",
+      "state": "summer",
+      "title": "Apple tree, younger and upright, in full summer leaf (the same frame as tree_apple_b)",
+      "bark": "bark_apple",
+      "cards": [
+        "apple_b",
+        "apple_a"
+      ],
+      "seed": 59,
+      "lods": 2,
+      "height": 4.6,
+      "crown": 2.8,
+      "clear": 1.3,
+      "trunkR": 0.15,
+      "forkR": 0.12,
+      "primaries": 6,
+      "elev": [
+        40,
+        66
+      ],
+      "droop": 0.3,
+      "wander": 0.5,
+      "tropism": 0.06,
+      "secondaries": 4,
+      "tertiary": 4,
+      "cardCount": 340,
+      "cardSize": [
+        0.95,
+        0.74
+      ],
+      "lod1": {
+        "cardCount": 80,
+        "cardScale": 2
+      },
+      "cardMaterial": "tree_leaf2",
+      "cardPaints": [
+        "summer_apple_b",
+        "summer_apple_a"
+      ],
+      "leafy": true
     }
   },
   "atlasLeaf": {
@@ -917,6 +1293,16 @@
       "maple_b": 5,
       "wheat_a": 6,
       "wheat_b": 7
+    }
+  },
+  "atlasLeaf2": {
+    "cols": 2,
+    "rows": 2,
+    "cells": {
+      "elm_a": 0,
+      "elm_b": 1,
+      "apple_a": 2,
+      "apple_b": 3
     }
   }
 }

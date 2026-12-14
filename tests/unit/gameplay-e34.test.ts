@@ -28,7 +28,11 @@ import { PhysicsWorld } from '../../src/physics/world';
 import { Engine } from '../../src/core/engine';
 import { parseFlags } from '../../src/core/flags';
 import {
+  CREW_DIP,
+  CREW_RAGGED,
   CREW_SWAY,
+  PASSENGER_HEAVE,
+  crewMotion,
   crewSeats,
   crewSway,
   passengerSeats,
@@ -306,7 +310,7 @@ describe('NPC boats', () => {
     expect(sim.pose.yaw).toBeCloseTo(Math.PI / 2, 2);
   });
 
-  it('the crew is one instanced draw: rowers lean, passengers sit still', () => {
+  it('the crew is one instanced draw: rowers lean and dip with the stroke, passengers are rocked, all stay seated', () => {
     const crew = new CrewFigures(durham, def);
     expect(crew.count).toBe(16);
     expect(crew.mesh.count).toBe(16);
@@ -320,11 +324,47 @@ describe('NPC boats', () => {
     const b0 = read(15);
     crew.pose(0.5, true);
     const a2 = read(0);
-    expect(Math.abs(a2[14]! - a[14]!)).toBeCloseTo(2 * CREW_SWAY, 4);
-    expect(read(15)).toEqual(b0);
-    // A rower's seat y is the thwart top.
-    expect(a[13]).toBeCloseTo(durham.thwartY, 5);
+    // The reach is the stroke's, give or take the few hundredths a man is out of step.
+    expect(Math.abs(a2[14]! - a[14]!)).toBeGreaterThan(2 * CREW_SWAY - 0.02);
+    expect(Math.abs(a2[14]! - a[14]!)).toBeLessThan(2 * CREW_SWAY + 0.02);
+    // A passenger stays where he sits and leans a little (rotation changes, position does not).
+    const b1 = read(15);
+    expect([b1[12], b1[13], b1[14]]).toEqual([b0[12], b0[13], b0[14]]);
+    expect(b1[6]).not.toBe(b0[6]);
+    // A rower sits at the thwart top, dipping at the catch and level at the finish.
+    expect(a[13]).toBeLessThan(durham.thwartY + 1e-6);
+    expect(a[13]).toBeGreaterThan(durham.thwartY - CREW_DIP - 1e-6);
+    expect(a2[13]).toBeCloseTo(durham.thwartY, 3);
     crew.dispose();
+  });
+
+  it('crew motion: men are a little out of step, dip at the catch, and passengers lean against the stroke', () => {
+    const out = { dz: 0, dy: 0, lean: 0 };
+    // Not rowing: nobody moves.
+    expect(crewMotion(3, 0.2, true, false, out)).toEqual({ dz: 0, dy: 0, lean: 0 });
+    // The same seat is always early or late by the same amount; different seats differ.
+    const at = (i: number): number => crewMotion(i, 0.1, true, true, { dz: 0, dy: 0, lean: 0 }).dz;
+    expect(at(2)).toBe(at(2));
+    expect(new Set([0, 1, 2, 3, 4, 5].map(at)).size).toBeGreaterThan(3);
+    // Never more than the ragged share of a stroke away from the crew's own sway.
+    for (let i = 0; i < 16; i++)
+      for (let k = 0; k < 20; k++) {
+        const s = k / 20;
+        const d = Math.abs(
+          crewMotion(i, s, true, true, { dz: 0, dy: 0, lean: 0 }).dz - crewSway(s, true),
+        );
+        expect(d).toBeLessThan(CREW_SWAY * 2 * Math.PI * CREW_RAGGED * 1.1);
+      }
+    // The dip: deepest near the catch, nothing at the finish.
+    const catchDy = crewMotion(0, 0, true, true, { dz: 0, dy: 0, lean: 0 }).dy;
+    expect(catchDy).toBeLessThan(-CREW_DIP * 0.9);
+    expect(crewMotion(0, 0.5, true, true, { dz: 0, dy: 0, lean: 0 }).dy).toBeCloseTo(0, 6);
+    // A passenger leans against the stroke and moves no seat.
+    const p0 = crewMotion(1, 0, false, true, { dz: 0, dy: 0, lean: 0 });
+    const p5 = crewMotion(1, 0.5, false, true, { dz: 0, dy: 0, lean: 0 });
+    expect(p0.dz).toBe(0);
+    expect(p0.lean * p5.lean).toBeLessThan(0);
+    expect(Math.abs(p0.lean)).toBeLessThanOrEqual(PASSENGER_HEAVE);
   });
 
   function make(
@@ -456,6 +496,36 @@ describe('the first-person sabre', () => {
       const p = pose(i / 200);
       expect(Math.abs(p.yaw - prev.yaw)).toBeLessThan(0.2);
       expect(Math.abs(p.y - prev.y)).toBeLessThan(0.05);
+      prev = { ...p };
+    }
+  });
+
+  it('dips and draws back before the lift, gathers speed through the cut, and follows through past it', () => {
+    const rest = pose(0);
+    const riseEnd = strikeAt * 0.7;
+    // Anticipation: early in the rise the hand is lower and further in than a plain blend would put it.
+    const early = pose(riseEnd * 0.15);
+    expect(early.y).toBeLessThan(rest.y);
+    expect(early.z).toBeGreaterThan(rest.z);
+    // The cut accelerates: the blade covers far more of its swing in the second half than the first.
+    const raised = pose(riseEnd);
+    const cut = pose(strikeAt);
+    const mid = pose(riseEnd + (strikeAt - riseEnd) / 2);
+    const total = cut.yaw - raised.yaw;
+    expect(mid.yaw - raised.yaw).toBeLessThan(total * 0.35);
+    // The hand drives forward into the blow.
+    expect(cut.z).toBeLessThan(raised.z - 0.05);
+    // Follow-through: just after the blow the point is past the cut position, then it settles.
+    const after = pose(strikeAt + (1 - strikeAt) * 0.16);
+    expect(after.yaw).toBeGreaterThan(cut.yaw + 0.05);
+    expect(pose(1).yaw).toBeCloseTo(rest.yaw, 6);
+    // No jump in any channel through the blow, the dip or the follow-through.
+    let prev = pose(0);
+    for (let i = 1; i <= 400; i++) {
+      const p = pose(i / 400);
+      expect(Math.abs(p.z - prev.z)).toBeLessThan(0.02);
+      expect(Math.abs(p.pitch - prev.pitch)).toBeLessThan(0.15);
+      expect(Math.abs(p.roll - prev.roll)).toBeLessThan(0.15);
       prev = { ...p };
     }
   });

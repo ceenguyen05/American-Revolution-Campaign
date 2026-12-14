@@ -163,6 +163,7 @@ const REDOUBT_WALLS: Run[] = [
 
 export const BREEDS_HILL_M6: LevelLayout = {
   terrain: 'set-04-boston-m6',
+  packs: ['set-04-boston', 'set-05-lexington', 'set-03-frontier', 'set-08-saratoga'],
   relief: 0.16,
   seed: 'terrain-breeds-hill-m6',
   water: { level: 0.5 },

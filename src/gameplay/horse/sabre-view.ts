@@ -50,17 +50,57 @@ function mix(a: SabrePose, b: SabrePose, t: number, out: SabrePose): SabrePose {
   return out;
 }
 
+/** The first share of the rise spent dipping the hand down and in (the draw-back before the lift). */
+const DIP_SHARE = 0.3;
+/** How far the dip takes the hand, and how far the lunge pushes it on the cut. */
+const DIP = { y: -0.05, z: 0.05, pitch: -0.14 };
+const LUNGE_Z = -0.07;
+/** The follow-through carries the blade past the cut, then settles: share of the recovery, size. */
+const FOLLOW_SHARE = 0.32;
+const FOLLOW = { yaw: 0.22, pitch: -0.14, roll: 0.18 };
+
+/** Slow start, fast finish: the blade gathers speed through the cut. */
+const accelerate = (t: number): number => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c;
+};
+
 /**
  * The grip pose at `progress` (0..1 through the swing, 0 = idle) when the blow lands at `strikeAt`
- * (the share of the swing spent winding up). Rest, rise, cut, recover.
+ * (the share of the swing spent winding up). Rest, a small dip and draw-back, rise, an accelerating
+ * cut with a lunge into it, a follow-through past the cut, recover. The keyframes (rest, raised at
+ * the end of the rise, cut at the blow) are the same as before; the extra motion is zero at each
+ * of them, so the swing stays continuous.
  */
 export function sabrePose(progress: number, strikeAt: number, out: SabrePose): SabrePose {
   if (!(progress > 0)) return mix(REST, REST, 0, out);
   const sa = Math.min(0.95, Math.max(0.05, strikeAt));
-  if (progress < sa * RISE_SHARE) return mix(REST, RAISED, ease(progress / (sa * RISE_SHARE)), out);
-  if (progress < sa)
-    return mix(RAISED, CUT, ease((progress - sa * RISE_SHARE) / (sa * (1 - RISE_SHARE))), out);
-  return mix(CUT, REST, ease((progress - sa) / (1 - sa)), out);
+  const riseEnd = sa * RISE_SHARE;
+  if (progress < riseEnd) {
+    const u = progress / riseEnd;
+    mix(REST, RAISED, ease(u), out);
+    const dip = Math.sin(Math.PI * Math.min(1, u / DIP_SHARE)) * (u < DIP_SHARE ? 1 : 0);
+    out.y += DIP.y * dip;
+    out.z += DIP.z * dip;
+    out.pitch += DIP.pitch * dip;
+    return out;
+  }
+  if (progress < sa) {
+    const t = (progress - riseEnd) / (sa - riseEnd);
+    mix(RAISED, CUT, accelerate(t), out);
+    // The hand drives forward as the blade comes round (zero at the top, full at the blow).
+    out.z += LUNGE_Z * t * t;
+    return out;
+  }
+  const r = (progress - sa) / (1 - sa);
+  mix(CUT, REST, ease(r), out);
+  const follow = Math.sin(Math.PI * Math.min(1, r / FOLLOW_SHARE)) * (r < FOLLOW_SHARE ? 1 : 0);
+  out.yaw += FOLLOW.yaw * follow;
+  out.pitch += FOLLOW.pitch * follow;
+  out.roll += FOLLOW.roll * follow;
+  // The lunge eases out over the same stretch rather than snapping back at the blow.
+  out.z += LUNGE_Z * (1 - ease(r / FOLLOW_SHARE));
+  return out;
 }
 
 const STEEL = 0xb9bec6;

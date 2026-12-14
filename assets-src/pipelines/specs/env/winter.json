@@ -2,7 +2,32 @@
   "$comment": "ART-19 winter ground materials for pack set-07-delaware, made by 66_winter_textures.mjs (procedural, own work). tileM is the real size of one repeat in metres; the engine terrain splat layer can use the same files (kit `ground`).",
   "version": 1,
   "materials": {
-    "snow": { "title": "Snow cover: wind-packed, blue in the hollows, a few trampled grey patches (ground, drifts, roofs)", "tileM": [4, 4], "normalScale": 0.9, "seed": 4107 },
-    "river_ice": { "title": "River ice: grey-blue with plate edges, hairline cracks and a snow dusting (floes, frozen shore)", "tileM": [5, 5], "normalScale": 1.0, "seed": 5219 }
+    "snow": {
+      "title": "Snow cover: wind-packed, blue in the hollows, a few trampled grey patches (ground, drifts, roofs)",
+      "tileM": [
+        4,
+        4
+      ],
+      "normalScale": 0.9,
+      "seed": 4107
+    },
+    "river_ice": {
+      "title": "River ice: grey-blue with plate edges, hairline cracks and a snow dusting (floes, frozen shore)",
+      "tileM": [
+        5,
+        5
+      ],
+      "normalScale": 1,
+      "seed": 5219
+    },
+    "brush": {
+      "title": "Brush: bundled cut brushwood, straight grey-brown twigs side by side with dark gaps and broken ends (fascines, gabions, parapet facing)",
+      "tileM": [
+        0.6,
+        0.6
+      ],
+      "normalScale": 1,
+      "seed": 6131
+    }
   }
 }

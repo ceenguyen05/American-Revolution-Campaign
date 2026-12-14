@@ -24,14 +24,9 @@ const SILENT = ['washington', 'lee', 'hays', 'knox', 'greene', 'wayne', 'dearbor
 describe('M19 The Hottest Day (mission data)', () => {
   const result = validateMission(M19, M19_REGISTRIES);
 
-  it('has no validator errors and only the accepted N1 and N3 warnings', () => {
+  it('has no validator errors and no warnings (N1 and N3 mark the likeliest reading; MD-07)', () => {
     expect(result.errors).toEqual([]);
-    // N1 (the water) and N3 (after the break) have no `historical` option: no source says who
-    // watered whom or who served the gun. N2 has one (`stay`, the guns held).
-    expect(result.warnings.map((w) => `${w.path}: ${w.message}`)).toEqual([
-      'choices[0]: no option is marked historical',
-      'choices[2]: no option is marked historical',
-    ]);
+    expect(result.warnings).toEqual([]);
     expect(result.ok).toBe(true);
   });
 
@@ -223,7 +218,7 @@ describe('M19 The Hottest Day (mission data)', () => {
       expect(M19.choices.map((c) => c.hesitate.gradeWeight)).toEqual([-0.25, -0.25, -0.25]);
       expect(
         M19.choices.map((c) => c.options.filter((o) => o.historical).map((o) => o.id)),
-      ).toEqual([[], ['stay'], []]);
+      ).toEqual([['crew'], ['stay'], ['water']]);
       for (const node of M19.choices)
         for (const o of node.options) expect(o.label.length).toBeLessThanOrEqual(60);
     });
@@ -529,7 +524,7 @@ describe('M19 The Hottest Day (mission data)', () => {
       words(n.whatHappened) + n.dramatized.reduce((sum, s) => sum + words(s), 0),
     ).toBeLessThanOrEqual(200);
     expect(n.dramatized).toHaveLength(3);
-    expect(n.limits).toHaveLength(21);
+    expect(n.limits).toHaveLength(22);
     expect(n.sources).toHaveLength(25);
     for (const s of n.sources) expect(s.url).toMatch(/^https:\/\//);
     expect(new Set(n.sources.map((s) => s.url)).size).toBe(n.sources.length);
@@ -601,7 +596,7 @@ describe('M19 The Hottest Day (mission data)', () => {
 
     it('plays the whole mission with the best answers and grades it S', () => {
       const t = toGuns('crew');
-      t.wait(4);
+      t.wait(7);
       expect(t.rt.flag('guns-open')).toBe(true);
       // Four deliveries to the crew by the first minute.
       for (let i = 0; i < 4; i++) t.cycle();

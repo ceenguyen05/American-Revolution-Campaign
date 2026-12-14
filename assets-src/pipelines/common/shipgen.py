@@ -103,6 +103,8 @@ class Hull:
         """Paint of the band whose upper edge is z_hi (nominal)."""
         if z_hi <= 0.001:
             return "boards__stain_brown"
+        if scheme == "plain_tarred":  # ART-32: a merchant hull, one dark colour above the water (no wale band)
+            return "boards__black"
         if scheme == "ochre_sides":
             if self.wale_lo + 0.001 < z_hi <= self.band_lo + 0.001:
                 return "boards__black"
@@ -305,8 +307,10 @@ class Ship:
         for a in range(len(zs) - 1):
             zhi = zs[a + 1]
             mat = h.row_mat(zhi, self.scheme) if zhi <= 4.6 else "boards__black"
-            if self.scheme != "ochre_sides" and 3.37 < zhi <= 4.6:
+            if self.scheme not in ("ochre_sides", "plain_tarred") and 3.37 < zhi <= 4.6:
                 mat = "boards__yellow_ochre"
+            if self.scheme == "plain_tarred" and zhi <= 4.6:
+                mat = "boards__black"
             if zhi > 4.6:
                 mat = "boards__black"
             for k in range(2 * K):
@@ -334,7 +338,10 @@ class Ship:
             return
         tiers = [(2.3, 3.0, 5, 0.52), (3.95, 5.25, 7, 0.62), (5.75, 6.85, 5, 0.58)]
         info_l = self.info["anchors"]["lights"]
+        keep_tiers = self.spec.get("features", {}).get("sternTiers")  # ART-33: e.g. [1] for one row of windows
         for ti, (z0, z1, n, wfrac) in enumerate(tiers):
+            if keep_tiers is not None and ti not in keep_tiers:
+                continue
             for k in range(n):
                 yc = (k - (n - 1) / 2) / ((n - 1) / 2) * 0.78 if n > 1 else 0
                 pitch = 1.56 / (n - 1) if n > 1 else 1.0
@@ -357,7 +364,7 @@ class Ship:
                 else:
                     p = self.trans_pt(yc, zmid, 0.02)
                     mb.box((p.x, p.y, p.z), (0.06, w, z1 - z0), "flat_glow")
-        if lod == 0:
+        if lod == 0 and self.spec.get("features", {}).get("sternTrim", True):
             # rails and pilasters across the transom (ochre), a carved taffrail rail on top
             for zz in (3.55, 5.5, 6.95):
                 prev = None
@@ -381,7 +388,7 @@ class Ship:
 
     def quarter_galleries(self):
         h, mb, lod = self.h, self.mb, self.lod
-        if lod >= 2:
+        if lod >= 2 or not self.spec.get("features", {}).get("quarterGalleries", True):
             return
         for side in (-1, 1):
             x0 = -23.4
@@ -408,7 +415,9 @@ class Ship:
         decks = [("lowerPorts", None), ("upperPorts", None), ("quarterdeckPorts", None), ("forecastlePorts", None)]
         n_ports = 0
         for key, _ in decks:
-            cfg = S[key]
+            cfg = S.get(key)
+            if not cfg or not cfg.get("count"):
+                continue
             n = cfg["count"]
             for side in (-1, 1):
                 for k in range(n):
@@ -810,4 +819,24 @@ def lerp_v(a, b, t):
 
 
 def build_ship(spec, tiles, lod, seed):
-    return Ship(spec, tiles, lod, seed).build()
+    mb, info = Ship(spec, tiles, lod, seed).build()
+    sc = spec.get("scale")
+    if sc:  # ART-32: the merchant transport is the Somerset's hull form scaled (x along the ship, y across, z up), about the waterline origin
+        sx, sy, sz = sc
+        for v in mb.bm.verts:
+            v.co.x *= sx
+            v.co.y *= sy
+            v.co.z *= sz
+        for items in info["anchors"].values():
+            for a in items:
+                p = a["p"]
+                a["p"] = (p[0] * sx, p[1] * sy, p[2] * sz)
+        for c in info["colliders"]:
+            c["c"] = (c["c"][0] * sx, c["c"][1] * sy, c["c"][2] * sz)
+            c["h"] = (c["h"][0] * sx, c["h"][1] * sy, c["h"][2] * sz)
+        ex = info["extra"]
+        ex["gundeckLengthM"] = round(ex["gundeckLengthM"] * sx, 2)
+        ex["beamM"] = round(ex["beamM"] * sy, 2)
+        if ex.get("hawse"):
+            ex["hawse"] = [round(ex["hawse"][0] * sx, 3), round(ex["hawse"][1] * sz, 3), round(ex["hawse"][2] * sy, 3)]
+    return mb, info

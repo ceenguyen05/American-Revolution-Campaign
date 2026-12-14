@@ -35,7 +35,8 @@ function expandSeed(seed: number): [number, number, number, number] {
     z ^= z >>> 16;
     out.push(z >>> 0);
   }
-  return [out[0] ?? 0, out[1] ?? 0, out[2] ?? 0, out[3] ?? 0];
+  // Always exactly four words.
+  return out as [number, number, number, number];
 }
 
 export class Rng {
@@ -76,8 +77,7 @@ export class Rng {
   /** Uniform integer in [min, max], both inclusive. */
   int(min: number, max: number): number {
     const lo = Math.ceil(Math.min(min, max));
-    const hi = Math.floor(Math.max(min, max));
-    return lo + Math.floor(this.next() * (hi - lo + 1));
+    return lo + Math.floor(this.next() * (Math.floor(Math.max(min, max)) - lo + 1));
   }
 
   /** True with probability p. */
@@ -86,7 +86,7 @@ export class Rng {
   }
 
   pick<T>(items: readonly T[]): T {
-    if (items.length === 0) throw new RangeError('pick() needs a non-empty list');
+    if (!items.length) throw new RangeError('pick() of an empty list');
     return items[Math.floor(this.next() * items.length)] as T;
   }
 
@@ -129,5 +129,5 @@ export function createRng(seed: number | string): Rng {
 export function randomSeed(): string {
   const buf = new Uint32Array(1);
   globalThis.crypto.getRandomValues(buf);
-  return String(buf[0] ?? 0);
+  return String(buf[0]);
 }

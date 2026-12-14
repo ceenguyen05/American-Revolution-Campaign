@@ -86,7 +86,9 @@ const BREYMANN: Run = {
 };
 
 export const BEMIS_HEIGHTS_M17: LevelLayout = {
+  beds: [{ sound: 'snd-wheat-rustle' }, { sound: 'snd-woods-day' }],
   terrain: 'set-08-saratoga-m1',
+  packs: ['set-08-saratoga'],
   relief: 0.3,
   seed: 'terrain-saratoga-m1',
 

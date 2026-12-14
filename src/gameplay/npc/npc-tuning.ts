@@ -92,9 +92,6 @@ export const ANCHOR_MODES: ReadonlySet<NpcMode> = new Set<NpcMode>([
   'open-order',
 ]);
 
-/** Modes that walk a route in column behind a lead (E-11b). */
-export const COLUMN_MODES: ReadonlySet<NpcMode> = new Set<NpcMode>(['column', 'retreat']);
-
 /** Modes whose armed men fire at will at combat alertness (E-11b). Volleys are separate. */
 export const FIRE_MODES: ReadonlySet<NpcMode> = new Set<NpcMode>([
   'line',
@@ -169,8 +166,6 @@ export const CATCH_UP = 8;
 export const PANIC_DISTANCE = 60;
 /** Crowd: seconds a man stands at each spot (G). */
 export const CROWD_PAUSE: readonly [number, number] = [2, 7];
-/** Skirmish: chance a man moves to a new spot after a shot (leap-frog, 4.3 note 1, G). */
-export const LEAP_CHANCE = 0.35;
 
 /** Modes that watch and listen for the player (and can challenge). */
 export const SENTRY_MODES: ReadonlySet<NpcMode> = new Set<NpcMode>(['patrol', 'guard', 'stop']);

@@ -50,8 +50,17 @@ export interface SettingsViewOptions {
   clearDownloaded?: () => Promise<number>;
   /** Adds a "Content notice" button to Gameplay that reopens the first-launch notice (UI-06). */
   contentNotice?: () => void;
-  /** Adds a "Character" row to Gameplay: `label` is the current pick, `change` opens the picker. */
-  character?: { label(): string; change(done: () => void): void };
+  /**
+   * Adds a "Character" row to Gameplay: `label` is the current pick, `change` opens the picker,
+   * `hint` replaces the row's line of help, `available` (default true) leaves the row out when
+   * no mission in the build asks for a pick.
+   */
+  character?: {
+    label(): string;
+    change(done: () => void): void;
+    hint?: string;
+    available?(): boolean;
+  };
   /** Adds the Controls tab (key rebinding). Without it Settings has one page, as before. */
   controls?: ControlsControl | null;
   /** Back button (and Escape when this view handles it). */
@@ -323,9 +332,9 @@ export function createSettingsView(options: SettingsViewOptions): SettingsViewHa
     c.append(b);
   }
 
-  if (options.character) {
+  if (options.character && (options.character.available?.() ?? true)) {
     const ch = options.character;
-    const c = row(play, 'Character', 'Who you are in missions about ordinary people.');
+    const c = row(play, 'Character', ch.hint ?? 'Who you are in missions about ordinary people.');
     const now = make('span', 'arc-set__note');
     now.dataset['testid'] = 'settings-character-now';
     const b = make('button', 'arc-btn arc-btn--quiet', 'Change');

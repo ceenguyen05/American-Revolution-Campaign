@@ -134,7 +134,7 @@ Seconds are wall time on a first competent play, with the intro. Fixed beats use
 | 1a | The spring: `d-spring` (19.6 s), the first fill, a 47 m walk up to the guns | P | 45 |
 | 1b | `c-meeting` (`d-meeting`, captions 32.3 s) | C | 34 |
 | N1 | The water | Q | 10 |
-| 1c | The N1 result caption (about 5 s), then `t-cannon` (3 s) and the guns open | P | 8 |
+| 1c | The N1 result caption (about 5 s), then `t-cannon` (6 s after `crew`, 5 s after `wounded`, 4 s on the hesitation) and the guns open | P | 8 |
 | 2 | The cannonade, 280 s of timed events and trips: `d-cannon` (26.3 s), the wounded gunner (`d-gunner` 10.5 s, `d-aid` 9.0 s), `d-hays` (10.3 s), the man down with the heat (`d-heat` 16.6 s, `d-heat-safe` 14.0 s), word to the wagons (`d-word` 8.2 s, `d-word-wagon` 4.4 s, `d-word-back` 2.4 s), `d-greene` (8.6 s), `d-thirst` (4.2 s, only if needed), and the water trips | P | 280 |
 | 3a | The Hedgerow gives way: `d-fall` (16.9 s) | P | 17 |
 | N2 | When the infantry fall back | Q | 10 |
@@ -243,11 +243,11 @@ Rules for all nodes: bullet-time freeze, 15 s default timer (Settings can change
 
 | # | Card | Sheet | Tone | Caption on pick | Actions | gradeWeight |
 | - | ---- | ----- | ---- | --------------- | ------- | ----------- |
-| 1 | `crew` "Carry the bucket to the gun crew first" | **H** | Heroic | `d-n1-crew` | `setFlag first-crew true`; `setFlag n1-done true`; `showMarker m-crew`; `startTimer t-cannon 3` | +1 |
-| 2 | `wounded` "Carry the bucket to the wounded first" | **H** | Heroic | `d-n1-wounded` | `setFlag first-wounded true`; `setFlag n1-done true`; `showMarker m-wounded`; `startTimer t-cannon 3` | +1 |
+| 1 | `crew` "Carry the bucket to the gun crew first" | **H** | Heroic | `d-n1-crew` | `setFlag first-crew true`; `setFlag n1-done true`; `showMarker m-crew`; `startTimer t-cannon 6` | +1 |
+| 2 | `wounded` "Carry the bucket to the wounded first" | **H** | Heroic | `d-n1-wounded` | `setFlag first-wounded true`; `setFlag n1-done true`; `showMarker m-wounded`; `startTimer t-cannon 5` | +1 |
 | 3 | `shelter` "Take cover behind the ridge until the fire eases" | **N** | Neutral | `d-n1-shelter` | `setFlag sheltered true`; `setFlag n1-done true`; `startTimer t-cannon 9` | 0 |
 | 4 | `hoard` "Drink your fill and wait in the shade" | **B, G** | Dark | `d-n1-hoard` | `setFlag hoarded true`; `setFlag bucket-full false`; `setFlag n1-done true`; `startTimer t-cannon 9` | -0.75 |
-| Hesitate | (timer) | | Neutral-bad | `d-n1-hesitate` | `setFlag n1-done true`; `startTimer t-cannon 3` | -0.25 |
+| Hesitate | (timer) | | Neutral-bad | `d-n1-hesitate` | `setFlag n1-done true`; `startTimer t-cannon 4` | -0.25 |
 
 **What the first choice does.** It moves a marker and fixes the caption; **deliveries are accepted at every zone from `n1-done` on**, so "crew first" and "wounded first" are scored the same (+1) and only the narrator's line differs. `shelter` and `hoard` lose six seconds of the cannonade's start, which the 280 s window absorbs (they shorten nothing; `t-cannon` only delays the timers that follow it).
 
@@ -1083,3 +1083,8 @@ The typed file is written and validated against `M19_REGISTRIES` in the new `src
 9. **Terrain id.** `set-07-delaware-m4` follows the outline's numbering and is likely not in `packs.json` yet.
 
 **Engine needs (section 14, updated, for E-20).** A weaponless role; a single outfit mapped to a man and a woman (`sex: 'choice'`); the Thirst meter on the HUD; the assisted walk for `mate-2`, `gunner-c` and `heat-man`; a heat-collapse pose; a bucket fill and pour animation (optional); the gun-crew service loop and field-gun fire effects; a level-side block at `z-front-of-guns`; faces in the pool as in M18.
+
+**Update 2026-12-11 (MD-07 audit, coordinator rule).** N1 `crew` and N3 `water` are now marked `historical` as the likeliest readings; the two accepted warnings are gone and a limit says no source records who watered whom or who served the gun. The game does not say the act happened.
+
+
+**Update 2026-12-11 (MD-16).** `t-cannon` is 6 s for the crew option, 5 s for the wounded option and 4 s on the hesitation (was 3), so `d-cannon` follows the answer. The guns open 1 to 3 s later.

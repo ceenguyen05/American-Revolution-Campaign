@@ -423,6 +423,45 @@ describe('horse system on the engine (seat, mount, dismount, checkpoints)', () =
   }
   const view = (e: Engine): HorseStateView => e.state().sections.horse as HorseStateView;
 
+  it('canMount is true only on foot within reach of a live horse; claimInteract keeps the rider seated', () => {
+    const { e, player, horse, hook } = setup();
+    expect(e.command('horse.canMount')).toBe(false); // no horse yet
+    horse.place({ x: 12, z: 0, heading: 0 });
+    expect(e.command('horse.canMount')).toBe(false); // too far
+    horse.place({ x: 1.5, z: 0, heading: 0 });
+    expect(e.command('horse.canMount')).toBe(true);
+    expect(e.command('horse.seated')).toBe(false);
+    hook.input([{ steps: 2, hold: ['interact'] }, { steps: 2 }]);
+    hook.step(4);
+    expect(player.seat?.kind).toBe('horse');
+    expect(e.command('horse.canMount')).toBe(false); // already seated
+    expect(e.command('horse.seated')).toBe(true);
+    // The level layer answers the key from the saddle: the press that follows does not dismount.
+    const off = e.bus.on('player.interact', () => void e.command('horse.claimInteract'));
+    hook.input([{ steps: 2, hold: ['interact'] }, { steps: 2 }]);
+    hook.step(4);
+    expect(view(e).mounted).toBe(true);
+    off();
+    hook.input([{ steps: 2, hold: ['interact'] }, { steps: 2 }]);
+    hook.step(4);
+    expect(view(e).mounted).toBe(false);
+  });
+
+  it('a foot role after a mounted one puts the rider at the segment spawn, not where the horse is', () => {
+    const { player, horse, hook } = setup();
+    horse.place({ x: 1.5, z: 0, heading: 0 });
+    hook.input([{ steps: 2, hold: ['interact'] }, { steps: 2 }]);
+    hook.step(4);
+    expect(player.seat?.kind).toBe('horse');
+    horse.set({ x: 200, z: -300 });
+    const mh = missionHorseFor(horse, player);
+    mh.footRole({ x: 20, z: -40, headingDeg: 90 });
+    expect(player.seat).toBeNull();
+    const f = player.controller.state.feet;
+    expect([Math.round(f.x), Math.round(f.z)]).toEqual([20, -40]);
+    expect(player.heading).toBeCloseTo(Math.PI / 2, 5);
+  });
+
   it('mounts on interact within reach, rides on the seat keys, refuses to dismount at speed', () => {
     const { e, player, horse, hook } = setup();
     horse.place({ x: 1.5, z: 0, heading: 0 });

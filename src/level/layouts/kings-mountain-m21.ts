@@ -60,12 +60,16 @@ function ridgeKnolls(): Knoll[] {
 /** The crest's south-east edge, the line the rock band and the block follow. */
 const BAND: readonly Point[] = [ridgePoint(60, 13), ridgePoint(230, 13), ridgePoint(400, 13)];
 
+/** The Loyalist wagons drawn across the north-eastern end, as the set-11 army wagons (they block, as a breast-work does). */
+const WAGON_LANDMARKS: readonly LandmarkPlacement[] = [
+  { id: 'pr_wagon_open', ...ridgePoint(520, -34), rotY: 0.9, pad: 2 },
+  { id: 'pr_wagon_covered', ...ridgePoint(522, -14), rotY: 0.6, pad: 2 },
+  { id: 'pr_wagon_open', ...ridgePoint(520, 8), rotY: 0.3, pad: 2 },
+  { id: 'pr_wagon_covered', ...ridgePoint(514, 30), rotY: 0.1, pad: 2 },
+];
+
 /** The Loyalist wagons drawn across the north-eastern end (Campbell: "a strong breast-work"). */
 const WAGONS: readonly PropPlacement[] = [
-  { kind: 'cart', ...ridgePoint(520, -34), rotY: 0.9 },
-  { kind: 'cart', ...ridgePoint(522, -14), rotY: 0.6 },
-  { kind: 'cart', ...ridgePoint(520, 8), rotY: 0.3 },
-  { kind: 'cart', ...ridgePoint(514, 30), rotY: 0.1 },
   // Baggage on the ground behind them.
   { kind: 'barrel', ...ridgePoint(500, -22) },
   { kind: 'barrel', ...ridgePoint(503, -19) },
@@ -114,13 +118,14 @@ const SLOPE_ROCKS: readonly LandmarkPlacement[] = [
 const CREST_BLOCK: Block = { points: BAND.map((p) => v(p.x - W.x * 1, p.z - W.z * 1)), half: 1.4 };
 
 export const KINGS_MOUNTAIN_M21: LevelLayout = {
+  beds: [{ sound: 'snd-woods-drip' }],
   terrain: 'set-09-carolinas-m1',
-  packs: ['set-09-carolinas', 'set-11-props'],
+  packs: ['set-09-carolinas', 'set-11-props', 'set-08-saratoga', 'set-05-lexington'],
   relief: 0.2,
   seed: 'terrain-carolinas-m1',
 
   knolls: ridgeKnolls(),
-  landmarks: [...CREST_LINE, ...SLOPE_ROCKS],
+  landmarks: [...CREST_LINE, ...SLOPE_ROCKS, ...WAGON_LANDMARKS],
   walls: [],
   fences: [],
   blocks: [CREST_BLOCK],

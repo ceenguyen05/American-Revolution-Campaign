@@ -17,5 +17,6 @@ export {
   type GroupPick,
   type PoolColorway,
   type PoolEntry,
+  type PoolHead,
   type PoolManifest,
 } from '../../../assets-src/pipelines/runtime/pool-pick';

@@ -56,6 +56,10 @@ export interface MissionWorld {
   setChoiceFreeze(active: boolean): void;
   /** Weather and/or time-of-day change blended over `transitionSeconds` (sim time). */
   setEnvironment(change: { weather?: Weather; hour?: number; transitionSeconds: number }): void;
+  /** The water surface moves to `level` m over `transitionSeconds` (a trench filling). */
+  setWater?(level: number, transitionSeconds: number, body?: string): void;
+  /** The player's powder and lock are covered (true) or exposed. */
+  setPowderDry?(dry: boolean): void;
   /**
    * v3 (E-06): unload the current stage's map, actors and groups; load `stage.map`, spawn
    * its actors and initial groups, put the player at its spawn and apply
@@ -70,7 +74,9 @@ export interface MissionWorld {
    */
   switchRole(change: RoleChange): PromiseLike<void>;
   /** ADR 0012 S-15: cue from the audio registry; `at` (marker or zone id) = positional. */
-  playSound(sound: string, at?: string): void;
+  playSound(sound: string, at?: string, loop?: boolean): void;
+  /** Ends a looping bed started by `playSound(..., true)`. */
+  stopSound?(sound: string): void;
   /**
    * ADR 0012 S-16: scripted wound or death of an actor, or of `count` members of a group.
    * Deaths caused here must be reported back with `scripted: true` (`actorDied`,

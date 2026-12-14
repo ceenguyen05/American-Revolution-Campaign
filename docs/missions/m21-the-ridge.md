@@ -134,10 +134,10 @@ Seconds are wall time on a first competent play, with the intro. Fixed beats use
 | 0 | Title card inside; `c-intro` (captions 50.9 s) | C | 60 |
 | 1a | The foot: `d-form` (20.5 s) while the player walks 24 m to `z-foot` | P | 24 |
 | N1 | The approach | Q | 10 |
-| 1b | The N1 result (about 5 s), `t-first` 3 s, the climb of 34 m to the rock band with `d-climb` (20.1 s) and `d-volley` (7.4 s), one or two shots | P | 50 |
+| 1b | The N1 result (about 5 s), `t-first` 5 s, the climb of 34 m to the rock band with `d-climb` (20.1 s) and `d-volley` (7.4 s), one or two shots | P | 50 |
 | 2a | The charge: `d-charge` (10 s), the N2 result inside it, the fall back of 34 m to the foot | P | 35 |
 | N2 | The bayonet charge | Q | 10 |
-| 2b | Back up the slope: `t-prov-back` 12 s, `d-rally` (11.8 s), the return climb of 34 m | P | 45 |
+| 2b | Back up the slope: `t-prov-back` 13 s, `d-rally` (11.8 s), the return climb of 34 m | P | 45 |
 | 2b opt | A wounded neighbour: `d-wounded` (5.6 s), the pair walk of 34 m to `z-spring-2` (about 35 s), `d-wounded-safe` (3.7 s) | P | 45 |
 | 2c | The ring and the push: `d-ring` (17.3 s) over the walk of 85 m to `z-ne-view` | P | 65 |
 | ho 1 | Segment card (`seg-crest`) | K | 4 |
@@ -252,7 +252,7 @@ Rules for all nodes: bullet-time freeze, 15 s default timer (Settings can change
 
 | # | Card | Sheet | Tone | Caption on pick | Actions | gradeWeight |
 | - | ---- | ----- | ---- | --------------- | ------- | ----------- |
-| 1 | `climb` "Climb with Campbell's column" | **H** | **Historical**, heroic | `d-n1-climb` | `setFlag climbed true`; `setFlag n1-done true`; `showMarker m-rocks`; `startTimer t-first 3` | +1 |
+| 1 | `climb` "Climb with Campbell's column" | **H** | **Historical**, heroic | `d-n1-climb` | `setFlag climbed true`; `setFlag n1-done true`; `showMarker m-rocks`; `startTimer t-first 5` | +1 |
 | 2 | `hold` "Hold at the foot until the column is up" | **N** | Neutral | `d-n1-hold` | `setFlag held true`; `setFlag n1-done true`; `showMarker m-rocks`; `startTimer t-first 12` | 0 |
 | 3 | `hide` "Take cover behind a rock and stay there" | **B, G** | Dark | `d-n1-hide` | `setFlag hid true`; `setFlag n1-done true`; `showMarker m-rocks`; `startTimer t-first 8` | -0.75 |
 | Hesitate | (timer) | | Neutral-bad | `d-n1-hesitate` | As option 2 | -0.25 |
@@ -265,9 +265,9 @@ Rules for all nodes: bullet-time freeze, 15 s default timer (Settings can change
 
 | # | Card | Sheet | Tone | Caption on pick | Actions | gradeWeight |
 | - | ---- | ----- | ---- | --------------- | ------- | ----------- |
-| 1 | `fall` "Fall back with the charge, then return from cover" | **H** | **Historical**, heroic | `d-n2-fall` | `setFlag fell-back true`; `setFlag n2-done true`; `setBehavior g-va-col retreat:p-fall`; `showMarker m-foot`; `startTimer t-prov-back 12` | +1 |
-| 2 | `stand` "Fire from where you stand" | **N** | Neutral | `d-n2-stand` | `setFlag stood true`; `setFlag n2-done true`; `startTimer t-prov-back 10` (the Provincials reach the rock band; the engine's bayonet rule may wound the player, 7.5) | 0 |
-| 3 | `press` "Press forward into the bayonets" | **B, G** | Dark | `d-n2-press` | `setFlag pressed true`; `setFlag n2-done true`; `startTimer t-prov-back 10` (the same bayonet rule; the sergeant calls the player back) | -0.75 |
+| 1 | `fall` "Fall back with the charge, then return from cover" | **H** | **Historical**, heroic | `d-n2-fall` | `setFlag fell-back true`; `setFlag n2-done true`; `setBehavior g-va-col retreat:p-fall`; `showMarker m-foot`; `startTimer t-prov-back 13` | +1 |
+| 2 | `stand` "Fire from where you stand" | **N** | Neutral | `d-n2-stand` | `setFlag stood true`; `setFlag n2-done true`; `startTimer t-prov-back 14` (the Provincials reach the rock band; the engine's bayonet rule may wound the player, 7.5) | 0 |
+| 3 | `press` "Press forward into the bayonets" | **B, G** | Dark | `d-n2-press` | `setFlag pressed true`; `setFlag n2-done true`; `startTimer t-prov-back 11` (the same bayonet rule; the sergeant calls the player back) | -0.75 |
 | Hesitate | (timer) | | Neutral-bad | `d-n2-hesitate` | As option 2 | -0.25 |
 
 ### N3. The surrender, from the crest (`n-surrender-l`, the Loyalist segment, speaker `loy-sgt`)
@@ -276,9 +276,9 @@ Rules for all nodes: bullet-time freeze, 15 s default timer (Settings can change
 
 | # | Card | Sheet | Tone | Caption on pick | Actions | gradeWeight |
 | - | ---- | ----- | ---- | --------------- | ------- | ----------- |
-| 1 | `ground` "Lay your musket down and raise your hands" | **H** (the Loyalist mirror) | **Historical**, heroic | `d-n3-ground` | `setFlag grounded true`; `setFlag n3-done true`; `setFlag flag-up true`; `startTimer t-loy-fire 4` | +1 |
+| 1 | `ground` "Lay your musket down and raise your hands" | **H** (the Loyalist mirror) | **Historical**, heroic | `d-n3-ground` | `setFlag grounded true`; `setFlag n3-done true`; `setFlag flag-up true`; `startTimer t-loy-fire 11` | +1 |
 | 2 | `wait` "Keep your place by the wagons and wait for the colonels" | **N** | Neutral | `d-n3-wait` | `setFlag waited true`; `setFlag n3-done true`; `setFlag flag-up true`; `startTimer t-loy-fire 4` | 0 |
-| 3 | `resist` "Stay with the men who are still firing" | **B, G** | Dark | `d-n3-resist` | `setFlag resisted true`; `setFlag n3-done true`; `setFlag flag-up true`; `startTimer t-loy-fire 4` | -0.75 |
+| 3 | `resist` "Stay with the men who are still firing" | **B, G** | Dark | `d-n3-resist` | `setFlag resisted true`; `setFlag n3-done true`; `setFlag flag-up true`; `startTimer t-loy-fire 12` | -0.75 |
 | Hesitate | (timer) | | Neutral-bad | `d-n3-hesitate` | As option 2 | -0.25 |
 
 Every option sets `flag-up`: de Peyster's surrender does not depend on the player, and `o-crest` completes with it.
@@ -1034,7 +1034,7 @@ Conditions use only schema kinds. `repeat` triggers fire each time their conditi
 | -- | ------ | ---- |
 | `tr-start` | objective `o-place` active | `checkpoint cp-start`; `setAlertness 2`; `setEnvironment weather overcast, hour 14.5, 1 s`; `showMarker m-foot`; `playSound snd-woods-drip`; `playDialogue d-form` |
 | `tr-n1` | all of: dialogue `d-form` done, inZone `z-foot` | `startChoice n-approach` |
-| `tr-first` | timer `t-first` elapsed | `checkpoint cp-first`; `setEnvironment weather overcast, hour 15.0, 3 s`; `setAlertness 3`; `playSound snd-rifle-crack`; `playSound snd-volley-ragged at z-crest`; `showMarker m-rocks`; `playDialogue d-climb`; `startTimer t-volley 14`; `startTimer t-charge-fb 75` |
+| `tr-first` | timer `t-first` elapsed | `checkpoint cp-first`; `setEnvironment weather overcast, hour 15.0, 3 s`; `setAlertness 3`; `playSound snd-rifle-crack`; `playSound snd-volley-ragged at z-crest`; `showMarker m-rocks`; `playDialogue d-climb`; `startTimer t-volley 21`; `startTimer t-charge-fb 75` |
 | `tr-volley` | timer `t-volley` elapsed | `playDialogue d-volley` |
 | `tr-charge` | all of: timer `t-first` elapsed, any of (objective `o-place` complete, timer `t-charge-fb` elapsed) | `setBehavior g-provincials charge-bayonet:m-charge-stop`; `playSound snd-bayonet-rock`; `playSound snd-yell-climb`; `cancelTimer t-charge-fb`; `playDialogue d-charge` |
 | `tr-n2` | dialogue `d-charge` done | `startChoice n-charge` |
@@ -1043,7 +1043,7 @@ Conditions use only schema kinds. `repeat` triggers fire each time their conditi
 | `tr-neighbour-carry` | interact `mate-b` | `setFlag neighbour-carry true`; `pair assist mate-b with player`; `hideMarker m-mate-b`; `showMarker m-spring-2` |
 | `tr-wound-safe` | all of: flag `neighbour-carry`, inZone `z-spring-2` who `mate-b` | `unpair mate-b`; `setFlag neighbour-helped true`; `playDialogue d-wounded-safe` |
 | `tr-ring` | all of: timer `t-ring` elapsed, any of (not flag `neighbour-carry`, flag `neighbour-helped`) | `setObjective o-ring active`; `spawnGroup g-pat-ring`; `setBehavior g-loy-crest retreat:p-loy-ne`; `setBehavior g-va-col skirmish:z-ne-view`; `playSound snd-whistle-silver`; `showMarker m-ne-view`; `playDialogue d-ring` |
-| `tr-seg` | all of: objective `o-ring` complete, dialogue `d-ring` done | `despawnGroup g-va-col`; `despawnGroup g-loy-crest`; `despawnGroup g-provincials`; `despawnGroup g-pat-ring`; `spawnGroup g-seg-loy`; `spawnGroup g-seg-pat`; `setAlertness 2`; `setEnvironment weather overcast, hour 15.4, 2 s`; `checkpoint cp-seg`; `setObjective o-crest active`; `startTimer t-loy-wound 20`; `startTimer t-loy-fall 38`; `switchRole seg-crest`; `playDialogue d-loy-card` |
+| `tr-seg` | all of: objective `o-ring` complete, dialogue `d-ring` done | `despawnGroup g-va-col`; `despawnGroup g-loy-crest`; `despawnGroup g-provincials`; `despawnGroup g-pat-ring`; `spawnGroup g-seg-loy`; `spawnGroup g-seg-pat`; `setAlertness 2`; `setEnvironment weather overcast, hour 15.4, 2 s`; `checkpoint cp-seg`; `setObjective o-crest active`; `startTimer t-loy-wound 31`; `startTimer t-loy-fall 38`; `switchRole seg-crest`; `playDialogue d-loy-card` |
 | `tr-loy-wound` | timer `t-loy-wound` elapsed | `casualty loy-mate wounded`; `setObjective o-loy-neighbour active`; `showMarker m-loy-mate`; `playDialogue d-loy-wounded` |
 | `tr-loy-carry` | interact `loy-mate` | `setFlag loy-carry true`; `pair assist loy-mate with player`; `hideMarker m-loy-mate`; `showMarker m-spring-1` |
 | `tr-loy-spring-ok` | all of: flag `loy-carry`, inZone `z-spring-1` who `loy-mate` | `unpair loy-mate`; `setFlag loy-neighbour-helped true`; `playDialogue d-loy-spring` |
@@ -1203,3 +1203,8 @@ If K2 is not added, limit 18 loses the photo caption and the statement about oth
    - A secondary page (amrevnc.com) also says Ferguson built no defences and put his wagons in a small circle; it is a lead only and is not used for a number. No source describes logs, earth, stakes or a palisade, so a log breastwork or stockade would be an invention.
    - **Layout ids and rough positions (map metres, origin at the crop centre, +x east, -z north).** Keep the wagon arc: `cart` at about (179, -171), (192, -156), (203, -137) and (212, -116), baggage (barrels, bundles, a trunk) at about (170, -150) to (183, -125), the arc centred near (195, -145), 15 to 20 m north-east of the surrender clearing (182, -132, r 32) so the survivors can "huddle around the wagons" (Encyclopedia.com). Keep the `rk_ledge` run along the crest edge from about (-166, 137) to (109, -63) and the boulders on the slope. Do not add `cb_breastwork_a` or `cb_stockade_a` anywhere on the map.
    - **One layout concern for the level side.** The crest band is drawn with `cb_wall_stone_a/b`, a laid fieldstone wall, as the stand-in for the "chain of rocks". A regular dressed wall reads as a prepared defence, which is what the Park Service says did not exist. Prefer a denser, irregular line of `rk_ledge`, `rk_cluster` and `rk_boulder_a/b` over the same line (t 60 to 400, o 13 to 19, spacing 6 to 10 m), and keep the invisible block that stops the Patriot role from walking onto the bare crest. This is a request, not an edit: `src/level` is not mine.
+
+**Update 2026-12-11 (MD-07 audit, coordinator rule).** N4 `watch` (hold your fire and stand by) is now marked `historical` as the likeliest reading; the accepted warning is gone and a limit says so. The game does not say the act happened.
+
+
+**Update 2026-12-11 (MD-16).** `t-volley` 14 to 21 s, `t-loy-wound` 20 to 31 s, `t-first` 3 to 5 s, `t-prov-back` 13, 14 and 11 s (fall, stand, press) and `t-loy-fire` 11 and 12 s (ground, resist), so each caption starts after the one before it ends.

@@ -426,11 +426,3 @@ export function removeSkinMaterial(root: Object3D): number {
   });
   return count;
 }
-
-/** Disposes the cached skin material built from a glTF material (unloading a character). */
-export function forgetSkinMaterial(original: Material): void {
-  const entry = BUILT.get(original as MeshStandardMaterial);
-  if (!entry) return;
-  entry.material.dispose();
-  BUILT.delete(original as MeshStandardMaterial);
-}

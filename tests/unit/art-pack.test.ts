@@ -229,6 +229,7 @@ describe('pack assembly on a scratch tree', () => {
       id,
       hash: 'a'.repeat(12),
       kind,
+      requires: [],
       baseBytes: base,
       tierBytes: { '512': 0, '1k': 0, '2k': 0 },
       tiers: [],
@@ -322,10 +323,15 @@ describe.skipIf(!wantsPacks)('public/packs as built', () => {
     }
   });
 
-  it('every pool manifest names only glbs the pack holds', () => {
+  it('every pool manifest names only glbs the pack or the packs it requires hold', () => {
     for (const p of onDisk.packs) {
-      const files = new Set(p.manifest.files.map((f) => f.path));
-      for (const f of files) {
+      // ART-26: the cast pack points into the starter it requires
+      const own = p.manifest.files.map((f) => f.path);
+      const files = new Set(own);
+      for (const r of p.manifest.requires ?? [])
+        for (const q of onDisk.packs.filter((x) => x.id === r))
+          for (const f of q.manifest.files) files.add(f.path);
+      for (const f of own) {
         if (!f.endsWith('.pool.json')) continue;
         const pool = JSON.parse(readFileSync(path.join(p.dir, f), 'utf8')) as Record<
           string,
@@ -345,50 +351,31 @@ function blobTier(blob: readonly string[], p: string): boolean {
 }
 
 describe('the pack spec', () => {
-  it('lists the slice pools in common, keeps 512 out of blobTiers and enables the two slice sets', () => {
+  it('splits the pools between the starter and the cast pack, keeps 512 out of blobTiers and enables the slice sets', () => {
     const s = readSpec();
+    // ART-26: the starter (common) holds the first mission's pools; the cast pack requires it and holds every other pool
     expect(s.packs.common!.pools).toEqual([
-      'militia-man',
       'civilian-farmer',
-      'redcoat-line-infantry',
-      'redcoat-light-infantry',
-      'redcoat-gunner',
-      'continental-private',
-      'continental-sapper',
-      'rifleman',
-      'loyalist-provincial',
-      'loyalist-militia',
-      'hessian-musketeer',
-      'brunswick-grenadier',
-      'french-grenadier',
-      'french-pioneer',
-      'camp-water-carrier',
-      'camp-water-carrier-f',
-      'woman-with-army',
-      'continental-sergeant',
-      'continental-officer',
-      'continental-artillery',
-      'continental-dragoon',
-      'continental-light-infantry',
-      'continental-line',
-      'redcoat-officer',
-      'redcoat-grenadier',
-      'redcoat-drummer',
-      'redcoat-sergeant',
-      'british-dragoon',
-      'british-dragoon-officer',
-      'french-officer',
-      'brunswick-officer',
-      'militia-officer',
-      'militia-winter',
-      'civilian-gentleman',
+      'militia-man',
       'civilian-artisan',
       'sailor',
-      'civilian-woman-working',
-      'civilian-woman-middling',
+      'naval-watch',
     ]);
+    // ART-34: the cast is split: cast-m10 (the nine pools M10 shows beyond the starter) requires the starter; cast holds the rest and requires both
+    expect(s.packs['cast-m10']!.requires).toEqual(['common']);
+    expect(s.packs['cast-m10']!.pools).toHaveLength(9);
+    expect(s.packs.cast!.requires).toEqual(['common', 'cast-m10']);
+    const all = [...s.packs.common!.pools, ...s.packs['cast-m10']!.pools, ...s.packs.cast!.pools];
+    expect(new Set(all).size).toBe(all.length);
+    const specPools = readdirSync(
+      new URL('../../assets-src/pipelines/specs/pools/', import.meta.url),
+    )
+      .filter((f) => f.endsWith('.json'))
+      .map((f) => f.slice(0, -5));
+    expect([...all].sort()).toEqual(specPools.sort());
     expect(s.packs.common!.blobTiers).not.toContain('512');
     expect(s.packs['set-05-lexington']!.enabled).toBe(true);
     expect(s.packs['set-04-boston']!.enabled).toBe(true);
+    expect(s.packs['set-02-philadelphia']!.enabled).toBe(true);
   });
 });

@@ -38,6 +38,7 @@ import type { NpcViewLike } from './npc-system';
 import type { NpcAgent, NpcWorld } from './npc-world';
 import { BUTT_TUNING } from '../weapons/butt-stroke';
 import type { NpcHorsePool } from './npc-horse-view';
+import { paintLegs } from './placeholder-legs';
 
 const BODY_RADIUS = 0.25;
 const BODY_LENGTH = 1.2;
@@ -130,6 +131,8 @@ export class NpcView implements NpcViewLike {
     }
     this.bodyGeo.setAttribute('color', new BufferAttribute(col, 3));
     this.bodyMat.vertexColors = true;
+    // Stockings and shoes on the lower legs (materials only; one draw as before).
+    paintLegs(this.bodyMat, -BODY_HALF);
     this.horseGeo = new BoxGeometry(0.55, 1.0, 2.0);
     this.horseGeo.translate(0, 1.0, 0);
     this.lampGeo = new SphereGeometry(0.09, 6, 4);

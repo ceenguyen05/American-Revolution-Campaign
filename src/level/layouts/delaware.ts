@@ -204,7 +204,7 @@ const FERRY_TRAFFIC: NpcBoatDef[] = [
 
 export const DELAWARE_M2: LevelLayout = {
   terrain: 'set-07-delaware-m2',
-  packs: ['set-07-delaware', 'set-11-props'],
+  packs: ['set-07-delaware', 'set-11-props', 'set-03-frontier'],
   relief: 0.1,
   seed: 'terrain-delaware-m2',
   // December: dead grass under a thick snow cover.
@@ -321,6 +321,29 @@ export const DELAWARE_M2: LevelLayout = {
     // Fires on the Jersey bank where the army forms.
     { kind: 'brazier', x: 244, z: 8 },
     { kind: 'brazier', x: 272, z: 36 },
+    // L-35: the camp. The Pennsylvania company's ground north of the road (tents, two fires with
+    // their logs), the baggage and boat gear stacked at the launch, and the column's fires on the
+    // Jersey side. Kept off the road, the zones' centres and the boat's line; merged props, so
+    // each piece is a draw or two.
+    { kind: 'tent', x: -272, z: 10, rotY: 0.3 },
+    { kind: 'tent', x: -254, z: 6, rotY: -0.2 },
+    { kind: 'tent', x: -236, z: 9, rotY: 0.1 },
+    { kind: 'fire', x: -262, z: 15 },
+    { kind: 'log', x: -265, z: 18, rotY: 0.4 },
+    { kind: 'log', x: -259, z: 18, rotY: -0.5 },
+    { kind: 'fire', x: -244, z: 14 },
+    { kind: 'log', x: -247, z: 17, rotY: 1.2 },
+    { kind: 'wagon', x: -232, z: 54, rotY: 0.6 },
+    { kind: 'barrel', x: -156, z: 6 },
+    { kind: 'barrel', x: -154, z: 9 },
+    { kind: 'barrel', x: -158, z: 10 },
+    { kind: 'bundle', x: -152, z: 4, rotY: 0.5 },
+    { kind: 'trunk', x: -160, z: 3, rotY: 0.2 },
+    { kind: 'stump', x: -194, z: 22 },
+    { kind: 'fire', x: 262, z: -8 },
+    { kind: 'log', x: 259, z: -5, rotY: 0.8 },
+    { kind: 'wagon', x: 282, z: 52, rotY: -0.4 },
+    { kind: 'bundle', x: 266, z: 40 },
   ],
 
   pads: [
@@ -503,8 +526,9 @@ function townSnow(): LandmarkPlacement[] {
 }
 
 export const DELAWARE_M1: LevelLayout = {
+  beds: [{ sound: 'snd-sleet-wind' }],
   terrain: 'set-07-delaware-m1',
-  packs: ['set-07-delaware', 'set-11-props'],
+  packs: ['set-07-delaware', 'set-11-props', 'set-05-lexington'],
   relief: 0.08,
   seed: 'terrain-delaware-m1',
   ground: { dormant: 1, snow: 1 },
@@ -595,6 +619,20 @@ export const DELAWARE_M1: LevelLayout = {
     { kind: 'barrel', x: -56, z: -142 },
     { kind: 'bundle', x: 100, z: -104 },
     { kind: 'bundle', x: 82, z: -116 },
+    // L-35: the guns' crews and the town's litter: shot and powder by each battery, a cart in the
+    // lane at the Hessian guns, fires at the head of the streets, barrels at the doors.
+    { kind: 'barrel', x: -92, z: -296 },
+    { kind: 'barrel', x: -84, z: -299 },
+    { kind: 'barrel', x: -12, z: -286 },
+    { kind: 'barrel', x: 64, z: -296 },
+    { kind: 'bundle', x: -22, z: -288, rotY: 0.6 },
+    { kind: 'brazier', x: -30, z: -305 },
+    { kind: 'brazier', x: 40, z: -305 },
+    { kind: 'cart', x: -70, z: -180, rotY: 1.1 },
+    { kind: 'barrel', x: -80, z: -140 },
+    { kind: 'trunk', x: 104, z: -84, rotY: 0.4 },
+    { kind: 'log', x: 80, z: -86, rotY: 0.2 },
+    { kind: 'fire', x: 96, z: -82 },
   ],
 
   pads: [

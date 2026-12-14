@@ -18,6 +18,7 @@ import type { InputDevice } from '../gameplay/player/input';
 import type { AudioHost, AudioProbe, MissionAudio } from '../audio';
 import type { AttachedHud, HudScene } from '../ui/hud';
 import type { FrontContext } from '../ui/front';
+import type { PauseMenuOptions } from '../ui/pause/pause-view';
 import type { MissionUiHandle, OutcomeAction } from '../ui/mission';
 import { setCaptionFeed } from '../gameplay/speech/feed';
 
@@ -40,6 +41,12 @@ export interface MissionProbe {
   keybinds(): Record<string, readonly string[]> | null;
   /** True while any input bound to the action is held (false without an input device). */
   held(action: string): boolean;
+  /**
+   * Test aid: shows the named cutscene's camera frozen at `seconds` (no script runs); false when
+   * there is no level or no such cutscene. `endCutscenePreview` hands the camera back.
+   */
+  previewCutscene(id: string, seconds?: number): boolean;
+  endCutscenePreview(): void;
   /** The HUD (null with `?hud=0`); `window.__mission.hud.hud` is the handle with `elements()`, `shown()`. */
   readonly hud: AttachedHud | null;
 }
@@ -75,6 +82,8 @@ export interface MissionBootOptions {
     parent: HTMLElement,
     ctx: FrontContext,
   ) => Promise<unknown>;
+  /** The pause menu's Settings "Character" row (main build only). */
+  character?: PauseMenuOptions['character'];
   /** Quit to title from the pause menu; default reloads the page. */
   onQuit?: () => void;
   /**
@@ -225,7 +234,8 @@ export async function bootMission(options: MissionBootOptions): Promise<MissionP
     ...(live
       ? {
           audio: {
-            playSound: (s: string, at?: string) => live.playSound(s, at),
+            playSound: (s: string, at?: string, loop?: boolean) => live.playSound(s, at, loop),
+            stopSound: (s: string) => live.stopSound(s),
             cutsceneStarted: (id: string) => live.startCutscene(id),
             cutsceneEnded: (id: string) => live.endCutscene(id),
           },
@@ -233,6 +243,20 @@ export async function bootMission(options: MissionBootOptions): Promise<MissionP
       : {}),
   });
   if (live) audioHost = commands.current();
+  // Ambient beds of the level (fire, river, woods): started with the level, swapped when a stage
+  // brings another layout, dropped when this mission is no longer the current one.
+  if (live && level) {
+    let playing: readonly { sound: string; at?: string }[] = [];
+    const sync = (want: readonly { sound: string; at?: string }[]): void => {
+      if (want === playing) return;
+      for (const b of playing) live.stopSound(b.sound);
+      for (const b of want) live.playSound(b.sound, b.at, true);
+      playing = want;
+    };
+    engine.addFrameSystem('level-beds', () => {
+      sync(audioHost === null || commands.current() === audioHost ? level.beds : []);
+    });
+  }
   if (options.resume) {
     try {
       engine.command('mission.restore', options.resume);
@@ -270,6 +294,7 @@ export async function bootMission(options: MissionBootOptions): Promise<MissionP
     // How to Play on the pause menu shows the bindings the player's input device holds now.
     bindings: () => scene.player.input?.keybinds ?? null,
     ...(options.openFront ? { openFront: options.openFront } : {}),
+    ...(options.character ? { character: options.character } : {}),
     objectives: () => {
       if (ui) return ui.objectives();
       const sum = engine.command('mission.summary') as {
@@ -302,6 +327,8 @@ export async function bootMission(options: MissionBootOptions): Promise<MissionP
     keybinds: () => scene.player.input?.keybinds ?? null,
     held: (action: string) =>
       scene.player.input?.held(action as Parameters<InputDevice['held']>[0]) ?? false,
+    previewCutscene: (id, seconds = 0) => level?.previewCutscene(id, seconds) ?? false,
+    endCutscenePreview: () => level?.endCutscenePreview(),
     hud,
   };
   if (options.probe ?? true) window.__mission = probe;

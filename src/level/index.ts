@@ -31,20 +31,22 @@ export interface PreparedLevel {
  * first load, for looking at a later stage before the scene can swap its ground at the handoff.
  */
 export function prepareLevel(def: MissionDef): PreparedLevel | null {
-  return prepareMap(def, playtestStage(def) ?? def.map);
+  const stage = playtestStage(def);
+  return prepareMap(def, stage?.map ?? def.map, stage?.id);
 }
 
-function playtestStage(def: MissionDef): MapDef | null {
+function playtestStage(def: MissionDef): { id: string; map: MapDef } | null {
   if (typeof location === 'undefined') return null;
   const params = new URLSearchParams(location.search);
   const id = params.get('levelStage');
   if (!id || params.get('test') !== '1') return null;
-  return stageMap(def, id)?.map ?? null;
+  const found = stageMap(def, id);
+  return found ? { id, map: found.map } : null;
 }
 
 /** The layout and heightmap for one of the mission's maps (the first or a stage's). */
-export function prepareMap(def: MissionDef, map: MapDef): PreparedLevel | null {
-  const layout = layoutFor(map.terrain, def.id);
+export function prepareMap(def: MissionDef, map: MapDef, stage?: string): PreparedLevel | null {
+  const layout = layoutFor(map.terrain, def.id, stage);
   if (!layout) return null;
   return { layout, map: levelHeightmap(layout, map.sizeMeters) };
 }

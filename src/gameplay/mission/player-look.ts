@@ -20,6 +20,9 @@ export const SEX_OUTFIT_VARIANTS: Readonly<
   Record<string, Readonly<Partial<Record<PlayerSex, string>>>>
 > = {
   'camp-water-carrier': { female: 'camp-water-carrier-f' },
+  'haudenosaunee-trade-cloth': { female: 'haudenosaunee-trade-cloth-f' },
+  'lenape-plain': { female: 'lenape-plain-f' },
+  'ulster-emigrant': { female: 'ulster-emigrant-f' },
 };
 
 export interface PlayerLook {

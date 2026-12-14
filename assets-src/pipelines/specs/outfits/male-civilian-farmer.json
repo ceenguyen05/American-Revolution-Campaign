@@ -48,7 +48,7 @@
       "parts": [
         "shirt"
       ],
-      "fadeCm": 2.0,
+      "fadeCm": 2,
       "innerEdgeCm": 2.5
     }
   },
@@ -60,7 +60,7 @@
   "lods": [
     {
       "lod": 0,
-      "ratio": 1.0
+      "ratio": 1
     },
     {
       "lod": 1,
@@ -173,5 +173,19 @@
         }
       }
     }
-  }
+  },
+  "footCover": {
+    "part": "stockings",
+    "bones": [
+      "LeftFoot",
+      "RightFoot",
+      "LeftToeBase",
+      "RightToeBase"
+    ],
+    "minWeight": 0.5,
+    "material": "shoes",
+    "tint": "#2A2420",
+    "fabric": "wool_broadcloth"
+  },
+  "buttonsMaterialFrom": "waistcoat"
 }

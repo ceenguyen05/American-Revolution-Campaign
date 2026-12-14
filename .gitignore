@@ -55,3 +55,34 @@ desktop.ini
 dist-mission/
 # scratch build outDirs used by workers (dist-qa4281, dist-eng4391, ...)
 dist-*/
+
+# Scratch output and worker leftovers (L-41)
+test-results*/
+playwright-report*/
+tmp/
+temp/
+*.tmp
+*.tmp.*
+*.bak
+*.orig
+*.swp
+tsconfig.tmp*.json
+tests/unit/_*.test.ts
+tests/unit/zz-*.test.ts
+tests/e2e/_*.spec.ts
+npm-debug.log*
+.eslintcache
+
+# Local machine config: tool paths differ per machine; copy .mcp.json.example to .mcp.json
+.mcp.json
+.claude/*.local.json
+.vscode/
+*.code-workspace
+
+# Local AI-tooling and process files (kept out of the public repo)
+.claude/
+CLAUDE.md
+AGENTS.md
+docs/NEW-SESSION-PROMPT.md
+docs/NVIDIA-SESSION-PROMPT.md
+docs/workers/

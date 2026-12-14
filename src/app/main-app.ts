@@ -43,7 +43,13 @@ import type { CatalogInfo, ProgressSource, SelectModel } from '../ui/menu';
 import type { TitleScreenHandle } from '../ui/title';
 import { bootMission } from './mission-boot';
 import { startGuarded } from './mission-start';
-import { awaitMuster, crowdReadiness, musterTimeoutFrom } from './muster';
+import {
+  DRESSED_FROM_START,
+  DRESSED_MUSTER_MS,
+  awaitMuster,
+  crowdReadiness,
+  musterTimeoutFrom,
+} from './muster';
 import { createSaveProgress, wireMissionSaves } from './save-wire';
 
 /** What `window.__title` gives a playtest. */
@@ -171,11 +177,13 @@ export async function startMainApp(
       return;
     }
     let booting = false;
+    let current: MissionDef | null = null;
     let checkpoint: Parameters<typeof bootMission>[0]['resume'];
     await startGuarded<MissionDef>(id, resume, {
       prepare: async (missionId, wantResume) => {
         const def = (await missions).get(missionId);
         if (!def) throw new Error(`no mission data for ${missionId}`);
+        current = def;
         // Resume from the saved checkpoint, or start over (which drops that mission's record).
         const saved = saves.inProgress();
         checkpoint = wantResume && saved?.missionId === missionId ? saved.checkpoint : undefined;
@@ -194,6 +202,22 @@ export async function startMainApp(
             holdMs: Number.isFinite(hold) ? Math.min(30_000, Math.max(0, hold)) : 0,
           }),
         );
+      },
+      // ART-26: the starter and this mission's packs, behind the loading screen (a lazy chunk).
+      // Off under automation unless `?packs=1`: the tests serve the packs on demand.
+      fetchPacks: async (def, loading) => {
+        if (engine.flags.test && params.get('packs') !== '1') return;
+        // The scene chunk loads alongside the downloads, so a chunk that cannot be had fails the
+        // start at once instead of after the packs (the boot's own import then reports it).
+        const scene = import('../gameplay/player/test-scene');
+        const { prepareMissionPacks } = await import('./mission-packs');
+        const packs = prepareMissionPacks(def, {
+          graphics: service ? service.choice : await graphics,
+          setStatus: (text) => loading.setStatus?.(text),
+          log: (message, detail) => console.error(message, detail),
+        });
+        packs.catch(() => undefined);
+        await Promise.all([scene, packs]);
       },
       boot: async (def) => {
         booting = true;
@@ -218,6 +242,13 @@ export async function startMainApp(
           // How to Play and the content notice on the pause menu (a lazy chunk).
           openFront: (frontId, parent, ctx) =>
             import('../ui/front').then((m) => m.openFrontScreen(frontId, parent, ctx)),
+          // Settings > Character on the pause menu: a change counts from the next mission.
+          character: {
+            label: characterLabel,
+            available: () => choiceIds.length > 0,
+            hint: 'Counts from the next mission that asks. This one keeps its look.',
+            change: (done, parent) => changeCharacter(parent, done),
+          },
           ...(host ? { audioHost: host } : {}),
           ...(checkpoint
             ? { resume: checkpoint, onResumeFailed: () => saves.clearInProgress() }
@@ -245,18 +276,27 @@ export async function startMainApp(
         });
       },
       // UI-13: the loading screen stays up until the dressed crowd is ready (bounded, never fatal).
-      muster: async (_def, loading) => {
-        const timeoutMs = musterTimeoutFrom(search);
+      muster: async (def, loading) => {
+        const timeoutMs =
+          musterTimeoutFrom(search) ??
+          (DRESSED_FROM_START.has(def.id) ? DRESSED_MUSTER_MS : undefined);
         await awaitMuster({
           ready: crowdReadiness(engine),
           setStatus: (text) => loading.setStatus?.(text),
-          log: (message, detail) => console.error(message, detail),
+          // A slow crowd is not a fault: the mission starts anyway, so this is a warning only.
+          log: (message, detail) => console.warn(message, detail),
           ...(timeoutMs !== undefined ? { timeoutMs } : {}),
         });
       },
       // E-24: the intro clock waited behind the loading screen; start it now.
       reveal: () => {
         if (engine.hasCommand('mission.reveal')) engine.command('mission.reveal');
+        // ART-26: the rest of the packs, one at a time, once the mission is on screen.
+        const started = current;
+        if (started && (!engine.flags.test || params.get('packs') === '1'))
+          void Promise.all([import('./mission-packs'), service ? service.choice : graphics]).then(
+            ([m, choice]) => m.startBackgroundPacks(choice, started),
+          );
       },
       recover: async () => {
         if (booting) {
@@ -304,6 +344,24 @@ export async function startMainApp(
     });
   };
 
+  const characterLabel = (): string => pickLabel(choiceIds, saves.campaign().sexPick);
+  /** Settings > Character: the picker over `parent`, with the current pick checked; Save stores it. */
+  const changeCharacter = (parent: HTMLElement, done: () => void): void => {
+    if (choiceIds.length === 0) return;
+    const current = choiceIds.map((id) => saves.campaign().sexPick[id]).find(Boolean);
+    void import('../ui/front/character-select').then(({ showCharacterSelect }) =>
+      showCharacterSelect(parent, {
+        scale: () => CAPTION_SCALE[settings.get().captionSize],
+        current: current ?? null,
+        confirmLabel: 'Save',
+        onConfirm: (sex) => {
+          saves.setSexPick(choiceIds, sex);
+          done();
+        },
+      }),
+    );
+  };
+
   /**
    * The 3D HMS Somerset over the 2D harbour (a lazy chunk). Off for software rendering, under
    * automation unless `?titleship=1`, and with `?titleship=0`. Any failure leaves the drawn ship.
@@ -321,7 +379,10 @@ export async function startMainApp(
       import('../core/assets/pack-loader'),
       import('../ui/title'),
     ]);
-    if (!title) return;
+    // The title this ship belongs to: if it has been closed (a mission started) or replaced
+    // by the time the chunks arrive, there is nothing to draw on.
+    const owner = title;
+    if (!owner) return;
     const shipCanvas = document.createElement('canvas');
     shipCanvas.dataset['testid'] = 'title-ship';
     backdrop.append(shipCanvas);
@@ -332,7 +393,7 @@ export async function startMainApp(
       pan: () => driftAt(BOSTON_HARBOUR, harbour.seconds()) * 2 * 1.08,
       calm: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
     });
-    if (!ship || !title) {
+    if (!ship || title !== owner) {
       ship?.dispose();
       shipCanvas.remove();
       return;
@@ -347,6 +408,11 @@ export async function startMainApp(
 
   /** Builds the title over the page. `recovered`: a mission start failed, so it opens on the menu. */
   const openTitle = async (recovered = false): Promise<void> => {
+    // ART-26: the starter pack streams in behind the title (low priority), so Play is quick.
+    if (!engine.flags.test || params.get('packs') === '1')
+      void Promise.all([import('./mission-packs'), service ? service.choice : graphics])
+        .then(([m, choice]) => m.warmStarter(choice))
+        .catch(() => undefined);
     const [{ createTitleScreen, startHarbour }, host] = await Promise.all([
       import('../ui/title'),
       hostReady,
@@ -362,21 +428,10 @@ export async function startMainApp(
         controls: wire.controlsControl(settings),
         clearDownloaded: wire.clearDownloadedMissions,
         character: {
-          label: () => pickLabel(choiceIds, saves.campaign().sexPick),
+          label: characterLabel,
+          available: () => choiceIds.length > 0,
           change: (done) => {
-            if (!title || choiceIds.length === 0) return;
-            const current = choiceIds.map((id) => saves.campaign().sexPick[id]).find(Boolean);
-            void import('../ui/front/character-select').then(({ showCharacterSelect }) =>
-              showCharacterSelect(title!.element, {
-                scale: () => CAPTION_SCALE[settings.get().captionSize],
-                current: current ?? null,
-                confirmLabel: 'Save',
-                onConfirm: (sex) => {
-                  saves.setSexPick(choiceIds, sex);
-                  done();
-                },
-              }),
-            );
+            if (title) changeCharacter(title.element, done);
           },
         },
       },

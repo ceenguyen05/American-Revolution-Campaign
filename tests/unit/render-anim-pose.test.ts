@@ -14,6 +14,8 @@ import {
   MeshBasicMaterial,
   BoxGeometry,
   QuaternionKeyframeTrack,
+  Quaternion,
+  Vector3,
   type Object3D,
 } from 'three/webgpu';
 import { AnimatedCharacter } from '../../src/render/anim/character';
@@ -28,6 +30,7 @@ import {
   rowTimeScale,
   seatRider,
 } from '../../src/render/anim/pose-clips';
+import { SeatedPose, seatCharacter } from '../../src/render/anim/seat';
 import { KIT_FILES } from '../../src/render/env/kits';
 import { BEHAVIORS_V1 } from '../../src/missions/registries';
 import { MODE_OF } from '../../src/gameplay/npc/npc-tuning';
@@ -204,6 +207,87 @@ describe('pose clips by name', () => {
     handle.stand();
     expect(ch.seat).toBeNull();
     expect(ch.activeOverride).toBeNull();
+  });
+});
+
+describe('the rider leans with the horse', () => {
+  const spineAngles = (ch: AnimatedCharacter): { pitch: number; roll: number } => {
+    const spine = ch.model.getObjectByName('Spine')!;
+    ch.root.updateWorldMatrix(true, true);
+    const up = new Vector3(0, 1, 0).applyQuaternion(spine.getWorldQuaternion(new Quaternion()));
+    const rest = new Vector3(0, 1, 0).applyQuaternion(
+      ch.model.getWorldQuaternion(new Quaternion()),
+    );
+    // + pitch: the top of the trunk toward the model's forward (+z); + roll: toward its left (+x).
+    const fwd = new Vector3(0, 0, 1).applyQuaternion(ch.model.getWorldQuaternion(new Quaternion()));
+    const left = new Vector3(1, 0, 0).applyQuaternion(
+      ch.model.getWorldQuaternion(new Quaternion()),
+    );
+    return { pitch: up.dot(fwd) - rest.dot(fwd), roll: up.dot(left) - rest.dot(left) };
+  };
+
+  it('pitches forward with the pace, rolls into the turn, rocks with the stride and eases back at a halt', () => {
+    const ch = new AnimatedCharacter(asset(), { footIk: false });
+    const handle = seatRider(ch, new Group(), poseSet());
+    const { ride } = handle;
+    // A halt: upright.
+    ride.drive(ch, 0, false, true);
+    run(ch, 1);
+    expect(Math.abs(spineAngles(ch).pitch)).toBeLessThan(0.01);
+    // A canter, then a gallop: leaning forward more at the gallop.
+    ride.drive(ch, 1.6, false, false);
+    run(ch, 2);
+    const canter = spineAngles(ch).pitch;
+    expect(canter).toBeGreaterThan(0.03);
+    ride.drive(ch, 2.4, true, false);
+    run(ch, 2);
+    const gallop = ride.motion.pitch;
+    expect(gallop).toBeGreaterThan(0.15);
+    expect(gallop).toBeLessThan(0.25);
+    // No lean to the side on a straight run; a left turn leans the trunk left, a right turn right.
+    expect(Math.abs(ride.motion.roll)).toBeLessThan(0.01);
+    ride.drive(ch, 2.4, true, false, 1.2);
+    run(ch, 2);
+    expect(ride.motion.roll).toBeGreaterThan(0.1);
+    expect(spineAngles(ch).roll).toBeGreaterThan(0.05);
+    ride.drive(ch, 2.4, true, false, -1.2);
+    run(ch, 3);
+    expect(ride.motion.roll).toBeLessThan(-0.1);
+    // The roll is capped, and a halt eases everything back.
+    ride.drive(ch, 2.4, true, false, 9);
+    run(ch, 3);
+    expect(ride.motion.roll).toBeLessThanOrEqual(0.2 + 1e-9);
+    ride.drive(ch, 0, false, true);
+    run(ch, 3);
+    expect(Math.abs(ride.motion.pitch)).toBeLessThan(0.01);
+    expect(Math.abs(ride.motion.roll)).toBeLessThan(0.01);
+    // The change is gradual: one frame of a gallop does not snap the trunk forward.
+    ride.drive(ch, 2.4, true, false);
+    run(ch, DT);
+    expect(ride.motion.pitch).toBeLessThan(0.02);
+    handle.stand();
+  });
+
+  it('the procedural seated hold takes the same lean', () => {
+    const ch = new AnimatedCharacter(asset(), { footIk: false });
+    const stand = seatCharacter(ch, new Group());
+    const pose = ch.activeOverride as SeatedPose;
+    pose.motion.drive(1, 0, 2.4);
+    run(ch, 3);
+    expect(pose.motion.pitch).toBeGreaterThan(0.15);
+    expect(spineAngles(ch).pitch).toBeGreaterThan(0.1);
+    // The lean does not stack frame on frame: a held pose stays at the same angle.
+    const held = ch.model.getObjectByName('Spine')!.quaternion.angleTo(new Quaternion());
+    run(ch, 2);
+    const later = ch.model.getObjectByName('Spine')!.quaternion.angleTo(new Quaternion());
+    // (the stride rock moves it a little either way)
+    expect(Math.abs(later - held)).toBeLessThan(0.06);
+    expect(later).toBeLessThan(0.3);
+    // Stepping down takes the lean off.
+    stand();
+    expect(ch.model.getObjectByName('Spine')!.quaternion.angleTo(new Quaternion())).toBeLessThan(
+      0.01,
+    );
   });
 });
 

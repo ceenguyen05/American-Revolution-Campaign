@@ -43,10 +43,45 @@ export interface AsyncPipelines {
   uninstall(): void;
 }
 
+/** The slice of a WebGL2 context the deleted-program guard wraps. */
+interface ProgramGl {
+  deleteProgram(program: unknown): void;
+  getProgramParameter(program: unknown, pname: number): unknown;
+}
+
+/**
+ * three's WebGL compile poll (a requestAnimationFrame loop until COMPLETION_STATUS) cannot be cancelled:
+ * a program deleted while it still polls (a stage swap, a mesh removed right after it was added)
+ * is read every frame for good, one GL error a frame ("attempt to use a deleted object"). The
+ * guard answers for a program it saw deleted without asking GL, so the leftover poll is silent
+ * and costs a set lookup. Returns the undo, or null when the renderer has no WebGL2 context.
+ */
+export function guardDeletedPrograms(renderer: unknown): (() => void) | null {
+  const gl = (renderer as { backend?: { gl?: ProgramGl } } | null)?.backend?.gl;
+  if (!gl || typeof gl.deleteProgram !== 'function' || typeof gl.getProgramParameter !== 'function')
+    return null;
+  const dead = new WeakSet<object>();
+  const del = gl.deleteProgram;
+  const get = gl.getProgramParameter;
+  gl.deleteProgram = function (this: unknown, program: unknown): void {
+    if (program && typeof program === 'object') dead.add(program);
+    del.call(gl, program);
+  };
+  gl.getProgramParameter = function (this: unknown, program: unknown, pname: number): unknown {
+    if (program && typeof program === 'object' && dead.has(program)) return null;
+    return get.call(gl, program, pname);
+  };
+  return () => {
+    gl.deleteProgram = del;
+    gl.getProgramParameter = get;
+  };
+}
+
 export function installAsyncPipelines(renderer: unknown): AsyncPipelines | null {
   const pipelines = (renderer as { _pipelines?: Partial<PipelinesLike> } | null)?._pipelines;
   if (!pipelines || typeof pipelines.getForRender !== 'function') return null;
   const target = pipelines as PipelinesLike;
+  const unguard = guardDeletedPrograms(renderer);
   const original = target.getForRender;
   const queued: Array<Promise<unknown>> = [];
   let started = 0;
@@ -89,6 +124,7 @@ export function installAsyncPipelines(renderer: unknown): AsyncPipelines | null 
     },
     uninstall() {
       if (target.getForRender === wrapped) target.getForRender = original;
+      unguard?.();
     },
   };
   // `promises` is non-null only inside compileAsync(); that path is left alone.

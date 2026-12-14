@@ -60,6 +60,7 @@ function summary(id: string, base: number, tiers: Partial<Record<TierId, number>
     id,
     hash: 'h',
     kind: packKind(id),
+    requires: [],
     baseBytes: base,
     tierBytes,
     tiers: (['512', '1k', '2k'] as const).filter((t) => tierBytes[t] > 0),
@@ -163,7 +164,8 @@ describe('pack format', () => {
 describe('pack budgets (ADR 0007, ADR 0010)', () => {
   it('passes packs at the planning averages', () => {
     const packs = [
-      summary('common', 10 * MB, { '512': 20 * MB, '2k': 70 * MB }),
+      summary('common', 8 * MB, { '512': 4 * MB, '2k': 18 * MB }), // the ART-26 starter
+      summary('cast', 17 * MB, { '512': 3 * MB, '2k': 10 * MB }),
       ...Array.from({ length: 10 }, (_, i) =>
         summary(`set-${i}`, 2 * MB, { '512': 5 * MB, '2k': 18 * MB }),
       ),
@@ -173,7 +175,7 @@ describe('pack budgets (ADR 0007, ADR 0010)', () => {
     ];
     const report = checkPackBudgets(packs);
     expect(report.problems).toEqual([]);
-    expect(report.totals.low).toBe(30 * MB + 70 * MB + 48 * MB);
+    expect(report.totals.low).toBe(12 * MB + 20 * MB + 70 * MB + 48 * MB);
   });
 
   it('fails a pack over its ceiling, any total over its limit and big static files', () => {
@@ -186,8 +188,8 @@ describe('pack budgets (ADR 0007, ADR 0010)', () => {
     );
     expect(report.problems).toEqual([
       'a1-mission: Low 5.50 MB over the mission ceiling 5.00 MB',
-      'common: Low 43.00 MB over the common ceiling 42.00 MB',
-      'common: High 442.00 MB over the common ceiling 80.00 MB',
+      'common: Low 43.00 MB over the common ceiling 15.00 MB',
+      'common: High 442.00 MB over the common ceiling 30.00 MB',
       'common: big.glb is 41.00 MB; split files over 40 MB',
       'campaign stores 658.50 MB, over 600.00 MB',
       'a High playthrough downloads 453.00 MB, over 400.00 MB',
@@ -268,6 +270,17 @@ describe('pack loader', () => {
     expect(loader.fileUrl(pack, 'characters/hero_m/tex/1k/skin.ktx2', '512')).toBe(
       '/packs/common/aaa111/characters/hero_m/tex/512/skin.ktx2',
     );
+  });
+
+  it('a held pack answers isHeld for its files until it is released', () => {
+    const loader = new PackLoader({ index: index([common()]) });
+    const file = 'characters/hero_m/hero_m.glb';
+    expect(loader.isHeld(file)).toBe(false);
+    loader.hold('common');
+    expect(loader.isHeld(file)).toBe(true);
+    expect(loader.isHeld('characters/nobody/nobody.glb')).toBe(false);
+    loader.release('common');
+    expect(loader.isHeld(file)).toBe(false);
   });
 
   it('rewrites loader URLs to the tier and its host', () => {
@@ -441,5 +454,49 @@ describe('pack cache pruning (ADR 0010 §5)', () => {
     });
     expect(await new PackLoader({ index: null, caches: api }).clearDownloaded()).toBe(2);
     expect([...store.keys()]).toEqual(['arc-shell-1']);
+  });
+});
+
+describe('ART-26: a glb in one pack pointing into another', () => {
+  it('rewrite sends a file the named pack does not hold to the pack that does (by asset key)', () => {
+    const starter: PackSummary = {
+      ...summary('common', 10, { '512': 5, '1k': 5 }),
+      hash: 'aaa111',
+      provides: ['shared/fabric', 'characters/hero_m'],
+    };
+    const cast: PackSummary = {
+      ...summary('cast', 10, { '512': 5, '1k': 5 }),
+      hash: 'bbb222',
+      requires: ['common'],
+      provides: ['pools/militia-man', 'characters/pool_m09'],
+    };
+    const loader = new PackLoader({
+      index: { format: 1, blobOrigin: null, packs: [starter, cast] },
+    });
+    // The cast glb's relative `../../../shared/fabric/tex/1k/wool.ktx2` resolves under cast; fabric is the starter's.
+    expect(
+      loader.rewrite(
+        'http://localhost:4280/packs/cast/bbb222/shared/fabric/tex/1k/wool.ktx2',
+        '512',
+      ),
+    ).toBe('/packs/common/aaa111/shared/fabric/tex/512/wool.ktx2');
+    // three joins a relative texture path without resolving the dots; the loader does.
+    expect(
+      loader.rewrite(
+        'http://localhost:4280/packs/cast/bbb222/outfits/x/hero_m/../../../shared/fabric/tex/1k/wool.ktx2',
+        '512',
+      ),
+    ).toBe('/packs/common/aaa111/shared/fabric/tex/512/wool.ktx2');
+    // A file the named pack does hold stays where it is.
+    expect(
+      loader.rewrite(
+        'http://localhost:4280/packs/cast/bbb222/characters/pool_m09/tex/1k/skin.ktx2',
+        '1k',
+      ),
+    ).toBe('/packs/cast/bbb222/characters/pool_m09/tex/1k/skin.ktx2');
+    // A key no pack holds is left alone (a 404 stays a 404 and falls back as before).
+    expect(
+      loader.rewrite('http://localhost:4280/packs/cast/bbb222/nowhere/x/tex/1k/a.ktx2', '512'),
+    ).toBe('/packs/cast/bbb222/nowhere/x/tex/512/a.ktx2');
   });
 });

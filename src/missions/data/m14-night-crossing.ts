@@ -20,6 +20,7 @@ import type {
   Weather,
   ZoneDef,
 } from '../schema';
+import { splitCaptions } from './split-captions';
 
 /**
  * M14, The Night Crossing (night of 29 and 30 August 1776, Brooklyn ferry). Source of truth for
@@ -751,7 +752,7 @@ const groups: GroupDef[] = [
     character: 'militia-man',
     count: 6,
     formation: 'column',
-    spawn: at(480, 18, 270),
+    spawn: at(482.5, 19, 270),
     behavior: 'column-march:p-column-1',
   },
   {
@@ -1009,6 +1010,7 @@ const choices: MissionDef['choices'] = [
         id: 'thirty',
         label: 'Thirty, and no more',
         tone: 'heroic',
+        historical: true,
         gradeWeight: 1,
         summary: 'You took thirty men and no more.',
         do: [say('d-load-30'), setFlag('n2-done'), setFlag('dry-ok'), setFlag('load', 30)],
@@ -1095,7 +1097,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: -0.25,
         summary: 'You stayed ashore to see to the unloading.',
-        do: [say('d-stay'), setFlag('n4-done'), cutscene('c-end-ashore'), end('o-pass-ashore')],
+        do: [say('d-stay'), setFlag('n4-done')],
       },
       {
         id: 'go',
@@ -1103,7 +1105,7 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: 0,
         summary: 'You took the boat and left.',
-        do: [say('d-go'), setFlag('n4-done'), cutscene('c-deserted'), end('o-wi-deserted')],
+        do: [say('d-go'), setFlag('n4-done')],
       },
     ],
     hesitate: {
@@ -1167,6 +1169,7 @@ const choices: MissionDef['choices'] = [
         id: 'douse',
         label: 'Put it out',
         tone: 'neutral',
+        historical: true,
         gradeWeight: -0.5,
         summary: 'You put the lantern out.',
         do: [say('d-douse'), setFlag('lantern-out'), sound('snd-lantern-clink')],
@@ -1185,7 +1188,7 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: 0,
         summary: 'You left the lantern burning.',
-        do: [say('d-keep'), cutscene('c-lantern'), end('o-wi-lantern')],
+        do: [say('d-keep')],
       },
     ],
     hesitate: {
@@ -1205,6 +1208,11 @@ const choices: MissionDef['choices'] = [
 // ---------------------------------------------------------------------------
 
 const triggers: MissionDef['triggers'] = [
+  // The three endings that follow a spoken answer (N4 stay, N4 go, the lantern kept) start their
+  // cutscene when that answer has been heard, so the two sets of captions do not stack.
+  { id: 'tr-end-stay', when: done('d-stay'), do: [cutscene('c-end-ashore'), end('o-pass-ashore')] },
+  { id: 'tr-end-go', when: done('d-go'), do: [cutscene('c-deserted'), end('o-wi-deserted')] },
+  { id: 'tr-end-keep', when: done('d-keep'), do: [cutscene('c-lantern'), end('o-wi-lantern')] },
   // --- Beat 1, phase A: the stairs and the gale ---
   {
     id: 'tr-start',
@@ -1283,9 +1291,10 @@ const triggers: MissionDef['triggers'] = [
       env(3, 23, 'clear'),
       checkpoint('cp-calm'),
       say('d-gale-card'),
-      say('d-calm-load'),
     ],
   },
+  // The aide speaks after the card, not over it.
+  { id: 'tr-calm-load', when: done('d-gale-card'), do: [say('d-calm-load')] },
   // --- Beat 2, phase B: the calm and the one full crossing ---
   {
     id: 'tr-boat-2',
@@ -1472,7 +1481,7 @@ export const M14: MissionDef = {
   intro: { cutscene: 'c-intro', seconds: INTRO_SECONDS },
   actors,
   groups,
-  dialogue,
+  dialogue: splitCaptions(dialogue),
   cutscenes,
   objectives,
   choices,
@@ -1555,7 +1564,10 @@ export const M14: MissionDef = {
   historyNotes: {
     whatHappened: WHAT_HAPPENED,
     dramatized: DRAMATIZED,
-    limits: LIMITS,
+    limits: [
+      ...LIMITS,
+      'What "historical" means at the load and the lantern. No source records how many men a boat carried on this night or what a boatman did with a lantern, so the option marked historical there, thirty aboard, and putting the lantern out,, is the likeliest reading and not an act on record. The game does not say it happened to you.',
+    ],
     sources: SOURCES,
   },
 };

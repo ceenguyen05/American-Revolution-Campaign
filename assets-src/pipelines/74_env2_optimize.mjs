@@ -12,6 +12,11 @@ import { loadGltfSdk } from './common/tools.mjs';
 import { packGlb, hexToLinear } from './common/env_glb.mjs';
 import { begin, done, fail, getEntry, key } from './common/art12_state.mjs';
 import { SHARED, TIERS, loadLibrary, loadSpecs, texFile } from './common/art12_lib.mjs';
+import { lodReduce } from './common/lodreduce.mjs';
+
+// ART-33: classes whose LOD1 and LOD2 get fewer materials (common/lodreduce.mjs)
+const LOD_REDUCE = new Set(['building', 'tavern', 'barn', 'logcabin', 'ruin', 'ruinbig', 'belfry', 'landmark', 'hut']);
+const LOD_COLOURS = path.join(SPECS_DIR, 'env', 'lod_colours.json');
 
 const KNOWN = new Set(['IMAGE_UNRECOGNIZED_FORMAT', 'VALUE_NOT_IN_LIST', 'MESH_PRIMITIVE_GENERATED_TANGENT_SPACE']);
 async function main() {
@@ -33,7 +38,7 @@ async function main() {
   const relLib = path.relative(outDir, libOut).split(path.sep).join('/');
   const k = key('optimize', id);
   const self = new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
-  const hash = await inputsHash([inGlb, ...lib.files, path.join(SPECS_DIR, 'env', 'budgets2.json'), self], { id, flat: JSON.stringify(flat), set: spec.set ?? 'lexington' });
+  const hash = await inputsHash([inGlb, ...lib.files, path.join(SPECS_DIR, 'env', 'budgets2.json'), LOD_COLOURS, path.join(path.dirname(self), 'common', 'lodreduce.mjs'), self], { id, flat: JSON.stringify(flat), set: spec.set ?? 'lexington' });
   const fresh = !argv.includes('--force') && (await entryIsFresh(getEntry(k), hash));
   if (fresh) { log(`74_env2_optimize: ${id} fresh`); return; }
   begin(k, hash);
@@ -98,6 +103,8 @@ async function main() {
       if (L.maps.emissive) { mat.setEmissiveTexture(texture(`${tex}_emissive`)); mat.setEmissiveFactor([0, 0, 0]); files.add(`${tex}_emissive`); }
       matReport.push({ material: mat.getName(), texture: tex, paint: paint ?? null, hex, baseColorFactor: factor.map((x) => +x.toFixed(4)) });
     }
+    let lodDraws = null;
+    if (LOD_REDUCE.has(spec.budget)) lodDraws = lodReduce(doc, root, { lib, flat, colours: readJson(LOD_COLOURS) }).draws;
     for (const t of root.listTextures()) if (!texCache.has(t.getName())) t.dispose();
     if (root.listTextures().length > 0) doc.createExtension(KHRTextureBasisu).setRequired(true);
     await doc.transform(prune());
@@ -131,13 +138,14 @@ async function main() {
     const real = warnings.filter((x) => !(KNOWN.has(x.code) && (x.code !== 'VALUE_NOT_IN_LIST' || x.message.includes('image/ktx2'))));
     const failures = [];
     budget.trisPerLod.forEach((cap, i) => { const l = lods.find((x) => x.lod === i); if (cap > 0 && l && l.tris > cap) failures.push(`LOD${i} ${l.tris} tris > ${cap}`); });
-    const materials = root.listMaterials().length;
+    const materials = root.listMaterials().filter((m) => m.getName() !== 'env_lodflat' && !m.getName().endsWith('_lod1')).length; // ART-33: the far-LOD flat material is not counted against the asset's cap
     if (materials > budget.maxMaterials) failures.push(`${materials} materials > ${budget.maxMaterials}`);
     if (glb.length > budget.maxGlbBytes) failures.push(`glb ${glb.length} bytes > ${budget.maxGlbBytes}`);
     if (issues.numErrors > 0) failures.push(`glTF validation: ${issues.numErrors} error(s)`);
     const sizes = (tier) => [...used].reduce((n, tx) => n + Object.values(lib.materials[tx].maps).reduce((m, s) => m + (s[tier]?.bytes ?? 0), 0), 0);
     const texBytes = Object.fromEntries(TIERS.map((t) => [t, sizes(t)]));
     const out = { id, title: spec.title, set: spec.set ?? 'lexington', class: spec.budget, glbBytes: glb.length, glbCap: budget.maxGlbBytes, texturesUsed: [...used], textureFiles: [...files], sharedTextureBytesPerTier: texBytes, lods: lods.map((l) => ({ ...l, cap: budget.trisPerLod[l.lod] })), parts, materials: { count: materials, cap: budget.maxMaterials, list: matReport }, validation: { errors: issues.numErrors, warnings: real.length, knownKtx2ValidatorLimits: warnings.length - real.length }, bbox: build.bbox, anchors: build.anchors, colliders: build.colliders, extra: build.extra ?? null, ok: failures.length === 0, failures };
+    if (lodDraws) out.lodDraws = lodDraws; // ART-33: draws per LOD before and after the far-LOD material reduction
     const reportPath = path.join(outDir, `${id}.budget.json`);
     writeFileSync(reportPath, `${JSON.stringify(out, null, 2)}\n`);
     log(`  ${id}: LOD tris ${lods.map((l) => l.tris).join('/')} (cap ${budget.trisPerLod.join('/')}), draws ${lods.map((l) => l.draws).join('/')}, glb ${(glb.length / 1024).toFixed(1)} KB, materials ${materials}, validation ${issues.numErrors}e/${real.length}w`);

@@ -16,8 +16,10 @@ import {
  *
  * PLACEHOLDER KIT: location set 7 (`set-07-delaware`) is not built, so this layout borrows from the
  * Lexington and frontier kits (farmhouses, rail fences, apple and oak trees, the plank bridge).
- * Art needs for the real set: a summer foliage kit and a hedgerow, a six-pounder (the three guns of
- * the script have no kit yet, so none are placed), a wagon, a tent for the aid station, a cornfield.
+ * Art needs for the real set: a summer foliage kit and a hedgerow, a wagon, a tent for the aid
+ * station, a cornfield. The three six-pounders use the placeholder `gun` prop (one rigid model for
+ * now; Art is splitting it for recoil), set 4 to 5 m east of each crew's centre so the crew stands
+ * at the trail and the muzzle points east over the fence line (docs/research/gun-drill-spec.md).
  *
  * THE LEVEL-SIDE LIMIT (`z-front-of-guns`): an invisible block runs along x = -186 across the whole
  * window, east of the guns, with an open gap where the retreat path crosses it (z -18 to -2: the
@@ -106,7 +108,9 @@ const SCATTERED = keepClearOf(
 );
 
 export const MONMOUTH_M19: LevelLayout = {
+  beds: [{ sound: 'snd-woods-day' }],
   terrain: 'set-07-delaware-m4',
+  packs: ['set-07-delaware', 'set-05-lexington', 'set-03-frontier'],
   relief: 0.22,
   seed: 'terrain-delaware-m4',
   water: { level: 0.5 },
@@ -288,6 +292,11 @@ export const MONMOUTH_M19: LevelLayout = {
   ],
 
   props: [
+    // The three guns of the script (crews `g-crew1` at (-224, 15), `g-crew2` at (-223, -45) and
+    // `g-crew3` at (-220, 75)). The muzzle points to -Z at rotY 0, so rotY -PI/2 faces east.
+    { kind: 'gun', x: -219, z: 15, rotY: -Math.PI / 2 },
+    { kind: 'gun', x: -218, z: -45, rotY: -Math.PI / 2 + 0.06 },
+    { kind: 'gun', x: -215, z: 75, rotY: -Math.PI / 2 - 0.05 },
     // The spring behind the ridge (zone `z-spring`, `z-start`): a trough to fill from.
     { kind: 'trough', x: -268, z: -6, rotY: 0.4 },
     // The ammunition wagons (`z-wagons`) are carts; the wounded lie on bundles of blankets
