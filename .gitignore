@@ -10,7 +10,8 @@ playwright-report/
 playwright/.cache/
 coverage/
 
-# Raw source art: never commit or ship (see brief §9)
+# Raw source art: never commit or ship (see brief §9, docs/WORKFLOW.md).
+# It lives on the laptop; the Jetson gets what it needs by scp (tools/sync/).
 assets-src/**
 !assets-src/
 !assets-src/README.md
@@ -79,10 +80,31 @@ npm-debug.log*
 .vscode/
 *.code-workspace
 
-# Local AI-tooling and process files (kept out of the public repo)
-.claude/
-CLAUDE.md
-AGENTS.md
-docs/NEW-SESSION-PROMPT.md
-docs/NVIDIA-SESSION-PROMPT.md
-docs/workers/
+# Session and worker files ARE tracked so both machines share the same rules
+# (AGENTS.md, CLAUDE.md, .claude/agents, docs/workers, docs/prompts). Only local settings stay out.
+.claude/*
+!.claude/agents/
+
+# Per-machine files (docs/WORKFLOW.md): never commit these
+playwright.jetson.config.ts
+playwright.laptop.config.ts
+.jetson/
+.laptop/
+jetson-transfer/
+transfer/
+*.local.*
+.env.local
+
+# Art source never goes through git (ADR 0010, docs/WORKFLOW.md). It lives on the laptop;
+# the Jetson gets what it needs by scp (tools/sync/). Also keep model weights and caches out.
+*.pyc
+*.onnx
+*.pth
+*.pt
+*.safetensors
+*.ckpt
+*.npz
+.cache/
+.npm-cache/
+.nvm/
+.pnpm-store/
