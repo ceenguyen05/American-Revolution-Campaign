@@ -837,7 +837,13 @@ const choices: MissionDef['choices'] = [
         tone: 'heroic',
         gradeWeight: 1,
         summary: 'You gave your canteen to the wounded man.',
-        do: [say('d-n2-give'), thirst(0.12), objectiveOn('o-water'), setFlag('gave'), setFlag('n2-done')],
+        do: [
+          say('d-n2-give'),
+          thirst(0.12),
+          objectiveOn('o-water'),
+          setFlag('gave'),
+          setFlag('n2-done'),
+        ],
       },
       {
         id: 'keep',
@@ -874,7 +880,13 @@ const choices: MissionDef['choices'] = [
         tone: 'heroic',
         gradeWeight: 1,
         summary: 'You volunteered for a post with the soldiers.',
-        do: [say('d-n3-post'), objectiveOn('o-post'), setFlag('stood'), sound('snd-night-hill'), setFlag('n3-done')],
+        do: [
+          say('d-n3-post'),
+          objectiveOn('o-post'),
+          setFlag('stood'),
+          sound('snd-night-hill'),
+          setFlag('n3-done'),
+        ],
       },
       {
         id: 'rest',

@@ -152,6 +152,10 @@ export class LocoBlender {
   stanceFadeSeconds = 0.25;
   /** Directions with a slot ladder (sorted, 0 included); empty without `loco_dir` clips. */
   readonly dirAngles: readonly number[];
+  /** Per-character multiplier on the moving cycle rate (variation; 1 = the clip's pace). */
+  rateScale = 1;
+  /** Per-character multiplier on idle playback speed (variation). */
+  idleRate = 1;
 
   /** Per direction slot: [stand ladder, crouch ladder]; slot `fwdSlot` is the speed ladder. */
   private readonly slots: Array<[SlotLadder, SlotLadder]> = [];
@@ -288,7 +292,7 @@ export class LocoBlender {
       fSum += (cl.weight * cl.rate) / cl.duration;
       if (!lead || cl.weight > lead.weight) lead = cl;
     }
-    const freq = wSum > 0 ? fSum / wSum : 0;
+    const freq = wSum > 0 ? (fSum / wSum) * this.rateScale : 0;
     // Legacy reverse (no direction slots): the whole cycle runs backwards.
     const back = !dirW && input.reverse === true;
     this.phase = frac(this.phase + (back ? -1 : 1) * freq * dt);
@@ -302,11 +306,28 @@ export class LocoBlender {
         cl.time = frac((cl.reversed ? -this.phase : this.phase) + cl.syncPhase) * cl.duration;
       else {
         // Idles run on their own clock, only while they show.
-        if (cl.weight > 0) cl.time = (cl.time + dt) % cl.duration;
+        if (cl.weight > 0) cl.time = (cl.time + dt * this.idleRate) % cl.duration;
         if (!heaviest || cl.weight > heaviest.weight) heaviest = cl;
       }
     }
     if (heaviest && (!lead || heaviest.weight > lead.weight)) this.leader = heaviest.name;
+  }
+
+  /**
+   * Makes this blender differ from its neighbours (a crowd must not move in unison): a seed in
+   * 0..1 sets where each idle clip starts and how fast it runs (+-8 %), a small offset of the
+   * walking phase (+-`phaseSpread` of a cycle, so a marching file keeps its cadence but is not
+   * a mirror image), and a pace within +-`rateSpread` (the foot plant is out by at most that).
+   * Seed 0.5 with zero spreads is the neutral character.
+   */
+  vary(seed: number, phaseSpread = 0.08, rateSpread = 0.025): void {
+    const u = (k: number): number => frac(seed * k + 0.137 * k);
+    this.phase = frac((u(1) - 0.5) * 2 * phaseSpread);
+    this.rateScale = 1 + (u(3.7) - 0.5) * 2 * rateSpread;
+    this.idleRate = 1 + (u(7.3) - 0.5) * 0.16;
+    this.clips.forEach((cl, i) => {
+      if (cl.speed <= 0) cl.time = frac(u(11.1 + i)) * cl.duration;
+    });
   }
 
   /** Sum of weights (1 when a ladder is present; for tests). */

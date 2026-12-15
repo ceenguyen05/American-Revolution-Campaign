@@ -43,6 +43,15 @@ const ELM_BROOK: readonly Point[] = [
   v(-103, 330),
 ];
 
+/**
+ * Percy's two six-pounders on the rise east of the road (`g-percy-guns`, crew at (308, 2)),
+ * muzzles west down the road toward Smith's column. The prop's muzzle is +Z at rotY 0.
+ */
+const PERCY_GUNS: LandmarkPlacement[] = [
+  { id: 'pr_gun_6pdr', x: 308, z: 10, rotY: -Math.PI / 2 + 0.05, pad: 4 },
+  { id: 'pr_gun_6pdr', x: 308, z: -6, rotY: -Math.PI / 2 - 0.04, pad: 4 },
+];
+
 const FIXED: LandmarkPlacement[] = [
   // The small plank bridge at Meriam's Corner (script (-99, 3)), the road crossing the brook.
   {
@@ -137,7 +146,7 @@ export const BATTLE_ROAD_M4: LevelLayout = {
     { x: 300, z: -2, r: 60, height: 5 },
   ],
 
-  landmarks: [...FIXED, ...ROAD_HOUSES, ...BOULDERS],
+  landmarks: [...FIXED, ...ROAD_HOUSES, ...BOULDERS, ...PERCY_GUNS],
 
   walls: [
     // Stone walls along the Bay Road, both sides, west of the Corner and between the hills.

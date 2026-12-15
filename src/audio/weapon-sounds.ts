@@ -37,6 +37,8 @@ export const SOUND_IMPACT_GROUND = 'wpn-impact-ground';
 /** E-19 butt stroke: swing on `weapon.melee` phase `swing`, blow on `weapon.meleeHit`. */
 export const SOUND_BUTT_SWING = 'wpn-butt-swing';
 export const SOUND_BUTT_BLOW = 'wpn-butt-blow';
+/** E-31: a mounted man's cut (`weapon.melee` with `weapon: 'sabre'`). */
+export const SOUND_SABRE_SWING = 'wpn-sabre-swing';
 /** E-24 bayonet: `weapon.bayonet` phase `fixing` (steel on the muzzle) and `removing` (drawn off). */
 export const SOUND_BAYONET_FIX = 'wpn-bayonet-fix';
 export const SOUND_BAYONET_REMOVE = 'wpn-bayonet-remove';
@@ -53,6 +55,7 @@ export function weaponSoundIds(): string[] {
       SOUND_IMPACT_GROUND,
       SOUND_BUTT_SWING,
       SOUND_BUTT_BLOW,
+      SOUND_SABRE_SWING,
       SOUND_BAYONET_FIX,
       SOUND_BAYONET_REMOVE,
       ...Object.values(STAGE_SOUNDS),

@@ -516,6 +516,31 @@ export class CharacterController {
     this.placeBody(true);
   }
 
+  /**
+   * Moves the feet sideways by (dx, dz) outside the walking step: a soft push from something
+   * that has no collider (another man's personal space). A move into a wall or other solid is
+   * cut to the part that is clear (the whole, then each axis alone, then none), so it can never
+   * put the capsule inside geometry. Returns the distance moved.
+   */
+  nudge(dx: number, dz: number): number {
+    const s = this.state;
+    if (s.mantle || (dx === 0 && dz === 0)) return 0;
+    const f = s.feet;
+    const hh = this.halfHeight;
+    let mx = dx;
+    let mz = dz;
+    if (!this.capsuleClear(f.x + mx, f.y, f.z + mz, hh)) {
+      if (dx !== 0 && this.capsuleClear(f.x + dx, f.y, f.z, hh)) mz = 0;
+      else if (dz !== 0 && this.capsuleClear(f.x, f.y, f.z + dz, hh)) mx = 0;
+      else return 0;
+    }
+    f.x += mx;
+    f.z += mz;
+    this.restSteps = 0;
+    this.placeBody(false);
+    return Math.hypot(mx, mz);
+  }
+
   /** True when the standing capsule fits where the character is. */
   canStand(): boolean {
     const t = this.tuning;

@@ -1046,7 +1046,13 @@ const choices: MissionDef['choices'] = [
         tone: 'heroic',
         gradeWeight: 1,
         summary: 'You signed for five years in a town shop.',
-        do: [say('d-n4-shop'), objectiveOn('o-trade'), setFlag('trade'), setFlag('route-shop'), setFlag('signed')],
+        do: [
+          say('d-n4-shop'),
+          objectiveOn('o-trade'),
+          setFlag('trade'),
+          setFlag('route-shop'),
+          setFlag('signed'),
+        ],
       },
       {
         id: 'farm',

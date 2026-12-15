@@ -63,10 +63,11 @@ const MUZZLE_Z = GUN_POINTS.muzzle.z;
 const BORE = GUN_POINTS.bore;
 
 /** The staff lies on the ground beside the muzzle man's clear station while the piece is primed and fired. */
-const LAID = { tipX: 2.0, tipZ: -1.5, baseZ: -3.9 } as const;
-/** Linstock raised in the commander's hand, and held to the vent. */
-const LS_RAISED = { bx: 0.5, by: 1.1, bz: 2.35, tx: 0.35, ty: 2.2, tz: 2.2 } as const;
-const LS_FIRE = { bx: 0.85, by: 1.15, bz: 1.1, tx: 0, ty: 1.08, tz: 0.36 } as const;
+const LAID = { tipX: 2.1, tipZ: -0.6, baseZ: -3.0 } as const;
+/** Linstock raised in the commander's hand, held to the vent, and drawn back from the recoil. */
+const LS_RAISED = { bx: 0.75, by: 1.0, bz: 2.6, tx: 0.65, ty: 2.1, tz: 2.45 } as const;
+const LS_FIRE = { bx: 1.12, by: 1.18, bz: 0.95, tx: 0.03, ty: 1.17, tz: 0.5 } as const;
+const LS_BACK = { bx: 1.4, by: 1.0, bz: 1.15, tx: 1.55, ty: 2.1, tz: 1.05 } as const;
 
 export class GunDrill {
   /** Seconds of the timeline run per real second (a crew under fire runs at a quarter). */
@@ -184,7 +185,12 @@ export class GunDrill {
       const before = this.stageT;
       this.stageT += to;
       left -= to;
-      if (this.stage === 'fire' && !this.fired && before < TOUCH_OFF_AT && this.stageT >= TOUCH_OFF_AT) {
+      if (
+        this.stage === 'fire' &&
+        !this.fired &&
+        before < TOUCH_OFF_AT &&
+        this.stageT >= TOUCH_OFF_AT
+      ) {
         this.fired = true;
         this.sinceFire = 0;
         this.rounds++;
@@ -223,6 +229,13 @@ export class GunDrill {
     return out * (1 - ret);
   }
 
+  /** The tube's kick on its trunnions, 0..1 (up and back within `RECOIL.nodSeconds`). */
+  get nod01(): number {
+    if (!this.fired) return 0;
+    const x = this.sinceFire / RECOIL.nodSeconds;
+    return x >= 1 ? 0 : Math.sin(Math.PI * Math.sqrt(x));
+  }
+
   /** Seconds since the muzzle flash began while it is lit, else -1. */
   get flashAge(): number {
     return this.fired && this.sinceFire < 0.5 ? this.sinceFire : -1;
@@ -240,7 +253,12 @@ export class GunDrill {
     switch (this.stage) {
       case 'sponge':
         lay = 1 - smooth(u / 0.12);
-        depth = u < 0.18 ? 1.3 * smooth(u / 0.18) : u < 0.82 ? 1.3 : 1.3 * (1 - smooth((u - 0.82) / 0.18));
+        depth =
+          u < 0.18
+            ? 1.3 * smooth(u / 0.18)
+            : u < 0.82
+              ? 1.3
+              : 1.3 * (1 - smooth((u - 0.82) / 0.18));
         break;
       case 'load':
         lay = 0;
@@ -248,9 +266,9 @@ export class GunDrill {
         if (u < 0.3) {
           out.cartridgeOn = true;
           const k = smooth((u - 0.15) / 0.15);
-          out.cartridge.x = lerp(0.2, 0, k);
+          out.cartridge.x = lerp(0.28, 0, k);
           out.cartridge.y = lerp(1.05, BORE, k);
-          out.cartridge.z = lerp(-2.0, MUZZLE_Z - 0.03, k);
+          out.cartridge.z = lerp(MUZZLE_Z - 0.55, MUZZLE_Z - 0.03, k);
         } else if (u < 0.8) {
           const x = (u - 0.3) / 0.25;
           // Two strokes: down the bore and back.
@@ -265,10 +283,10 @@ export class GunDrill {
         break;
       case 'fire':
         if (t < TOUCH_OFF_AT) this.linstock(out, LS_RAISED, LS_FIRE, smooth(t / TOUCH_OFF_AT));
-        else this.linstock(out, LS_FIRE, LS_FIRE, 0);
+        else this.linstock(out, LS_FIRE, LS_BACK, smooth((t - TOUCH_OFF_AT) / 0.2));
         break;
       case 'runup':
-        if (t < 0.8) this.linstock(out, LS_FIRE, LS_RAISED, smooth(t / 0.6));
+        if (t < 0.6) this.linstock(out, LS_BACK, LS_RAISED, smooth(t / 0.6));
         break;
     }
     out.staffDepth = depth;

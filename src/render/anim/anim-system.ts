@@ -36,6 +36,8 @@ export interface AnimLodSettings {
   ikDistance: number;
   /** NPC shadows within this distance. */
   shadowDistance: number;
+  /** Breathing and head life (life.ts) within this distance; a fall plays at any distance. */
+  lifeDistance: number;
 }
 
 export function lodSettingsFor(preset: QualityPreset): AnimLodSettings {
@@ -47,6 +49,7 @@ export function lodSettingsFor(preset: QualityPreset): AnimLodSettings {
         quarterRateDistance: 40,
         ikDistance: 10,
         shadowDistance: preset.shadows.npcCastDistance || 25,
+        lifeDistance: 14,
       };
     case 'medium':
       return {
@@ -55,6 +58,7 @@ export function lodSettingsFor(preset: QualityPreset): AnimLodSettings {
         quarterRateDistance: 60,
         ikDistance: 15,
         shadowDistance: 50,
+        lifeDistance: 30,
       };
     default:
       return {
@@ -63,6 +67,7 @@ export function lodSettingsFor(preset: QualityPreset): AnimLodSettings {
         quarterRateDistance: 90,
         ikDistance: 15,
         shadowDistance: 80,
+        lifeDistance: 45,
       };
   }
 }
@@ -131,6 +136,8 @@ export class AnimSystem {
     npcShadows: true,
     /** Lock NPC LOD (-1 = by distance). */
     lockLod: -1,
+    /** Procedural life (breathing, head, collapse) for NPCs; off isolates its cost. */
+    life: true,
     /** Skip all updates (poses freeze): isolates the mixer cost from the GPU cost. */
     paused: false,
     /** E-11c: hide off-screen NPCs past their shadow range (no draw calls for them). */
@@ -160,6 +167,12 @@ export class AnimSystem {
       distance: 0,
       culled: false,
     };
+    // The player's own body keeps its pose to the clips (its head is the camera's).
+    if (e.focus && ch.life) ch.life.enabled = false;
+    if (e.focus) {
+      ch.blender.vary(0.5, 0, 0);
+      ch.blender.idleRate = 1;
+    }
     this.entries.push(e);
     return () => {
       const i = this.entries.indexOf(e);
@@ -263,6 +276,8 @@ export class AnimSystem {
         // pose), so an off-screen man would still be submitted. Hide him unless his shadow can
         // fall into view.
         ch.root.visible = dbg.hideCulled ? !(e.culled && d > L.shadowDistance) : true;
+        ch.lifeNear = d < L.lifeDistance;
+        if (ch.life) ch.life.enabled = dbg.life;
         ch.footIkEnabled = dbg.npcIk && ch.footIk !== null && d < L.ikDistance;
         // Off screen: hold the pose. Far: every other frame.
         if (e.culled) {
@@ -440,6 +455,11 @@ export class AnimSystem {
       'hide off-screen',
       () => this.debug.hideCulled,
       (v) => (this.debug.hideCulled = v),
+    );
+    npc.toggle(
+      'procedural life',
+      () => this.debug.life,
+      (v) => (this.debug.life = v),
     );
     npc.toggle(
       'pause updates',

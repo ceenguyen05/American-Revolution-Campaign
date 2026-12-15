@@ -128,7 +128,12 @@ export function summarizeSamples(samples: readonly number[]): SampleSummary {
 
 /** Classes whose measured time is scored with the integrated-GPU bias. */
 export function isIntegrated(gpuClass: GpuClass): boolean {
-  return gpuClass === 'igpu-legacy' || gpuClass === 'igpu-modern' || gpuClass === 'unknown';
+  return (
+    gpuClass === 'igpu-legacy' ||
+    gpuClass === 'igpu-modern' ||
+    gpuClass === 'tegra' ||
+    gpuClass === 'unknown'
+  );
 }
 
 export interface BenchScore {

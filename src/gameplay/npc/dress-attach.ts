@@ -25,7 +25,7 @@ import { loadPoseSet } from '../../render/anim/pose-clips';
 import type { MissionDef } from '../../missions/schema';
 import type { WebGPURenderer, Scene } from 'three/webgpu';
 import { LookBook, poolManifestPaths } from './looks';
-import { shadowBudgetFor } from './crowd-tiers';
+import { crowdCapFor, dressRangeFor, shadowBudgetFor } from './crowd-tiers';
 import { DressedCrowd } from './npc-dressed';
 import type { NpcView } from './npc-view';
 import { PoolDresser } from './pool-dress';
@@ -175,11 +175,13 @@ export async function attachDressed(
       fullRig: ctx.preset.npcs.fullRig,
       midLod: ctx.preset.npcs.midLod,
       shadows: shadowBudgetFor(ctx.preset.id),
-      crowd: ctx.preset.npcs.crowd,
+      crowd: crowdCapFor(ctx.preset.id, ctx.preset.npcs.crowd),
+      dressRange: dressRangeFor(ctx.preset.id),
     },
   });
   // Start every head and the outfit loading now; men are dressed as their files arrive.
   for (const entry of looks.allEntries()) dresser.preload(entry, entry.id.split('/')[0]!);
+  crowd.primeKinds(looks.allEntries());
   const e = ctx.engine;
   if (warm) crowd.onDispose.push(() => warm.dispose());
   crowd.onDispose.push(
@@ -201,6 +203,8 @@ export async function attachDressed(
         case 'governor':
           crowd.governor = Boolean(value);
           return crowd.view();
+        case 'parts':
+          return crowd.partsDump();
         case 'looks':
           return looks.describe();
         case 'attach': {

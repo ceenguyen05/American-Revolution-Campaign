@@ -52,6 +52,7 @@ import {
   type FpManifest,
 } from './fp-contract';
 import { FpDriver, type FpFrameInput } from './fp-driver';
+import { FpMotion } from './fp-motion';
 
 /** Skin tone of the hands and forearms (sRGB), the colour the ART-09 check sheets use. */
 export const FP_SKIN_TONE = 0xc58f72;
@@ -146,11 +147,14 @@ export interface FpAnchors {
 }
 
 const DEG = Math.PI / 180;
+const r4 = (v: number): number => Math.round(v * 10000) / 10000;
 const ZERO3: [number, number, number] = [0, 0, 0];
 
 export class FpView {
   readonly root = new Group();
   readonly driver: FpDriver;
+  /** Weight on the view-model: lag, walking bob, breathing, recoil (`motion.scale` 0 turns it off). */
+  readonly motion = new FpMotion();
   /** The mounts the muzzle flash and pan flash hang on (children of `prop_gun`). */
   readonly muzzleMount = new Object3D();
   readonly panMount = new Object3D();
@@ -181,6 +185,7 @@ export class FpView {
   private ownDepthOn: boolean;
   private readonly depthScale: number;
   private dipRad = 0;
+  private shots = 0;
   private parked = false;
   private skinTone: MeshStandardNodeMaterial | null = null;
   private outfitToken = 0;
@@ -267,6 +272,7 @@ export class FpView {
 
   onShot(): void {
     this.driver.onShot();
+    this.motion.recoil(1, this.shots++ % 2 === 0 ? 1 : -1);
   }
 
   get ownDepth(): boolean {
@@ -307,7 +313,21 @@ export class FpView {
       if (ev.type === 'swap') this.swapGun(ev.variant);
     }
     this.dipRad = dipRad;
-    this.tilt.rotation.x = dipRad;
+    // The piece has weight: it trails the camera, bobs on its own beat and kicks on a shot.
+    const cam = this.options.camera;
+    const sway = this.motion.update(
+      simDt,
+      {
+        x: cam.position.x,
+        y: cam.position.y,
+        z: cam.position.z,
+        yaw: cam.rotation.y,
+        pitch: cam.rotation.x,
+      },
+      input.aim,
+    );
+    this.tilt.position.set(sway.x, sway.y, sway.z);
+    this.tilt.rotation.set(dipRad + sway.pitch, sway.yaw, sway.roll);
     const bayonet = d.bayonetFixed;
     for (const n of this.bayonetNodes) n.visible = bayonet;
     this.apply();
@@ -346,6 +366,17 @@ export class FpView {
       dipDeg: Math.round(((this.dipRad * 180) / Math.PI) * 10) / 10,
       armsLoads: this.armsLoads,
       gunLoads: this.gunLoads,
+      motion: {
+        scale: this.motion.scale,
+        speed: Math.round(this.motion.speed * 100) / 100,
+        landings: this.motion.landings,
+        x: r4(this.motion.out.x),
+        y: r4(this.motion.out.y),
+        z: r4(this.motion.out.z),
+        pitch: r4(this.motion.out.pitch),
+        yaw: r4(this.motion.out.yaw),
+        roll: r4(this.motion.out.roll),
+      },
       driver: this.driver.state(),
     };
   }

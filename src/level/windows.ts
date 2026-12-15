@@ -1,20 +1,21 @@
 /**
  * Lit windows (L-01). A building the script marks lit gets its own copy of the `env_window`
  * material (the kit shares one per glb across every placed building) with a warm emissive on it:
- * colour (1.0, 0.62, 0.26), intensity about 2 at night. The window atlas carries an emissive map
+ * colour (1.0, 0.5, 0.16), intensity under 1 at night (higher clips to white). The window atlas carries an emissive map
  * for the panes, so the glow follows the panes; with no map the whole quad glows. Pure over
  * three.js objects, so a unit test can drive it without a renderer.
  */
 import type { Material, Mesh, Object3D } from 'three/webgpu';
 
 /** Warm candle colour of the emissive (linear). */
-export const WINDOW_GLOW: readonly [number, number, number] = [1.0, 0.62, 0.26];
+export const WINDOW_GLOW: readonly [number, number, number] = [1.0, 0.5, 0.16];
 /**
  * Emissive intensity at night. The brief's figure was about 2; with the grade and the AgX tone
  * map on Low the panes of a close facade clip to white at 2, so the warm colour only reads at
- * about 1 (checked on the Buckman Tavern front, intro shot 3).
+ * about 1 (checked on the Buckman Tavern front, intro shot 3). The panes still read white at 1
+ * under the night exposure, so it is 0.75 with a deeper amber.
  */
-export const WINDOW_NIGHT_INTENSITY = 1;
+export const WINDOW_NIGHT_INTENSITY = 0.75;
 /** What is left in full daylight: a candle behind glass is still a little warmer than the pane. */
 export const WINDOW_DAY_INTENSITY = 0.3;
 export const WINDOW_MATERIAL_NAME = 'env_window';

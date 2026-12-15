@@ -1,10 +1,15 @@
 /**
  * Web Audio backend: one AudioContext (created and resumed on the first user gesture), four
- * buses (master, music, sfx, ambient) with gain and mute, and a small voice pool that steals
- * the oldest voice when it is full. Written against the narrow `AudioContextLike` interface
- * below, so unit tests drive it with a fake context in node.
+ * buses (master, music, sfx, ambient) with gain and mute, a limiter on the master, and a small
+ * voice pool that steals the oldest voice when it is full (beds last). Repeats vary (several
+ * takes, a little pitch and level), a positional sound is duller and, for gunfire, later the
+ * farther it is, and a shared reverb answers for the place. Written against the narrow
+ * `AudioContextLike` interface below, so unit tests drive it with a fake context in node; the
+ * nodes beyond gain, panner and source are optional.
  */
-import { getRecipe, type BusName } from './sounds';
+import { makeRng } from './dsp';
+import { getRecipe, type BusName, type SoundRecipe } from './sounds';
+import { impulse, SPACES, type Space } from './space';
 
 // --- the slice of Web Audio this backend uses -------------------------------------------------
 
@@ -12,6 +17,7 @@ export interface ParamLike {
   value: number;
   setValueAtTime?(value: number, when: number): unknown;
   linearRampToValueAtTime?(value: number, when: number): unknown;
+  cancelScheduledValues?(when: number): unknown;
 }
 export interface NodeLike {
   connect(destination: unknown): unknown;
@@ -31,8 +37,24 @@ export interface PannerNodeLike extends NodeLike {
   positionZ?: ParamLike;
   setPosition?(x: number, y: number, z: number): void;
 }
+export interface BiquadLike extends NodeLike {
+  type: string;
+  frequency: ParamLike;
+  Q: ParamLike;
+}
+export interface CompressorLike extends NodeLike {
+  threshold: ParamLike;
+  knee: ParamLike;
+  ratio: ParamLike;
+  attack: ParamLike;
+  release: ParamLike;
+}
+export interface ConvolverLike extends NodeLike {
+  buffer: unknown;
+}
 export interface BufferSourceLike extends NodeLike {
   buffer: unknown;
+  playbackRate?: ParamLike;
   onended: (() => void) | null;
   start(when?: number): void;
   stop(when?: number): void;
@@ -66,6 +88,9 @@ export interface AudioContextLike {
   createPanner(): PannerNodeLike;
   createBufferSource(): BufferSourceLike;
   createBuffer(channels: number, length: number, sampleRate: number): AudioBufferLike;
+  createBiquadFilter?(): BiquadLike;
+  createDynamicsCompressor?(): CompressorLike;
+  createConvolver?(): ConvolverLike;
 }
 
 // --- public types -----------------------------------------------------------------------------
@@ -107,6 +132,17 @@ export interface PlayOptions {
   at?: string;
   gain?: number;
   source?: string;
+  /** Seconds to wait before it sounds (on top of any travel time). */
+  delay?: number;
+  /** Playback-rate multiplier (on top of the recipe's jitter). */
+  rate?: number;
+  /** Something solid stands between: quieter and much duller. */
+  occluded?: boolean;
+  /** Voices sharing a group are held to `groupCap`, the oldest of them giving way. */
+  group?: string;
+  groupCap?: number;
+  /** Footsteps and the like: counted in `tallies()`, left out of the request log. */
+  quiet?: boolean;
 }
 
 export interface BackendOptions {
@@ -116,6 +152,8 @@ export interface BackendOptions {
   lowQuality?: boolean;
   /** Voice cap; the oldest voice is stolen past it. Default 24. */
   maxVoices?: number;
+  /** Synthesise ahead of use in a worker (the real browser only; tests render on the spot). */
+  synthWorker?: boolean;
   /** Warnings for ids the library does not have; called once per id. */
   onMissing?: (id: string) => void;
 }
@@ -124,6 +162,17 @@ export const DEFAULT_MAX_VOICES = 24;
 const RECENT_KEEP = 10;
 const REQUEST_KEEP = 200;
 const STEAL_FADE = 0.015;
+const SOUND_SPEED = 343;
+const MAX_TRAVEL = 2.5;
+/** Air takes the top off beyond this many metres. */
+const AIR_FROM = 25;
+/** The limiter: holds the sum of a volley under full scale. */
+export const LIMITER = { threshold: -6, knee: 4, ratio: 12, attack: 0.002, release: 0.22 };
+/**
+ * Web Audio's compressor adds its own make-up gain; this takes it back off, so a quiet mix
+ * passes at its own level (measured in an OfflineAudioContext).
+ */
+export const LIMITER_TRIM = 0.74;
 
 interface Voice {
   readonly serial: number;
@@ -131,6 +180,7 @@ interface Voice {
   readonly bus: BusName;
   readonly source: BufferSourceLike;
   readonly nodes: NodeLike[];
+  readonly group: string | null;
   /** Set when the voice was ended by stealing rather than by reaching its end. */
   stolen: boolean;
 }
@@ -149,6 +199,15 @@ export class AudioBackend {
   private readonly missing = new Set<string>();
   private lastListener = '';
   private lowQuality: boolean;
+  private ear: Vec3Like | null = null;
+  private facing = 0;
+  private readonly vary = makeRng(1776);
+  private readonly lastTake = new Map<string, number>();
+  private readonly quietCounts = new Map<string, number>();
+  private space: Space = 'open';
+  private reverb: { input: GainNodeLike; convolver: ConvolverLike; out: GainNodeLike } | null =
+    null;
+  private limiterNodes: NodeLike[] = [];
   /** Totals for tests and the debug panel. */
   readonly counts = { played: 0, stolen: 0, blocked: 0, muted: 0, missing: 0 };
   readonly maxVoices: number;
@@ -180,6 +239,7 @@ export class AudioBackend {
       }
       this.ctx = ctx;
       this.buildBuses(ctx);
+      this.prepareReverb();
     }
     if (this.ctx.state !== 'running') void this.ctx.resume();
     return true;
@@ -206,7 +266,6 @@ export class AudioBackend {
 
   private buildBuses(ctx: AudioContextLike): void {
     const master = ctx.createGain();
-    master.connect(ctx.destination);
     this.buses.set('master', master);
     for (const id of ['music', 'sfx', 'ambient'] as const) {
       const g = ctx.createGain();
@@ -214,6 +273,68 @@ export class AudioBackend {
       this.buses.set(id, g);
     }
     for (const id of BUS_IDS) this.applyBus(id);
+    this.buildOutput(ctx, master);
+  }
+
+  /** Master to the speakers, through the limiter where the context has one. */
+  private buildOutput(ctx: AudioContextLike, master: GainNodeLike): void {
+    const limiter = ctx.createDynamicsCompressor?.();
+    if (!limiter) {
+      master.connect(ctx.destination);
+      return;
+    }
+    limiter.threshold.value = LIMITER.threshold;
+    limiter.knee.value = LIMITER.knee;
+    limiter.ratio.value = LIMITER.ratio;
+    limiter.attack.value = LIMITER.attack;
+    limiter.release.value = LIMITER.release;
+    const trim = ctx.createGain();
+    trim.gain.value = LIMITER_TRIM;
+    master.connect(limiter);
+    limiter.connect(trim);
+    trim.connect(ctx.destination);
+    this.limiterNodes = [limiter, trim];
+  }
+
+  /** The place the reverb answers for (a mission sets it once). */
+  setSpace(space: Space): void {
+    if (space === this.space) return;
+    this.space = space;
+    this.dropReverb();
+    this.prepareReverb();
+  }
+  getSpace(): Space {
+    return this.space;
+  }
+
+  /** The shared reverb, built on first use; none on the Low preset. */
+  private reverbInput(ctx: AudioContextLike): GainNodeLike | null {
+    if (this.lowQuality) return null;
+    if (this.reverb) return this.reverb.input;
+    const bus = this.buses.get('sfx');
+    const convolver = bus ? ctx.createConvolver?.() : undefined;
+    if (!bus || !convolver) return null;
+    const [left, right] = this.irs.get(`ir:${this.space}`) ?? impulse(this.space, ctx.sampleRate);
+    const ir = ctx.createBuffer(2, left.length, ctx.sampleRate);
+    ir.copyToChannel(left, 0);
+    ir.copyToChannel(right, 1);
+    convolver.buffer = ir;
+    const input = ctx.createGain();
+    const out = ctx.createGain();
+    out.gain.value = SPACES[this.space].level;
+    input.connect(convolver);
+    convolver.connect(out);
+    out.connect(bus);
+    this.reverb = { input, convolver, out };
+    return input;
+  }
+
+  private dropReverb(): void {
+    if (!this.reverb) return;
+    this.reverb.input.disconnect();
+    this.reverb.convolver.disconnect();
+    this.reverb.out.disconnect();
+    this.reverb = null;
   }
 
   private applyBus(id: BusId): void {
@@ -238,6 +359,31 @@ export class AudioBackend {
   isMuted(bus: BusId): boolean {
     return this.muted.get(bus) ?? false;
   }
+  /**
+   * Pulls the music and the ambient beds down to `depth` (0..1 of their level) and lets them
+   * back: a close gun, a shell burst, the dulled ear. One duck at a time; a second asked for
+   * while one runs is ignored. Returns false when nothing was scheduled.
+   */
+  duck(depth: number, attack: number, hold: number, release: number): boolean {
+    const ctx = this.ctx;
+    if (!ctx || ctx.currentTime < this.duckUntil) return false;
+    const now = ctx.currentTime;
+    let done = false;
+    for (const id of ['music', 'ambient'] as const) {
+      const g = this.buses.get(id)?.gain;
+      if (!g?.setValueAtTime || !g.linearRampToValueAtTime) continue;
+      const base = this.muted.get(id) ? 0 : (this.levels.get(id) ?? 1);
+      g.cancelScheduledValues?.(now);
+      g.setValueAtTime(base, now);
+      g.linearRampToValueAtTime(base * depth, now + attack);
+      g.setValueAtTime(base * depth, now + attack + hold);
+      g.linearRampToValueAtTime(base, now + attack + hold + release);
+      done = true;
+    }
+    if (done) this.duckUntil = now + attack + hold + release;
+    return done;
+  }
+  private duckUntil = 0;
   setLowQuality(low: boolean): void {
     this.lowQuality = low;
   }
@@ -264,6 +410,8 @@ export class AudioBackend {
     const key = `${pose.x.toFixed(2)},${pose.y.toFixed(2)},${pose.z.toFixed(2)},${pose.heading.toFixed(3)},${pose.pitch.toFixed(3)}`;
     if (key === this.lastListener) return;
     this.lastListener = key;
+    this.ear = { x: pose.x, y: pose.y, z: pose.z };
+    this.facing = pose.heading;
     const fwd = forwardOf(pose.heading, pose.pitch);
     const l = ctx.listener;
     if (l.positionX && l.positionY && l.positionZ) {
@@ -279,6 +427,13 @@ export class AudioBackend {
       l.upY.value = 1;
       l.upZ.value = 0;
     } else l.setOrientation?.(fwd.x, fwd.y, fwd.z, 0, 1, 0);
+  }
+
+  /** A point level with the listener, `metres` in front (for trying sounds by ear). */
+  ahead(metres: number): Vec3Like | null {
+    if (!this.ear) return null;
+    const f = forwardOf(this.facing, 0);
+    return { x: this.ear.x + f.x * metres, y: this.ear.y, z: this.ear.z + f.z * metres };
   }
 
   // --- playing --------------------------------------------------------------------------
@@ -311,16 +466,24 @@ export class AudioBackend {
     return this.ctx?.currentTime ?? 0;
   }
 
-  /** Renders (once) and caches the buffer for an id. Returns null for unknown ids. */
-  private bufferFor(ctx: AudioContextLike, id: string): AudioBufferLike | null {
-    const have = this.buffers.get(id);
+  /** How many takes of a sound this preset keeps (0 for an unknown id). */
+  takes(id: string): number {
+    const n = getRecipe(id)?.variants;
+    if (n === undefined) return getRecipe(id) ? 1 : 0;
+    return this.lowQuality ? Math.min(2, n) : n;
+  }
+
+  /** Renders (once) and caches one take of an id. Returns null for unknown ids. */
+  private bufferFor(ctx: AudioContextLike, id: string, take = 0): AudioBufferLike | null {
+    const key = take === 0 ? id : `${id}#${take}`;
+    const have = this.buffers.get(key);
     if (have) return have;
     const recipe = getRecipe(id);
     if (!recipe) return null;
-    const samples = recipe.render(ctx.sampleRate);
+    const samples = recipe.render(ctx.sampleRate, take);
     const b = ctx.createBuffer(1, samples.length, ctx.sampleRate);
     b.copyToChannel(samples, 0);
-    this.buffers.set(id, b);
+    this.buffers.set(key, b);
     return b;
   }
 
@@ -331,9 +494,105 @@ export class AudioBackend {
     for (const id of ids) this.bufferFor(ctx, id);
   }
 
+  /**
+   * Synthesises one take of a sound ahead of its first play. The work runs in a worker where there
+   * is one (a take is 15 to 190 ms of script, which showed as frame hitches); a play that comes
+   * before the take is back renders it on the spot as before.
+   */
+  prepare(id: string, take = 0): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const key = take === 0 ? id : `${id}#${take}`;
+    if (this.buffers.has(key) || this.pending.has(key)) return;
+    const worker = this.synth();
+    if (!worker || !getRecipe(id)) {
+      this.bufferFor(ctx, id, take);
+      return;
+    }
+    this.pending.add(key);
+    worker.postMessage({ key, id, take, sampleRate: ctx.sampleRate });
+  }
+
+  private pending = new Set<string>();
+  /** Reverb impulse responses made in the worker, by `ir:<space>`. */
+  private readonly irs = new Map<string, [Float32Array, Float32Array]>();
+
+  /** Builds the reverb impulse for the current space ahead of the first play (not on Low). */
+  private prepareReverb(): void {
+    const ctx = this.ctx;
+    if (!ctx || this.lowQuality) return;
+    const key = `ir:${this.space}`;
+    if (this.irs.has(key) || this.pending.has(key)) return;
+    const worker = this.synth();
+    if (!worker) return;
+    this.pending.add(key);
+    worker.postMessage({ key, id: '', take: 0, sampleRate: ctx.sampleRate, space: this.space });
+  }
+  private worker: Worker | null | undefined;
+
+  private synth(): Worker | null {
+    if (this.worker !== undefined) return this.worker;
+    this.worker = null;
+    if (typeof Worker === 'undefined' || !this.options.synthWorker) return null;
+    // `?synthworker=0` renders on the main thread again (to measure what the worker saves).
+    if (typeof location !== 'undefined' && /[?&]synthworker=0/.test(location.search)) return null;
+    try {
+      const w = new Worker(new URL('./synth-worker.ts', import.meta.url), { type: 'module' });
+      w.onmessage = (
+        e: MessageEvent<{
+          key: string;
+          samples?: Float32Array | null;
+          ir?: [Float32Array, Float32Array];
+        }>,
+      ): void => {
+        const { key, samples, ir } = e.data;
+        this.pending.delete(key);
+        if (ir) {
+          this.irs.set(key, ir);
+          return;
+        }
+        const ctx = this.ctx;
+        if (!ctx || !samples || this.buffers.has(key)) return;
+        const b = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+        b.copyToChannel(samples, 0);
+        this.buffers.set(key, b);
+      };
+      w.onerror = (): void => {
+        // The worker could not start: the plays render on the spot, as they always could.
+        this.worker = null;
+        this.pending.clear();
+        w.terminate();
+      };
+      this.worker = w;
+    } catch {
+      this.worker = null;
+    }
+    return this.worker;
+  }
+
   /** True once the context exists, so `preload` has an effect. */
   get ready(): boolean {
     return this.ctx !== null;
+  }
+
+  /** Plays of the quiet sounds (footsteps, hooves, menus, birds) by id, for probes. */
+  tallies(): Record<string, number> {
+    return Object.fromEntries(this.quietCounts);
+  }
+
+  /** A take other than the one played last. */
+  private nextTake(recipe: SoundRecipe): number {
+    const n = this.takes(recipe.id);
+    if (n <= 1) return 0;
+    const last = this.lastTake.get(recipe.id);
+    let take = Math.floor(this.vary() * (last === undefined ? n : n - 1));
+    if (last !== undefined && take >= last) take++;
+    this.lastTake.set(recipe.id, take);
+    return take;
+  }
+
+  private spread(amount: number): number {
+    return amount === 0 ? 1 : 1 + (this.vary() * 2 - 1) * amount;
   }
 
   /**
@@ -350,6 +609,9 @@ export class AudioBackend {
       source,
       time: this.time(),
     };
+    const note = (): void => {
+      if (!options.quiet) this.note(rec);
+    };
     const recipe = getRecipe(sound);
     if (!recipe) {
       rec.result = 'missing';
@@ -358,56 +620,88 @@ export class AudioBackend {
         this.missing.add(sound);
         this.options.onMissing?.(sound);
       }
-      this.note(rec);
+      note();
       return false;
     }
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') {
       rec.result = 'blocked';
       this.counts.blocked++;
-      this.note(rec);
+      note();
       return false;
     }
     if (this.muted.get('master') || this.muted.get(recipe.bus)) {
       rec.result = 'muted';
       this.counts.muted++;
-      this.note(rec);
+      note();
       return false;
     }
-    const buffer = this.bufferFor(ctx, sound);
+    const buffer = this.bufferFor(ctx, sound, this.nextTake(recipe));
     const bus = this.buses.get(recipe.bus);
     if (!buffer || !bus) {
       rec.result = 'blocked';
       this.counts.blocked++;
-      this.note(rec);
+      note();
       return false;
+    }
+    if (options.group !== undefined && options.groupCap !== undefined) {
+      const same = this.voices.filter((v) => v.group === options.group);
+      if (same.length >= options.groupCap) this.steal(same[0]);
     }
     while (this.voices.length >= this.maxVoices) this.steal();
 
+    const at = options.position;
+    const distance =
+      at && this.ear ? Math.hypot(at.x - this.ear.x, at.y - this.ear.y, at.z - this.ear.z) : 0;
+    const jitter = recipe.jitter ?? 0;
     const src = ctx.createBufferSource();
     src.buffer = buffer;
+    const rate = this.spread(jitter) * (options.rate ?? 1);
+    if (src.playbackRate) src.playbackRate.value = rate;
     const level = ctx.createGain();
-    level.gain.value = recipe.gain * (options.gain ?? 1);
+    level.gain.value =
+      recipe.gain * (options.gain ?? 1) * this.spread(jitter * 2) * (options.occluded ? 0.55 : 1);
     const nodes: NodeLike[] = [level];
-    if (options.position) {
+    src.connect(level);
+    let tail: NodeLike = level;
+    const cutoff = airCutoff(distance, options.occluded === true);
+    const filter = cutoff === null ? undefined : ctx.createBiquadFilter?.();
+    if (filter && cutoff !== null) {
+      filter.type = 'lowpass';
+      filter.frequency.value = cutoff;
+      filter.Q.value = 0;
+      tail.connect(filter);
+      tail = filter;
+      nodes.push(filter);
+    }
+    const reverb = recipe.send && recipe.bus !== 'music' ? this.reverbInput(ctx) : null;
+    if (reverb) {
+      // Farther sounds are heard more through the place than directly.
+      const send = ctx.createGain();
+      send.gain.value =
+        recipe.send! *
+        (at ? Math.sqrt(recipe.refDistance / Math.max(recipe.refDistance, distance)) : 1);
+      tail.connect(send);
+      send.connect(reverb);
+      nodes.push(send);
+    }
+    if (at) {
       const p = ctx.createPanner();
-      p.panningModel = this.lowQuality ? 'equalpower' : 'HRTF';
+      p.panningModel = this.lowQuality || options.quiet ? 'equalpower' : 'HRTF';
       p.distanceModel = 'inverse';
       p.refDistance = recipe.refDistance;
       p.rolloffFactor = 1;
       p.maxDistance = 10000;
       if (p.positionX && p.positionY && p.positionZ) {
-        p.positionX.value = options.position.x;
-        p.positionY.value = options.position.y;
-        p.positionZ.value = options.position.z;
-      } else p.setPosition?.(options.position.x, options.position.y, options.position.z);
-      src.connect(level);
-      level.connect(p);
+        p.positionX.value = at.x;
+        p.positionY.value = at.y;
+        p.positionZ.value = at.z;
+      } else p.setPosition?.(at.x, at.y, at.z);
+      tail.connect(p);
       p.connect(bus);
       nodes.push(p);
     } else {
-      src.connect(level);
-      level.connect(bus);
+      tail.connect(bus);
     }
     const voice: Voice = {
       serial: ++this.serial,
@@ -415,19 +709,31 @@ export class AudioBackend {
       bus: recipe.bus,
       source: src,
       nodes,
+      group: options.group ?? null,
       stolen: false,
     };
     src.onended = () => this.release(voice);
     this.voices.push(voice);
-    src.start();
+    const travel = recipe.travel ? Math.min(MAX_TRAVEL, distance / SOUND_SPEED) : 0;
+    const wait = (options.delay ?? 0) + travel;
+    if (wait > 0) src.start(this.time() + wait);
+    else src.start();
     this.counts.played++;
-    this.note(rec);
+    if (options.quiet) this.quietCounts.set(sound, (this.quietCounts.get(sound) ?? 0) + 1);
+    note();
     return true;
   }
 
-  /** Ends the oldest voice with a very short fade. */
-  private steal(): void {
-    const v = this.voices.shift();
+  /**
+   * Ends a voice with a very short fade: the one given, else the oldest that is not a bed (a
+   * bed cut off leaves a hole until it is laid again), else the oldest.
+   */
+  private steal(chosen?: Voice): void {
+    let i = chosen
+      ? this.voices.indexOf(chosen)
+      : this.voices.findIndex((x) => x.bus !== 'ambient');
+    if (i < 0) i = 0;
+    const [v] = this.voices.splice(i, 1);
     if (!v) return;
     v.stolen = true;
     this.counts.stolen++;
@@ -478,12 +784,26 @@ export class AudioBackend {
     for (const d of this.disposers.splice(0)) d();
     for (const c of this.cleanups.splice(0)) c();
     this.stopAll();
+    this.dropReverb();
+    for (const n of this.limiterNodes.splice(0)) n.disconnect();
     const ctx = this.ctx;
     this.ctx = null;
     this.buses.clear();
     this.buffers.clear();
+    this.pending.clear();
+    this.irs.clear();
+    this.worker?.terminate();
+    this.worker = undefined;
     if (ctx) void ctx.close();
   }
+}
+
+/** Low-pass corner for a sound `distance` metres off, or null when the air does nothing to it. */
+export function airCutoff(distance: number, occluded = false): number | null {
+  const air = distance > AIR_FROM ? 18000 / (1 + (distance - AIR_FROM) / 90) : null;
+  const clear = air === null ? null : Math.max(900, air);
+  if (!occluded) return clear;
+  return Math.min(750, clear ?? 750);
 }
 
 /** Unit forward vector for a camera heading (0 = -z, clockwise) and pitch (up positive). */

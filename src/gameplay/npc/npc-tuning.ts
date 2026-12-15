@@ -83,6 +83,8 @@ export const MODE_OF: Readonly<Record<string, NpcMode>> = {
   // E-31: stands where he is (idle); the dressed view plays the collapse pose. The world
   // treats him as out of the fight (see `COLLAPSE_HEAT`).
   [COLLAPSE_HEAT]: 'idle',
+  // E-19: the man stands for the NPC step; the gun drill (gameplay/gun) walks him to his station.
+  'gun-drill': 'idle',
 };
 
 /** Modes that move as a formation around a unit anchor (E-11b). */

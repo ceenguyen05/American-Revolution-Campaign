@@ -742,7 +742,7 @@ const actors: ActorDef[] = [
     name: 'A shipmate',
     character: 'sailor',
     side: 'civilian',
-    spawn: at(196, -70, 270),
+    spawn: at(196, -71.5, 270),
     behavior: 'idle',
     essential: true,
     initial: false,

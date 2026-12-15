@@ -11,6 +11,11 @@ export const START_FAILED_TEXT = 'The mission could not start. Please try again.
 export const START_FAILED_HINT =
   'If it keeps happening, reload the page or choose another mission.';
 
+export const CANNOT_DRAW_TITLE = 'This browser cannot draw the game';
+export const CANNOT_DRAW_TEXT = 'The game needs 3D graphics, and this browser does not offer them.';
+export const CANNOT_DRAW_HINT =
+  'Try another browser, with graphics acceleration turned on in its settings.';
+
 export interface StartFailedOptions {
   doc?: Document;
   /** Retry starts the mission again. */
@@ -49,5 +54,24 @@ export function showStartFailed(parent: HTMLElement, options: StartFailedOptions
     onClose: () => {
       if (!retried) options.onBack?.();
     },
+  });
+}
+
+/** The notice for a browser with no 3D drawing. No Retry: it could never work here. */
+export function showCannotDraw(parent: HTMLElement, doc?: Document): ShellHandle {
+  return openShell(parent, {
+    ...(doc ? { doc } : {}),
+    testid: 'cannot-draw',
+    title: CANNOT_DRAW_TITLE,
+    nodes: [
+      {
+        tag: 'p',
+        class: 'arc-front__text',
+        text: CANNOT_DRAW_TEXT,
+        attrs: { 'data-testid': 'cannot-draw-text', role: 'alert' },
+      },
+      { tag: 'p', class: 'arc-front__text', text: CANNOT_DRAW_HINT },
+    ],
+    actions: [{ label: 'Back', testid: 'cannot-draw-back' }],
   });
 }

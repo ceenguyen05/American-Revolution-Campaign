@@ -77,3 +77,42 @@ test.describe('a failed mission start', () => {
     await expect(page.locator('canvas').first()).toBeAttached({ timeout: 60_000 });
   });
 });
+
+test('a browser with no 3D drawing gets a plain notice instead of a boot that cannot work', async ({
+  page,
+}) => {
+  // What such a browser reports: no WebGL2 context and no WebGPU.
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      id: string,
+      o?: unknown,
+    ) {
+      if (id === 'webgl2' || id === 'webgl' || id === 'webgpu') return null;
+      return real.call(this, id as '2d', o as CanvasRenderingContext2DSettings);
+    } as typeof real;
+    Object.defineProperty(navigator, 'gpu', { value: undefined, configurable: true });
+  });
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(r.url()));
+  await page.goto(`/?preset=low&notice=0&audio=0`);
+  await page.waitForFunction(
+    () => (window as unknown as { __title?: unknown }).__title !== undefined,
+  );
+  await page.getByTestId('title-begin').click();
+  await page.getByTestId('menu-campaign').click();
+  await page
+    .locator('[data-testid="mission-row"][data-id="a4-midnight-ride"]')
+    .getByTestId('mission-play')
+    .click();
+
+  await expect(page.getByTestId('cannot-draw')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('cannot-draw-text')).toContainText('3D graphics');
+  await expect(page.getByTestId('start-failed-retry')).toHaveCount(0);
+  await expect(page.getByTestId('loading')).toHaveCount(0);
+  expect(requests.some((u) => /\/assets\/test-scene-/.test(u))).toBe(false);
+  await page.getByTestId('cannot-draw-back').click();
+  await expect(page.getByTestId('cannot-draw')).toHaveCount(0);
+  await expect(page.getByTestId('title-menu')).toBeVisible();
+});

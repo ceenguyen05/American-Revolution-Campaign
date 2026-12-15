@@ -14,10 +14,11 @@
  */
 import {
   BufferAttribute,
+  BufferGeometry,
   Group,
+  Matrix4,
   Skeleton,
   SkinnedMesh,
-  type BufferGeometry,
   type Material,
   type MeshStandardMaterial,
   type Object3D,
@@ -29,10 +30,10 @@ import type { PackLoader } from '../../core/assets/pack-loader';
 import type { TierId } from '../../core/assets/pack-format';
 import { log } from '../../core/log';
 import type { CharacterAsset } from '../../render/anim/assets';
+import { farTrimKeeps } from './crowd-tiers';
 import { loadPackGltf } from '../../render/pack-gltf';
 import type { PoolEntry, PoolHead, PoolManifest } from './pool-source';
 
-const LOD_FACE_RE = /_LOD[23]_/;
 /** An outfit mesh name: `<outfit>_LOD<n>_<part>`. */
 const LOD_PART_RE = /_LOD\d_/;
 const LOD_OF_RE = /_LOD(\d)_/;
@@ -88,6 +89,25 @@ export class ColorwayMaterials {
       const c = original.clone() as MeshStandardMaterial;
       c.color.setRGB(c.color.r * tint[0], c.color.g * tint[1], c.color.b * tint[2]);
       c.name = `${original.name}@${colorway}`;
+      this.made.set(key, c);
+      m = c;
+    }
+    return m;
+  }
+
+  /**
+   * The cloth material of a man: a copy of one tinted garment material (keeps its weave textures
+   * and sheen) that takes its colour from the vertex colours, so every garment, the hair and the
+   * eyes can share one draw. One per garment material, shared by the men wearing it.
+   */
+  cloth(garment: Material): Material {
+    const key = `cloth/${garment.uuid}`;
+    let m = this.made.get(key);
+    if (!m) {
+      const c = garment.clone() as MeshStandardMaterial;
+      c.color.setRGB(1, 1, 1);
+      c.vertexColors = true;
+      c.name = `${garment.name}+cloth`;
       this.made.set(key, c);
       m = c;
     }
@@ -202,25 +222,173 @@ export function mergeCommon(geometries: BufferGeometry[]): BufferGeometry | null
   return joined;
 }
 
-/** The joined geometry of parts that share a binding (cached by its sources), or null if they cannot join. */
-function joinGeometries(
-  sources: SkinnedMesh[],
+/** What a far man's merged cloth mesh paints his untinted parts (shoes, buckles: leather). */
+const UNTINTED_TINT = 0.2;
+/** Eye colour in the merged cloth mesh (a dark dot at crowd distance). */
+const EYE_COLOR: [number, number, number] = [0.05, 0.04, 0.035];
+
+/** One source mesh headed for a merged crowd mesh, with the colour it paints there. */
+interface Piece {
+  source: SkinnedMesh;
+  /** The material the part wears on its own (the fallback when the pieces cannot join). */
+  material: Material;
+  color: [number, number, number];
+  /** True when the colourway tints this part (its material colour is the garment's colour). */
+  tinted: boolean;
+}
+
+/** The geometry of `source` with `color` as its vertex colour (attributes shared, not copied). */
+function painted(source: BufferGeometry, color: [number, number, number]): BufferGeometry {
+  const g = new BufferGeometry();
+  for (const [name, attribute] of Object.entries(source.attributes))
+    if (name !== 'color') g.setAttribute(name, attribute);
+  g.setIndex(source.index);
+  const n = source.getAttribute('position').count;
+  const c = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    c[i * 3] = color[0];
+    c[i * 3 + 1] = color[1];
+    c[i * 3 + 2] = color[2];
+  }
+  g.setAttribute('color', new BufferAttribute(c, 3));
+  return g;
+}
+
+/** True when `a` and `b` are bound to the same bones (by name, in order) under the same bind matrix. */
+function sameBones(a: SkinnedMesh, b: SkinnedMesh): boolean {
+  const ab = a.skeleton.bones;
+  const bb = b.skeleton.bones;
+  if (ab.length !== bb.length || !a.bindMatrix.equals(b.bindMatrix)) return false;
+  for (let i = 0; i < ab.length; i++) if (ab[i]!.name !== bb[i]!.name) return false;
+  return true;
+}
+
+const bm = new Matrix4();
+const ia = new Matrix4();
+const ib = new Matrix4();
+
+/**
+ * `source`'s geometry re-expressed for the rig of `rig` (same bones, other inverse bind matrices:
+ * the outfit's rig is not the head file's). Each vertex moves to where the animated skeleton of
+ * `rig` puts it in the rest pose today, `sum(w * inverse(Ba) * Bb) * v`, so the man looks the same
+ * and only the blend between bones differs (it is exact for rigid parts).
+ */
+function rebind(source: SkinnedMesh, rig: SkinnedMesh): BufferGeometry {
+  const g = source.geometry;
+  const n = g.getAttribute('position').count;
+  const idx = g.getAttribute('skinIndex');
+  const wgt = g.getAttribute('skinWeight');
+  const pos = g.getAttribute('position');
+  const nor = g.getAttribute('normal');
+  const count = rig.skeleton.bones.length;
+  const mats = new Float64Array(count * 16);
+  for (let i = 0; i < count; i++) {
+    ia.copy(rig.skeleton.boneInverses[i]!).invert();
+    ib.copy(source.skeleton.boneInverses[i]!);
+    bm.multiplyMatrices(ia, ib);
+    for (let k = 0; k < 16; k++) mats[i * 16 + k] = bm.elements[k]!;
+  }
+  const outPos = new Float32Array(n * 3);
+  const outNor = new Float32Array(n * 3);
+  const m = new Float64Array(16);
+  for (let v = 0; v < n; v++) {
+    m.fill(0);
+    let sum = 0;
+    for (let j = 0; j < 4; j++) {
+      const w = j === 0 ? wgt.getX(v) : j === 1 ? wgt.getY(v) : j === 2 ? wgt.getZ(v) : wgt.getW(v);
+      if (w <= 0) continue;
+      const bone =
+        j === 0 ? idx.getX(v) : j === 1 ? idx.getY(v) : j === 2 ? idx.getZ(v) : idx.getW(v);
+      sum += w;
+      for (let k = 0; k < 16; k++) m[k] = m[k]! + w * mats[bone * 16 + k]!;
+    }
+    const x = pos.getX(v);
+    const y = pos.getY(v);
+    const z = pos.getZ(v);
+    const nx = nor.getX(v);
+    const ny = nor.getY(v);
+    const nz = nor.getZ(v);
+    if (sum <= 0) {
+      outPos.set([x, y, z], v * 3);
+      outNor.set([nx, ny, nz], v * 3);
+      continue;
+    }
+    const inv = 1 / sum;
+    outPos[v * 3] = (m[0]! * x + m[4]! * y + m[8]! * z + m[12]!) * inv;
+    outPos[v * 3 + 1] = (m[1]! * x + m[5]! * y + m[9]! * z + m[13]!) * inv;
+    outPos[v * 3 + 2] = (m[2]! * x + m[6]! * y + m[10]! * z + m[14]!) * inv;
+    const ox = (m[0]! * nx + m[4]! * ny + m[8]! * nz) * inv;
+    const oy = (m[1]! * nx + m[5]! * ny + m[9]! * nz) * inv;
+    const oz = (m[2]! * nx + m[6]! * ny + m[10]! * nz) * inv;
+    const l = Math.hypot(ox, oy, oz) || 1;
+    outNor[v * 3] = ox / l;
+    outNor[v * 3 + 1] = oy / l;
+    outNor[v * 3 + 2] = oz / l;
+  }
+  const out = new BufferGeometry();
+  for (const [name, attribute] of Object.entries(g.attributes))
+    if (name !== 'position' && name !== 'normal') out.setAttribute(name, attribute);
+  out.setAttribute('position', new BufferAttribute(outPos, 3));
+  out.setAttribute('normal', new BufferAttribute(outNor, 3));
+  out.setIndex(g.index);
+  return out;
+}
+
+/**
+ * The joined geometry of pieces (cached by its sources, colours and head file), or null when they
+ * cannot join. Pieces on another rig than `rig` are rebound to it. `colored` writes each piece's
+ * colour as a vertex colour (the cloth mesh).
+ */
+function joinPieces(
+  pieces: Piece[],
+  rig: SkinnedMesh,
+  tag: string,
+  colored: boolean,
   materials: ColorwayMaterials,
 ): BufferGeometry | null {
-  const first = sources[0]!;
-  if (!sources.every((s) => sameBinding(first, s))) return null;
-  const key = sources.map((s) => s.geometry.uuid).join('+');
+  if (!pieces.every((p) => sameBones(rig, p.source))) return null;
+  const key =
+    tag +
+    pieces
+      .map(
+        (p) =>
+          p.source.geometry.uuid +
+          (colored ? `@${p.color.map((v) => v.toFixed(3)).join(',')}` : ''),
+      )
+      .join('+');
   let geometry = materials.merged.get(key);
   if (geometry === undefined) {
-    geometry = mergeCommon(sources.map((s) => s.geometry));
+    const own: BufferGeometry[] = [];
+    const parts = pieces.map((p) => {
+      let g = p.source.geometry;
+      if (!sameBinding(rig, p.source)) {
+        g = rebind(p.source, rig);
+        own.push(g);
+      }
+      if (colored) {
+        g = painted(g, p.color);
+        own.push(g);
+      }
+      return g;
+    });
+    geometry = mergeCommon(parts);
+    for (const g of own) g.dispose();
     materials.merged.set(key, geometry);
   }
   return geometry;
 }
 
+const partOf = (name: string): string => /_LOD\d_(.+)$/.exec(name)?.[1] ?? '';
+
 /**
  * One member's template. `head` is cloned (its skeleton is the member's); outfit and base
  * meshes share their geometry and are bound to the clone's bones.
+ *
+ * Draws (BT-L33-01): LOD0 is as built. From LOD1 on a man is two meshes: his skin (head and body
+ * share one material, so they join) and his cloth (every garment, the hair and, at LOD1, the eyes,
+ * painted by vertex colour under one material that keeps the weave textures of the first tinted
+ * garment). The brows, lashes and teeth are dropped at LOD1 (a pixel each) and the face parts of
+ * the base character at LOD2 and LOD3 are not composed (they never draw there).
  */
 export function composeMember(
   src: ComposeSources,
@@ -253,9 +421,10 @@ export function composeMember(
     source: SkinnedMesh,
     material: Material,
     geometry: BufferGeometry = source.geometry,
+    name: string = source.name,
   ): void => {
     const mesh = new SkinnedMesh(geometry, material);
-    mesh.name = source.name;
+    mesh.name = name;
     const bones = source.skeleton.bones.map((b) => {
       const own = byName.get(b.name);
       if (!own) unbound++;
@@ -265,47 +434,97 @@ export function composeMember(
     mesh.bind(new Skeleton(bones, source.skeleton.boneInverses), source.bindMatrix);
     added.push(mesh.name);
   };
-  // ART-26: the hair is its own file now; each mesh binds to the head's skeleton and keeps its own material.
-  if (src.hair) for (const s of skinnedMeshes(src.hair)) add(s, s.material as Material);
+  const rig = meshes[0]!;
+  const tag = `${src.head.uuid}|`;
+  const skinPieces = new Map<number, Piece[]>();
+  const clothPieces = new Map<number, Piece[]>();
+  const push = (into: Map<number, Piece[]>, lod: number, piece: Piece): void => {
+    const list = into.get(lod);
+    if (list) list.push(piece);
+    else into.set(lod, [piece]);
+  };
+  // The head file's own parts: LOD1 head joins the skin, eyes join the cloth, the rest is dropped.
+  for (const m of meshes) {
+    const lod = Number(LOD_OF_RE.exec(m.name)?.[1] ?? 0);
+    if (lod < MERGE_FROM_LOD) continue;
+    m.removeFromParent();
+    const part = partOf(m.name);
+    const material = m.material as Material;
+    if (part === 'head')
+      push(skinPieces, lod, { source: m, material, color: [1, 1, 1], tinted: false });
+    else if (part === 'eyes')
+      push(clothPieces, lod, { source: m, material, color: EYE_COLOR, tinted: false });
+  }
+  // ART-26: the hair is its own file now; each mesh binds to the head's skeleton. LOD0 keeps its
+  // own material, the far LODs join the cloth in the hair's colour.
+  if (src.hair)
+    for (const s of skinnedMeshes(src.hair)) {
+      const lod = Number(LOD_OF_RE.exec(s.name)?.[1] ?? 0);
+      const material = s.material as Material;
+      if (lod < MERGE_FROM_LOD) add(s, material);
+      else {
+        const c = (material as MeshStandardMaterial).color;
+        push(clothPieces, lod, { source: s, material, color: [c.r, c.g, c.b], tinted: false });
+      }
+    }
   // ART-24: parts this colourway does not wear (a bare-headed man: `hide: ['hat']`) are not composed.
   const hidden = manifest.colorways[entry.colorway]?.hide ?? [];
-  // Perf (Low audit): from MERGE_FROM_LOD on, the outfit parts of one LOD that wear the same
-  // material are one mesh (one draw instead of several). The joined geometry is cached per outfit.
-  const pending = new Map<string, Array<{ source: SkinnedMesh; material: Material }>>();
   for (const s of skinnedMeshes(src.outfit)) {
     const isBody = s.name.endsWith('_body');
     if (!isBody && hidden.some((part) => s.name.endsWith(`_${part}`) && LOD_PART_RE.test(s.name)))
       continue;
-    const material = isBody
-      ? (skin ?? (s.material as Material))
-      : materials.get(s.material as Material, entry.colorway);
+    const original = s.material as Material;
+    const material = isBody ? (skin ?? original) : materials.get(original, entry.colorway);
     const lod = Number(LOD_OF_RE.exec(s.name)?.[1] ?? 0);
     if (lod < MERGE_FROM_LOD) {
       add(s, material);
-      continue;
+    } else if (isBody) {
+      push(skinPieces, lod, { source: s, material, color: [1, 1, 1], tinted: false });
+    } else if ((partOf(s.name) !== 'buttons' || (globalThis as { __buttons?: boolean }).__buttons === true) && (lod < 2 || farTrimKeeps(partOf(s.name), lod))) {
+      const tinted = material !== original;
+      const c = (material as MeshStandardMaterial).color;
+      const k = tinted ? 1 : UNTINTED_TINT;
+      push(clothPieces, lod, { source: s, material, color: [c.r * k, c.g * k, c.b * k], tinted });
     }
-    const key = `${lod}|${material.uuid}`;
-    const group = pending.get(key);
-    if (group) group.push({ source: s, material });
-    else pending.set(key, [{ source: s, material }]);
   }
-  for (const group of pending.values()) {
-    const first = group[0]!;
-    const joined =
-      group.length > 1
-        ? joinGeometries(
-            group.map((p) => p.source),
-            materials,
-          )
-        : null;
-    if (joined) {
-      add(first.source, first.material, joined);
-      materials.mergedAway += group.length - 1;
-    } else for (const p of group) add(p.source, p.material);
+  // Skin: head and body of one LOD wear one material, so they are one mesh (the body names it).
+  for (const [, pieces] of [...skinPieces].sort((x, y) => x[0] - y[0])) {
+    pieces.sort(
+      (x, y) =>
+        Number(x.source.name.endsWith('_body')) * -1 + Number(y.source.name.endsWith('_body')),
+    );
+    const byMaterial = new Map<string, Piece[]>();
+    for (const p of pieces) {
+      const group = byMaterial.get(p.material.uuid);
+      if (group) group.push(p);
+      else byMaterial.set(p.material.uuid, [p]);
+    }
+    for (const group of byMaterial.values()) {
+      const first = group[0]!;
+      const joined = group.length > 1 ? joinPieces(group, rig, tag, false, materials) : null;
+      if (joined) {
+        add(rig, first.material, joined, first.source.name);
+        materials.mergedAway += group.length - 1;
+      } else for (const p of group) add(p.source, p.material);
+    }
   }
-  for (const s of skinnedMeshes(src.base))
-    if (LOD_FACE_RE.test(s.name) && !s.name.endsWith('_body')) add(s, s.material as Material);
-  return { template: root, unbound, meshes: [...meshes.map((m) => m.name), ...added] };
+  // Cloth: one material for every garment, hair and eye of the man (colour per vertex).
+  let base: Piece | undefined;
+  for (const pieces of clothPieces.values()) {
+    base ??= pieces.find((p) => p.tinted);
+  }
+  base ??= [...clothPieces.values()].flat()[0];
+  const cloth = base ? materials.cloth(base.material) : null;
+  for (const [lod, pieces] of [...clothPieces].sort((x, y) => x[0] - y[0])) {
+    const joined = cloth ? joinPieces(pieces, rig, tag, true, materials) : null;
+    if (joined && cloth) {
+      const first = pieces[0]!;
+      const stem = /^(.*_LOD\d)_/.exec(first.source.name)?.[1] ?? `cloth_LOD${lod}`;
+      add(rig, cloth, joined, `${stem}_cloth`);
+      materials.mergedAway += pieces.length - 1;
+    } else for (const p of pieces) add(p.source, p.material);
+  }
+  return { template: root, unbound, meshes: [...skinnedMeshes(root).map((m) => m.name)] };
 }
 
 export interface DresserOptions {

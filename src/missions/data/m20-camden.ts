@@ -758,10 +758,10 @@ const groups: GroupDef[] = [
   {
     id: 'g-guns',
     side: 'patriot',
-    unit: "Singleton's battery (2 guns, 4 gunners shown)",
+    unit: "Singleton's battery (2 guns, 6 gunners shown)",
     character: 'continental-artillery',
     loadout: ['six-pounder'],
-    count: 4,
+    count: 6,
     formation: 'line',
     spawn: at(-35, -10, 180),
     behavior: 'line-hold',
@@ -1250,6 +1250,8 @@ const triggers: MissionDef['triggers'] = [
       show('m-brit-line'),
       sound('snd-cannon-six'),
       sound('snd-drum-muster'),
+      // E-19: Singleton's two guns serve until the line breaks (canister once the British close).
+      behave('g-guns', 'gun-drill'),
       say('d-dawn'),
     ],
   },
@@ -1294,6 +1296,7 @@ const triggers: MissionDef['triggers'] = [
       objectiveOn('o-road'),
       behave('g-va', 'flee:m-flee'),
       behave('g-nc', 'flee:m-flee'),
+      behave('g-guns', 'flee:m-flee'),
       behave('g-rawdon', 'line-advance:m-second-brigade'),
       behave('g-webster', 'charge-bayonet:m-nc-line'),
       startTimer('t-gone', 45),
@@ -1304,7 +1307,7 @@ const triggers: MissionDef['triggers'] = [
   {
     id: 'tr-gone',
     when: timer('t-gone'),
-    do: [despawn('g-va'), despawn('g-nc')],
+    do: [despawn('g-va'), despawn('g-nc'), despawn('g-guns')],
   },
   {
     id: 'tr-stand',
@@ -1339,7 +1342,7 @@ const triggers: MissionDef['triggers'] = [
       spawn('g-strag'),
       spawnActor('rally-officer'),
       spawnActor('straggler'),
-      startTimer('t-cut', 170),
+      startTimer('t-cut', 300),
       objectiveOn('o-rally'),
       objectiveOn('o-gather'),
       show('m-strag'),
@@ -1486,7 +1489,7 @@ export const M20: MissionDef = {
         'You died at Camden. The Trust gives 1,050 American casualties, and the sources do not agree on the number.',
     },
     {
-      // 170 s from the flank turning, for a player outside the rally. Capture is historical
+      // 300 s from the flank turning, for a player outside the rally. Capture is historical
       // (Cornwallis: about 1,000 taken; Kirkwood: 70 rank and file of his regiment and its officers).
       id: 'fc-taken',
       when: all(timer('t-cut'), not(inZone('z-rally'))),

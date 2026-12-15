@@ -103,6 +103,10 @@ export const CAMDEN_M20: LevelLayout = {
 
   // The baggage wagon and the hospital wagon at the north edge (script: (-140, -330) and (-170, -345)).
   landmarks: [
+    // Singleton's two shown guns "in the center of the front line" (script `m-guns` (-35, -10),
+    // crew `g-guns`), muzzles south toward the British at z = +178.
+    { id: 'pr_gun_6pdr', x: -44, z: -9, rotY: 0.03, pad: 4 },
+    { id: 'pr_gun_6pdr', x: -26, z: -9, rotY: -0.03, pad: 4 },
     { id: 'pr_wagon_open', x: -140, z: -330, rotY: 1.5, pad: 2 },
     { id: 'pr_wagon_covered', x: -170, z: -345, rotY: 1.7, pad: 2 },
   ],

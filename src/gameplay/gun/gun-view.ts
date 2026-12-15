@@ -2,11 +2,11 @@
  * What a gun drill looks like (E-19): the sponge-rammer, the cartridge and the linstock moving on
  * the drill's timeline, the muzzle and vent flashes, and the recoil of the piece.
  *
- * The piece itself is the level's `gun` prop (level/props.ts). Recoil is driven by the barrel node
- * when the prop has one (ART-37 splits the prop; `findNodes` looks for names containing `barrel`,
- * `muzzle` and `vent`), and falls back to the whole prop: the carriage rolls back along its trail
- * and the barrel slides on it when it can. The tools sit in their own group at the piece's rest
- * position, so they do not roll with it.
+ * The piece is the art prop `pr_gun_6pdr` (set-11-props), placed by the level as a LOD whose
+ * levels 0 and 1 carry the tube and the two wheels on their own pivot nodes. On a shot the whole
+ * piece rolls back along its trail with the wheels turning, the tube kicks on its trunnions, and
+ * the run-up brings it forward again (the far level is one mesh: it only rolls). The tools sit in
+ * their own group at the piece's rest position, so they do not roll with it.
  *
  * Cost: three small meshes and two flash sprites per piece, drawn only while a crew works or the
  * piece has just fired; materials and geometry are shared by every piece. Nothing allocates per frame.
@@ -31,51 +31,48 @@ import type { DrillProps, Pt } from './gun-drill';
 import type { GunPiece } from './gun-crew';
 import { CARTRIDGE, GUN_POINTS, LINSTOCK, RECOIL, STAFF } from './gun-tuning';
 
-/** The prop's parts the drill drives; any may be missing (the fallback is the whole prop). */
+/** The prop's moving parts, of every detail level that has them. */
 export interface GunNodes {
-  barrel: Object3D | null;
-  muzzle: Object3D | null;
-  vent: Object3D | null;
+  barrels: Object3D[];
+  wheels: Object3D[];
 }
 
-/** Finds the named parts of a gun prop (case-insensitive substrings). */
+/** Finds the pivot nodes by the art kit's names (`..._barrel`, `..._wheel_negx`, `..._wheel_posx`). */
 export function findNodes(root: Object3D): GunNodes {
-  const out: GunNodes = { barrel: null, muzzle: null, vent: null };
+  const out: GunNodes = { barrels: [], wheels: [] };
   root.traverse((n) => {
-    const name = n.name.toLowerCase();
-    if (!name) return;
-    if (!out.muzzle && name.includes('muzzle')) out.muzzle = n;
-    else if (!out.vent && (name.includes('vent') || name.includes('touchhole'))) out.vent = n;
-    else if (!out.barrel && (name.includes('barrel') || name === 'tube')) out.barrel = n;
+    if (/_barrel$/.test(n.name)) out.barrels.push(n);
+    else if (/_wheel_(negx|posx)$/.test(n.name)) out.wheels.push(n);
   });
   return out;
 }
 
-/** The pose a piece is drawn in: where the root stands and turns, and how far the barrel slides. */
+/** The pose a piece is drawn in: where it stands, its turn on the trail and how far it has rolled. */
 export interface RecoilPose {
   x: number;
   z: number;
-  rotY: number;
-  /** Barrel slide along its own -Z (a positive value moves it toward the trail), m. */
-  slide: number;
+  /** Added to the placed prop's rotation about +Y. */
+  yaw: number;
+  /** Turn of each wheel about its hub (model +X), radians. */
+  wheel: number;
 }
 
-/** Rest position `(x, z, rotY)`, recoil 0..1 and the trail swing `yaw` to the drawn pose. */
+/** Rest position `(x, z)`, gun frame rotation, recoil 0..1 and the trail swing to the drawn pose. */
 export function recoilPose(
   x: number,
   z: number,
   rotY: number,
   recoil: number,
   yaw: number,
-  hasBarrel: boolean,
   out: RecoilPose,
 ): RecoilPose {
   // The carriage rolls toward the trail (+Z in the gun frame): x' = z sin r, z' = z cos r.
   const back = RECOIL.back * recoil;
   out.x = x + back * Math.sin(rotY);
   out.z = z + back * Math.cos(rotY);
-  out.rotY = rotY + yaw;
-  out.slide = hasBarrel ? RECOIL.slide * recoil : 0;
+  out.yaw = yaw;
+  // Rolling toward the model's -Z turns the wheels negatively about its +X.
+  out.wheel = -back / GUN_POINTS.wheelRadius;
   return out;
 }
 
@@ -148,8 +145,8 @@ export class GunPieceView {
   private readonly muzzleFlash: Sprite;
   private readonly ventFlash: Sprite;
   private readonly nodes: GunNodes;
-  private readonly barrelBase = new Vector3();
-  private readonly pose: RecoilPose = { x: 0, z: 0, rotY: 0, slide: 0 };
+  private readonly baseRotY: number;
+  private readonly pose: RecoilPose = { x: 0, z: 0, yaw: 0, wheel: 0 };
   private warm = WARM_FRAMES;
   /** Test hook: keeps the muzzle flash lit (as `musket.holdFlash`). */
   holdFlash = false;
@@ -160,7 +157,7 @@ export class GunPieceView {
     kit: GunKit,
   ) {
     this.nodes = findNodes(root);
-    if (this.nodes.barrel) this.barrelBase.copy(this.nodes.barrel.position);
+    this.baseRotY = root.rotation.y;
     const stick = new Mesh(kit.stick, kit.wood);
     const head = new Mesh(kit.head, kit.sponge);
     head.position.y = STAFF.length / 2;
@@ -182,14 +179,14 @@ export class GunPieceView {
     this.tools.add(this.staff, this.linstock, this.cartridge);
     this.muzzleFlash = new Sprite(kit.flash);
     this.ventFlash = new Sprite(kit.flash);
-    const m = this.nodes.muzzle ? { x: 0, y: 0, z: -0.2 } : { ...GUN_POINTS.muzzle, z: GUN_POINTS.muzzle.z - 0.25 };
-    const v = this.nodes.vent ? { x: 0, y: 0.1, z: 0 } : GUN_POINTS.vent;
-    this.muzzleFlash.position.set(m.x, m.y, m.z);
-    this.ventFlash.position.set(v.x, v.y + 0.06, v.z);
-    (this.nodes.muzzle ?? root).add(this.muzzleFlash);
-    (this.nodes.vent ?? root).add(this.ventFlash);
+    // On the prop, in its own frame (muzzle toward +Z: the gun frame turned half round).
+    const m = GUN_POINTS.muzzle;
+    const v = GUN_POINTS.vent;
+    this.muzzleFlash.position.set(-m.x, m.y, -m.z + 0.3);
+    this.ventFlash.position.set(-v.x, v.y + 0.08, -v.z);
     this.muzzleFlash.name = 'gun-flash';
     this.ventFlash.name = 'gun-flash';
+    root.add(this.muzzleFlash, this.ventFlash);
     this.hideAll();
   }
 
@@ -224,13 +221,20 @@ export class GunPieceView {
     const shown = p.lod !== 'audio';
     const full = p.lod === 'full';
     // Recoil is part of the piece, so it shows whenever the piece is drawn at all.
-    const r = shown ? d.recoil01 : 0;
-    const yaw = full ? p.props.yaw : 0;
-    const rp = recoilPose(p.site.x, p.site.z, p.site.rotY, r, yaw, this.nodes.barrel !== null, this.pose);
+    const rp = recoilPose(
+      p.site.x,
+      p.site.z,
+      p.site.rotY,
+      shown ? d.recoil01 : 0,
+      full ? p.props.yaw : 0,
+      this.pose,
+    );
     this.root.position.x = rp.x;
     this.root.position.z = rp.z;
-    this.root.rotation.y = rp.rotY;
-    if (this.nodes.barrel) this.nodes.barrel.position.z = this.barrelBase.z + rp.slide;
+    this.root.rotation.y = this.baseRotY + rp.yaw;
+    for (const w of this.nodes.wheels) w.rotation.x = rp.wheel;
+    const nod = shown ? -RECOIL.nod * d.nod01 : 0;
+    for (const b of this.nodes.barrels) b.rotation.x = nod;
     // Flashes.
     const age = shown ? d.flashAge : -1;
     const hold = this.holdFlash && shown;
@@ -240,7 +244,8 @@ export class GunPieceView {
       const k = hold ? 1 : 1 - age / MUZZLE_FLASH;
       this.muzzleFlash.scale.setScalar(1.2 + 1.2 * k);
     }
-    if (this.ventFlash.visible) this.ventFlash.scale.setScalar(this.holdFlash ? 0.5 : 0.35 + 0.25 * (1 - age / VENT_FLASH));
+    if (this.ventFlash.visible)
+      this.ventFlash.scale.setScalar(hold ? 0.5 : 0.35 + 0.25 * (1 - age / VENT_FLASH));
     // Tools.
     this.tools.visible = full;
     if (!full) {
@@ -254,7 +259,8 @@ export class GunPieceView {
     this.staff.visible = true;
     placeStick(this.staff, props.staffBase, props.staffTip, STAFF.length);
     this.linstock.visible = props.linstockOn;
-    if (props.linstockOn) placeStick(this.linstock, props.linstockBase, props.linstockTip, LINSTOCK.length);
+    if (props.linstockOn)
+      placeStick(this.linstock, props.linstockBase, props.linstockTip, LINSTOCK.length);
     this.cartridge.visible = props.cartridgeOn;
     if (props.cartridgeOn)
       this.cartridge.position.set(props.cartridge.x, props.cartridge.y, props.cartridge.z);
@@ -266,8 +272,8 @@ export class GunPieceView {
   dispose(): void {
     this.root.position.x = this.piece.site.x;
     this.root.position.z = this.piece.site.z;
-    this.root.rotation.y = this.piece.site.rotY;
-    if (this.nodes.barrel) this.nodes.barrel.position.copy(this.barrelBase);
+    this.root.rotation.y = this.baseRotY;
+    for (const n of [...this.nodes.wheels, ...this.nodes.barrels]) n.rotation.x = 0;
     this.muzzleFlash.removeFromParent();
     this.ventFlash.removeFromParent();
     this.tools.removeFromParent();

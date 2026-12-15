@@ -11,8 +11,9 @@ import { padsAlong } from '../layout';
  *
  * Placeholders (listed for the art lead): the wheat is the set's two crop tiles on a coarse grid
  * (the script's standing and trampled wheat are mission-unique art), the Breymann wall and the
- * Balcarres works are the set's breastwork pieces, the two six-pounders and the tents have no kit
- * yet, so none are placed.
+ * Balcarres works are the set's breastwork pieces, and the tents have no kit yet. The four guns are
+ * the common props' 6-pounder (the British field pieces were lighter and the Brunswick ones the
+ * same size; no other gun art exists).
  *
  * Fronts face +Z (south) at rotY 0. A rotation of r turns the front to (sin r, cos r).
  */
@@ -63,6 +64,19 @@ const FIXED: LandmarkPlacement[] = [
   { id: 'sa_outbuilding', x: 150, z: 330, rotY: 0.1, pad: 5 },
 ];
 
+/**
+ * The field guns (art prop `pr_gun_6pdr`; the muzzle is toward +Z at rotY 0). The British pair in
+ * the wheat (script: two of the ten guns, `g-brit-guns` at (30, 240)) faces the American woods to
+ * the west; the Breymann pair stands just south of the log wall, muzzles to the hill. Each pair
+ * is 14 to 16 m apart, the crews' ground flat (`pad`).
+ */
+const GUNS: LandmarkPlacement[] = [
+  { id: 'pr_gun_6pdr', x: 30, z: 233, rotY: -Math.PI / 2 + 0.04, pad: 4 },
+  { id: 'pr_gun_6pdr', x: 30, z: 247, rotY: -Math.PI / 2 - 0.03, pad: 4 },
+  { id: 'pr_gun_6pdr', x: -68, z: -423, rotY: 0.03, pad: 4 },
+  { id: 'pr_gun_6pdr', x: -52, z: -423, rotY: -0.04, pad: 4 },
+];
+
 const WHEAT: LandmarkPlacement[] = [
   // F1 (-10, 290) and F2 (-10, 180), each 140 by 100.
   ...wheat(-10, 290, 140, 100, 24),
@@ -88,7 +102,7 @@ const BREYMANN: Run = {
 export const BEMIS_HEIGHTS_M17: LevelLayout = {
   beds: [{ sound: 'snd-wheat-rustle' }, { sound: 'snd-woods-day' }],
   terrain: 'set-08-saratoga-m1',
-  packs: ['set-08-saratoga'],
+  packs: ['set-08-saratoga', 'set-11-props'],
   relief: 0.3,
   seed: 'terrain-saratoga-m1',
 
@@ -101,7 +115,7 @@ export const BEMIS_HEIGHTS_M17: LevelLayout = {
     { x: -90, z: -330, r: 55, height: 4 },
   ],
 
-  landmarks: [...FIXED, ...WHEAT],
+  landmarks: [...FIXED, ...GUNS, ...WHEAT],
 
   walls: [],
   fences: [

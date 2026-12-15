@@ -25,7 +25,7 @@ import {
 import { CardQueue, ToastTimer, type ActiveCard } from './card-model';
 import { ChoiceController, choiceIndexForKey, choiceToneTag } from './choice-model';
 import { ObjectiveBoard } from './objective-model';
-import { outcomeChoiceRows, outcomeHeading, outcomeStatRows } from './outcome-model';
+import { outcomeChoiceRows, outcomeHeading, outcomeStatRows, outcomeText } from './outcome-model';
 import { choiceTimerSeconds, type ChoiceTimerMode } from '../settings/settings-model';
 import type { HistoryCardHandle } from '../history';
 import {
@@ -544,8 +544,9 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
       seal.setAttribute('aria-label', `Grade ${result.grade}`);
       head.append(seal);
     }
-    panel.append(head, make(doc, 'p', 'arc-outcome__summary', result.summary));
-    if (result.failMessage) panel.append(make(doc, 'p', 'arc-outcome__fail', result.failMessage));
+    const told = outcomeText(result.summary, result.failMessage);
+    panel.append(head, make(doc, 'p', 'arc-outcome__summary', told.summary));
+    if (told.fail) panel.append(make(doc, 'p', 'arc-outcome__fail', told.fail));
 
     const stats = make(doc, 'dl', 'arc-outcome__stats');
     for (const r of outcomeStatRows(result)) {
@@ -596,6 +597,8 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
     outcomeEl.replaceChildren(panel);
     outcomeEl.hidden = false;
     host.classList.add('arc-mui--ended');
+    // The HUD (compass, goal line) sits beside this layer; the page class lets CSS hide it.
+    host.parentElement?.classList.add('arc-mission-ended');
   }
 
   // ---- public object ----
@@ -614,6 +617,7 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
     win?.removeEventListener('keydown', onKeyDown, true);
     captionsModel.clear();
     cardsModel.clear();
+    host.parentElement?.classList.remove('arc-mission-ended');
     host.remove();
   }
 

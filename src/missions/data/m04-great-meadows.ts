@@ -390,11 +390,7 @@ const dialogue: Record<string, CaptionLine[]> = {
   ],
   'd-n3-keep': [
     l('player', 'They stay together. Nobody takes them.', 'determined', { to: 'sergeant' }),
-    l(
-      'narrator',
-      "You stand with the prisoners until the escort comes.",
-      'neutral',
-    ),
+    l('narrator', 'You stand with the prisoners until the escort comes.', 'neutral'),
   ],
   'd-n3-look': [
     l(

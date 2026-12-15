@@ -2,7 +2,8 @@
  * CDLOD terrain renderer (ADR 0005 §5): one shared grid mesh drawn once, instanced over
  * the quadtree selection. Heights come from a Float32 texture read with `textureLoad`
  * (exact texels, both backends, no float filtering needed); normals from the baked RG8
- * map. Shading is slope/height based until the splat layers arrive with the art.
+ * map. The ground's look is made from tiling noise and the level's ground mask
+ * (ground-shade.ts): grass, earth, rock, roads, snow, with close-up bumps above Low.
  *
  * Use: `const t = new Terrain(map, preset); scene.add(t.mesh);` and call
  * `t.update(camera)` once per frame before rendering (RenderSystem.addPreRender does it).
@@ -35,7 +36,6 @@ import {
   fract,
   max,
   mix,
-  mx_noise_float,
   positionGeometry,
   positionWorld,
   smoothstep,
@@ -50,6 +50,15 @@ import {
 import type { Node } from 'three/webgpu';
 import type { QualityPreset } from '../../core/presets';
 import { bakeNormalsRG8, type Heightmap } from '../../core/terrain/heightmap';
+import {
+  GroundState,
+  bareness,
+  grassColour,
+  groundMaps,
+  groundSamples,
+  snowAt,
+  FINE_TILE,
+} from './ground-shade';
 import { makeHeightAt } from './height-node';
 import {
   MAX_NODES,
@@ -85,6 +94,8 @@ export class Terrain {
   /** Keep the last selection (debug: fly out and look at what was chosen). */
   frozen = false;
   pixelError: number;
+  /** Season, shore and level mask; the grass on this terrain reads the same. */
+  readonly ground = new GroundState();
 
   private readonly nodeAttr: InstancedBufferAttribute;
   private readonly morphAttr: InstancedBufferAttribute;
@@ -92,9 +103,6 @@ export class Terrain {
   private readonly normalTex: DataTexture;
   private readonly planes = new Float32Array(24);
   private readonly showLevels = uniform(0);
-  /** Winter ground (level assembly): share of dead grass, 0..1, and snow cover, 0..1. */
-  private readonly dormant = uniform(0);
-  private readonly snow = uniform(0);
   private readonly cameraPos = uniform(new Vector3(), 'vec3');
   private selectMs = 0;
   private fovY: number;
@@ -202,8 +210,8 @@ export class Terrain {
    * flat ground (steep slopes and the valley floor keep showing earth). Both 0 = the summer look.
    */
   setWinter(dormant: number, snow: number): void {
-    this.dormant.value = Math.min(1, Math.max(0, dormant));
-    this.snow.value = Math.min(1, Math.max(0, snow));
+    this.ground.dormant.value = Math.min(1, Math.max(0, dormant));
+    this.ground.snow.value = Math.min(1, Math.max(0, snow));
   }
 
   stats(): TerrainStats {
@@ -225,6 +233,7 @@ export class Terrain {
     this.mesh.material.dispose();
     this.heightTex.dispose();
     this.normalTex.dispose();
+    this.ground.dispose();
   }
 
   private lodSettings(): { pixelError: number; screenHeight: number; fovY: number } {
@@ -269,32 +278,60 @@ export class Terrain {
     const rg = texture(this.normalTex, normalUv).xy.mul(2).sub(1);
     const nWorld = vec3(rg.x, sqrt(max(float(1).sub(rg.dot(rg)), 0.0001)), rg.y).normalize();
 
+    const g = this.ground;
+    const detailed = this.preset.id !== 'low';
+    const xzWorld = positionWorld.xz as unknown as Node<'vec2'>;
+    const samples = groundSamples(xzWorld, detailed);
+    const slope = float(1).sub(nWorld.y); // 0 flat .. 1 vertical
+    const mask = g.maskAt(xzWorld);
+    const { broad, patch, fine } = samples;
+    // Ragged edges: the mask is a metre to a texel, the noise breaks its outline up.
+    const ragged = fine.g.sub(0.5).mul(0.7).add(fine.b.sub(0.5).mul(0.35));
+    const road = smoothstep(0.3, 0.7, mask.r.add(ragged));
+    const trodden = smoothstep(0.2, 0.8, mask.g.add(ragged.mul(1.2)));
+    const snowW = snowAt(samples, g.snow as unknown as Node<'float'>, road, slope);
+    const wet = smoothstep(0.75, 0.05, positionWorld.y.sub(g.waterLevel));
+
     const albedo = Fn(() => {
-      const slope = float(1).sub(nWorld.y); // 0 flat .. 1 vertical
       const h = positionWorld.y;
-      const macro = mx_noise_float(vec3(positionWorld.xz.mul(0.012), 0))
-        .mul(0.5)
-        .add(0.5);
-      const live = mix(color(0x4f6232), color(0x707a3c), macro);
-      const deadGrass = mix(color(0x7a6e4c), color(0x938660), macro);
-      const grass = mix(live, deadGrass, this.dormant);
+      const grain = fine.b;
+      const speck = grain.mul(0.45).add(0.775);
+      const grass = grassColour(samples, g.dormant as unknown as Node<'float'>);
       // Higher ground is drier and paler; the valley floor darker and wetter.
-      const dry = mix(grass, color(0x857f4a), smoothstep(6, 18, h).mul(0.6));
-      const wet = mix(dry, color(0x3f4a2a), smoothstep(-4, -9, h).mul(0.7));
-      const dirt = mix(wet, color(0x6b5a40), smoothstep(0.08, 0.16, slope));
-      const rock = mix(dirt, color(0x77736a), smoothstep(0.22, 0.32, slope));
-      // Snow: a broken cover on the flat ground (the noise lets the dead grass show through
-      // at low cover), thinner on slopes and gone on the steepest.
-      const snowColour = mix(color(0xcfd6dc), color(0xeef1f3), macro);
-      const cover = clamp(
-        this.snow
-          .mul(1.6)
-          .sub(macro.mul(0.6))
-          .mul(float(1).sub(smoothstep(0.1, 0.3, slope))),
-        0,
-        1,
+      const dry = mix(grass, color(0x8a7f4e), smoothstep(6, 18, h).mul(0.4));
+      const damp = mix(dry, color(0x3f4a2a), smoothstep(-4, -9, h).mul(0.7));
+      const soil = mix(color(0x55432f), color(0x75604a), fine.g);
+      const pebbled = mix(soil, color(0x7b7264), smoothstep(0.82, 0.97, grain).mul(0.7));
+      const green = mix(
+        damp,
+        mix(color(0x4f612e), color(0x687538), fine.g),
+        mask.b.mul(0.6).mul(float(1).sub(g.dormant.mul(0.7))),
       );
-      const snowy = mix(rock, snowColour, smoothstep(0.1, 0.6, cover));
+      const earth = max(bareness(samples).mul(0.7).mul(float(1).sub(mask.b)), trodden.mul(0.85));
+      const turf = mix(green.mul(speck), pebbled.mul(speck), earth);
+      // Packed road: paler than the fields' soil, darker where water stands.
+      const metalled = mix(color(0x6a563e), color(0x8a7556), patch.g.mul(0.6).add(fine.g.mul(0.4)));
+      const roadCol = mix(metalled, color(0x3f3326), smoothstep(0.62, 0.8, patch.r).mul(0.7));
+      const paved = mix(
+        turf,
+        mix(roadCol, color(0x8a806f), smoothstep(0.84, 0.98, grain).mul(0.6)).mul(speck),
+        road,
+      );
+      const dirtW = smoothstep(0.08, 0.16, slope.add(fine.g.sub(0.5).mul(0.08)));
+      const dirt = mix(paved, pebbled.mul(speck), dirtW);
+      const rock = mix(
+        dirt,
+        mix(color(0x645f56), color(0x8a867c), fine.g).mul(speck),
+        smoothstep(0.22, 0.32, slope.add(grain.sub(0.5).mul(0.14))),
+      );
+      const shore = rock.mul(float(1).sub(wet.mul(0.45)));
+      // Snow lies brighter on the drifts and bluer in the hollows.
+      const snowColour = mix(
+        color(0xc6d2e0),
+        color(0xf0f3f5),
+        smoothstep(0.25, 0.7, patch.g.mul(0.6).add(broad.r.mul(0.4))),
+      ).mul(grain.mul(0.1).add(0.95));
+      const snowy = mix(shore, snowColour, snowW);
       const levels = [0xd04040, 0xd0a040, 0x50c050, 0x4090d0, 0xa060d0, 0xe0e0e0].map((c) => {
         const { r, g, b } = new Color(c);
         return vec3(r, g, b);
@@ -307,11 +344,28 @@ export class Terrain {
       return mix(snowy, tinted, this.showLevels);
     })();
 
-    const material = new MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 });
+    // Close-up bumps from the noise slope, gone by 45 m (mip levels flatten them anyway).
+    let normal: Node<'vec3'> = nWorld;
+    if (detailed) {
+      const bump = texture(groundMaps().detail, xzWorld.mul(1 / FINE_TILE))
+        .xy.mul(2)
+        .sub(1);
+      const strength = mix(float(0.75), float(0.25), snowW)
+        .mul(float(1).sub(wet.mul(0.6)))
+        .mul(float(1).sub(smoothstep(18, 45, this.cameraPos.distance(positionWorld))));
+      normal = vec3(
+        nWorld.x.add(bump.x.mul(strength)),
+        nWorld.y,
+        nWorld.z.add(bump.y.mul(strength)),
+      ).normalize();
+    }
+
+    const material = new MeshStandardNodeMaterial({ metalness: 0 });
     material.name = 'terrain';
     material.positionNode = position;
-    material.normalNode = transformNormalToView(nWorld);
+    material.normalNode = transformNormalToView(normal);
     material.colorNode = albedo;
+    material.roughnessNode = mix(mix(float(0.95), float(0.72), snowW), float(0.45), wet);
     return material;
   }
 }

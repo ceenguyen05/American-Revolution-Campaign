@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 // Type-only: brings in the `window.__game` declaration.
@@ -17,6 +17,13 @@ import { sampleMission } from '../unit/fixtures/sample-mission';
 
 const BLOB = 'https://blob.test';
 const BLOB_STAGING = path.resolve(import.meta.dirname, '../../assets-src/blob-packs');
+/** The packs 80_pack.mjs wrote: every folder of public/packs but the dev pack. */
+const BUILT_PACKS = readdirSync(path.resolve(import.meta.dirname, '../../public/packs'), {
+  withFileTypes: true,
+})
+  .filter((e) => e.isDirectory() && e.name !== 'dev')
+  .map((e) => e.name)
+  .sort();
 const SHOTS = path.resolve(import.meta.dirname, '../../assets-src/out/pools/three');
 
 interface CrowdView {
@@ -95,22 +102,33 @@ function slice(): MissionDef {
   return m;
 }
 
-test('the build ships only the real packs (common plus the two slice sets, no dev pack) and the hero loads from common at 512', async ({
+test('the build ships only the built packs (no dev pack) and the hero loads from common at 512', async ({
   page,
 }) => {
   const w = watch(page);
   await open(page, 'preset=low&animnpcs=0');
   const hero = await heroLoad(page);
   const v = await view(page);
-  // The real set of built packs: the shared one and the Boston and Lexington sets (ART-12).
-  expect(v.packs.map((p) => p.id).sort()).toEqual(['common', 'set-04-boston', 'set-05-lexington']);
+  // The index lists exactly the packs on disk: the shared one, the cast packs and the location sets.
+  expect(BUILT_PACKS).toContain('common');
+  expect(v.packs.map((p) => p.id).sort()).toEqual(BUILT_PACKS);
   const common = v.packs.find((p) => p.id === 'common')!;
   expect(common.blobTiers).toBe('1k 2k');
   expect(hero).toMatchObject({ pack: 'common', tier: '512', origin: 'static', fellBack: false });
   expect(v.failures).toBe(0);
   const packUrls = w.urls.filter((u) => u.includes('/packs/'));
   expect(packUrls.length).toBeGreaterThan(0);
-  for (const u of packUrls) expect(u).toContain(`/packs/common/${common.hash}/`);
+  // Every request goes to a built pack's own hash folder (the first-person gun is in cast-m10,
+  // ADR 0028); the hero is all from common.
+  const folders = v.packs.map((p) => `/packs/${p.id}/${p.hash}/`);
+  for (const u of packUrls)
+    expect(
+      folders.some((f) => u.includes(f)),
+      u,
+    ).toBe(true);
+  const heroUrls = packUrls.filter((u) => u.includes('/characters/hero_m/'));
+  expect(heroUrls.length).toBeGreaterThan(0);
+  for (const u of heroUrls) expect(u).toContain(`/packs/common/${common.hash}/`);
   expect(w.urls.filter((u) => u.endsWith('.ktx2')).every((u) => u.includes('/tex/512/'))).toBe(
     true,
   );
@@ -168,6 +186,8 @@ test('a dead storage origin falls back to the static 512 tier with the real pack
 });
 
 test('all five slice pools dress a crowd from pack files alone', async ({ page }) => {
+  // The dressing wait below allows 120 s; the config's 60 s would cut it off on a busy machine.
+  test.setTimeout(150_000);
   const w = watch(page);
   await open(page, 'preset=low&autostep=1');
   await page.waitForFunction(

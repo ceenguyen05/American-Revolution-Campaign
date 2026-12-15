@@ -12,7 +12,7 @@ import type { Rng } from '../../core/rng';
 import type { Weather } from '../../missions/schema';
 import type { Vec3Like } from './ballistics';
 
-/** `cannon` (E-19): a field piece's bank, about 3 m across at 1 s and 6 to 8 m high within the half minute. */
+/** `cannon` (E-19): a field piece's bank, radius about 3 m at 1 s, 6 to 8 m high within the half minute. */
 export type PuffKind = 'muzzle' | 'pan' | 'cannon';
 
 export interface Puff {
@@ -60,6 +60,8 @@ export interface SmokeTuning {
   cannonJet: number;
   cannonRise: number;
   cannonLife: number;
+  /** Peak thickness of a fresh cannon puff: a charge of pounds, not drams, so it starts denser and thins more slowly. */
+  cannonOpacity: number;
 }
 
 export const SMOKE_TUNING: Readonly<SmokeTuning> = {
@@ -76,10 +78,11 @@ export const SMOKE_TUNING: Readonly<SmokeTuning> = {
   maxPuffs: 48,
   opacity: 0.85,
   cannonGrowth: 3,
-  cannonMaxRadius: 8,
+  cannonMaxRadius: 5,
   cannonJet: 4,
-  cannonRise: 0.3,
+  cannonRise: 0.15,
   cannonLife: 45,
+  cannonOpacity: 1.35,
 };
 
 export class SmokeField {
@@ -146,15 +149,17 @@ export class SmokeField {
     return Math.min(t.maxRadius, Math.max(0.25, t.growth * Math.sqrt(p.age)));
   }
 
-  /** 0..1: how thick the puff is now (fades as it spreads and ages). */
+  /** How thick the puff is now (fades as it spreads and ages): 0..1, a fresh cannon bank above 1. */
   opacity(p: Puff): number {
     const t = this.tuning;
     const k = p.age / p.life;
     const fadeIn = Math.min(1, p.age / 0.08);
     const fadeOut = k > 0.6 ? Math.max(0, 1 - (k - 0.6) / 0.4) : 1;
-    const peak = p.kind === 'pan' ? 0.6 : t.opacity;
-    // Spreading thins it: about half as thick at 4 s as at 1 s.
-    const spread = p.kind === 'pan' ? 1 : 1 / (1 + 0.25 * Math.max(0, p.age - 1));
+    const cannon = p.kind === 'cannon';
+    const peak = p.kind === 'pan' ? 0.6 : cannon ? t.cannonOpacity : t.opacity;
+    // Spreading thins it: a musket puff is about half as thick at 4 s as at 1 s; a gun's bank hangs.
+    const thin = cannon ? 0.08 * Math.max(0, p.age - 2) : 0.25 * Math.max(0, p.age - 1);
+    const spread = p.kind === 'pan' ? 1 : 1 / (1 + thin);
     return peak * fadeIn * fadeOut * (0.35 + 0.65 * spread);
   }
 
@@ -199,7 +204,13 @@ export class SmokeField {
   private tuningKey(): number {
     const t = this.tuning;
     return (
-      t.growth + t.maxRadius * 7 + t.panRadius * 13 + t.opacity * 17 + t.cannonGrowth * 19 + t.cannonMaxRadius * 23
+      t.growth +
+      t.maxRadius * 7 +
+      t.panRadius * 13 +
+      t.opacity * 17 +
+      t.cannonGrowth * 19 +
+      t.cannonMaxRadius * 23 +
+      t.cannonOpacity * 29
     );
   }
 

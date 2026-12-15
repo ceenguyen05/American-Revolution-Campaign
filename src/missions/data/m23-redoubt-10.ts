@@ -1485,7 +1485,7 @@ const triggers: MissionDef['triggers'] = [
       checkpoint('cp-abatis'),
       objectiveOn('o-take'),
       show('m-parapet'),
-      startTimer('t-ten', 140),
+      startTimer('t-ten', 200),
       behave('g-gar-10', 'line-hold'),
       behave('sentry-10', 'line-hold'),
       behave('g-van', 'charge-bayonet:m-work'),

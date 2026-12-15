@@ -153,7 +153,10 @@ export function createMissionSelect(options: MissionSelectOptions): MissionSelec
     focusNext() {
       const next = options.model().next;
       const li = next ? scroller.querySelector<HTMLElement>(`[data-id="${next.id}"]`) : null;
-      const button = li?.querySelector<HTMLButtonElement>('button');
+      // Play is the main action; History Notes must not take the first focus.
+      const button =
+        li?.querySelector<HTMLButtonElement>('.arc-sel__play') ??
+        li?.querySelector<HTMLButtonElement>('button');
       (button ?? back).focus({ preventScroll: true });
       li?.scrollIntoView({ block: 'center' });
     },

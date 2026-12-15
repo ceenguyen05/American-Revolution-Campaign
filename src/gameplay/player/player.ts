@@ -26,6 +26,7 @@ import {
 import type { PhysicsWorld } from '../../physics/world';
 import { FirstPersonCameraRig, type CameraPose, type CameraRigSettings } from './camera-rig';
 import type { InputDevice } from './input';
+import { MAX_PUSH_SPEED, personalSpacePush, type PlayerBodies, type Push } from './personal-space';
 
 declare module '../../core/game-events' {
   interface GameEvents {
@@ -246,6 +247,7 @@ export class Player {
     const intent = this.gatherInput();
     this.emitInteract();
     this.controller.step(intent, dt);
+    this.keepApart(dt);
     const s = this.controller.state;
     if (s.landedThisStep) {
       this.pendingLanding = Math.max(this.pendingLanding, s.landingSpeed);
@@ -257,6 +259,19 @@ export class Player {
     if (s.mantledThisStep && s.mantle) {
       this.engine.bus.emit('player.mantled', { height: r3(s.mantle.height) });
     }
+  }
+
+  /** Men the player may not walk through (the NPC system sets it); null: none. */
+  bodies: PlayerBodies | null = null;
+  private readonly push: Push = { x: 0, z: 0 };
+
+  /** Pushes the player out of any man's personal space (see personal-space.ts). */
+  private keepApart(dt: number): void {
+    const b = this.bodies;
+    if (!b) return;
+    const f = this.controller.state.feet;
+    const p = personalSpacePush(f.x, f.z, b, MAX_PUSH_SPEED * dt, this.push);
+    if (p.x !== 0 || p.z !== 0) this.controller.nudge(p.x, p.z);
   }
 
   /**

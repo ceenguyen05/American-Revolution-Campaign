@@ -202,6 +202,16 @@ const FERRY_TRAFFIC: NpcBoatDef[] = [
   },
 ];
 
+/**
+ * The field guns are the art prop `pr_gun_6pdr` (set-11-props; muzzle toward +Z at rotY 0).
+ * Knox's guns waiting for the flats: the stuck gun at the ramp (m-gun) and two more on the slope.
+ */
+const KNOX_GUNS: LandmarkPlacement[] = [
+  { id: 'pr_gun_6pdr', x: -176, z: 86, rotY: Math.PI / 2, pad: 4 },
+  { id: 'pr_gun_6pdr', x: -214, z: 56, rotY: Math.PI / 2 + 0.2, pad: 4 },
+  { id: 'pr_gun_6pdr', x: -214, z: 66, rotY: Math.PI / 2 - 0.1, pad: 4 },
+];
+
 export const DELAWARE_M2: LevelLayout = {
   terrain: 'set-07-delaware-m2',
   packs: ['set-07-delaware', 'set-11-props', 'set-03-frontier'],
@@ -239,7 +249,7 @@ export const DELAWARE_M2: LevelLayout = {
     { x: 290, z: -160, r: 90, height: 6 },
   ],
 
-  landmarks: [...FERRY_FIXED, ...SHORE_BOATS, ...riverIce(), ...bankSnow()],
+  landmarks: [...FERRY_FIXED, ...SHORE_BOATS, ...KNOX_GUNS, ...riverIce(), ...bankSnow()],
   npcBoats: FERRY_TRAFFIC,
 
   walls: [
@@ -310,10 +320,6 @@ export const DELAWARE_M2: LevelLayout = {
 
   props: [
     // Carts and barrels on the Pennsylvania slope where the army waits (nothing here is claimed).
-    // Knox's guns waiting for the flats: the stuck gun at the ramp (m-gun) and two more on the slope.
-    { kind: 'gun', x: -176, z: 86, rotY: -Math.PI / 2 },
-    { kind: 'gun', x: -214, z: 56, rotY: -Math.PI / 2 + 0.2 },
-    { kind: 'gun', x: -214, z: 66, rotY: -Math.PI / 2 - 0.1 },
     { kind: 'cart', x: -222, z: 4, rotY: -0.4 },
     { kind: 'barrel', x: -198, z: 70 },
     { kind: 'barrel', x: -196, z: 74 },
@@ -525,6 +531,17 @@ function townSnow(): LandmarkPlacement[] {
   return out;
 }
 
+// The two Hessian guns (z-hessian-guns), muzzles up King Street to the north, and the American
+// batteries at the head of the streets (markers m-forrest, m-knox-guns, m-ham-guns), firing south.
+// The gun drill (E-19) works these.
+const TRENTON_GUNS: LandmarkPlacement[] = [
+  { id: 'pr_gun_6pdr', x: -48, z: -176, rotY: Math.PI + 0.2, pad: 4 },
+  { id: 'pr_gun_6pdr', x: -36, z: -166, rotY: Math.PI - 0.15, pad: 4 },
+  { id: 'pr_gun_6pdr', x: -88, z: -302, rotY: -0.1, pad: 4 },
+  { id: 'pr_gun_6pdr', x: -17, z: -292, rotY: 0.05, pad: 4 },
+  { id: 'pr_gun_6pdr', x: 68, z: -302, rotY: 0.12, pad: 4 },
+];
+
 export const DELAWARE_M1: LevelLayout = {
   beds: [{ sound: 'snd-sleet-wind' }],
   terrain: 'set-07-delaware-m1',
@@ -543,7 +560,7 @@ export const DELAWARE_M1: LevelLayout = {
     { x: 0, z: -300, r: 130, height: 8 },
   ],
 
-  landmarks: [...TRENTON_FIXED, ...TRENTON_HOUSES, ...townSnow()],
+  landmarks: [...TRENTON_FIXED, ...TRENTON_HOUSES, ...TRENTON_GUNS, ...townSnow()],
 
   walls: [
     // A lot wall on the west edge of town, clear of King Street and its houses.
@@ -609,13 +626,6 @@ export const DELAWARE_M1: LevelLayout = {
   ],
 
   props: [
-    // The two Hessian guns (z-hessian-guns), muzzles up King Street to the north, and the
-    // American batteries at the head of the streets (markers m-forrest, m-knox-guns, m-ham-guns).
-    { kind: 'gun', x: -48, z: -176, rotY: 0.2 },
-    { kind: 'gun', x: -36, z: -166, rotY: -0.15 },
-    { kind: 'gun', x: -88, z: -302, rotY: Math.PI - 0.1 },
-    { kind: 'gun', x: -17, z: -292, rotY: Math.PI + 0.05 },
-    { kind: 'gun', x: 68, z: -302, rotY: Math.PI + 0.12 },
     { kind: 'barrel', x: -56, z: -142 },
     { kind: 'bundle', x: 100, z: -104 },
     { kind: 'bundle', x: 82, z: -116 },

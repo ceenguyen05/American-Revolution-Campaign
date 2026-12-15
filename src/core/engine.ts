@@ -43,6 +43,8 @@ export interface EngineStats {
   frames: number;
   fps: number;
   frameMs: number;
+  /** Main-thread ms the last frames spent in `frame()` (moving average): sim, systems and render submit. */
+  cpuMs: number;
   stepsLastFrame: number;
   alpha: number;
   droppedSeconds: number;
@@ -91,6 +93,7 @@ export class Engine {
     frames: 0,
     fps: 0,
     frameMs: 0,
+    cpuMs: 0,
     stepsLastFrame: 0,
     alpha: 0,
     droppedSeconds: 0,
@@ -194,8 +197,11 @@ export class Engine {
     if (!scheduler || this.handle !== null) return;
     const tick = (now: number): void => {
       this.handle = scheduler.request(tick);
+      const began = performance.now();
       try {
         this.frame(now);
+        const spent = performance.now() - began;
+        this.stats.cpuMs = this.stats.cpuMs === 0 ? spent : this.stats.cpuMs * 0.9 + spent * 0.1;
       } catch (error) {
         if (this.frameErrors++ < MAX_REPORTED_FRAME_ERRORS) log.error('frame failed', error);
       }

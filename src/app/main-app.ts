@@ -43,6 +43,7 @@ import type { CatalogInfo, ProgressSource, SelectModel } from '../ui/menu';
 import type { TitleScreenHandle } from '../ui/title';
 import { bootMission } from './mission-boot';
 import { startGuarded } from './mission-start';
+import { nextReleased } from './next-mission';
 import {
   DRESSED_FROM_START,
   DRESSED_MUSTER_MS,
@@ -71,6 +72,15 @@ declare global {
     __title?: TitleProbe;
   }
 }
+
+/** Load-phase timeline for profiling: `performance.getEntriesByName('arc:...')`; costs nothing. */
+const phase = (name: string): void => {
+  try {
+    performance.mark(`arc:${name}`);
+  } catch {
+    // No User Timing here.
+  }
+};
 
 const isMissionDef = (v: unknown): v is MissionDef => {
   const m = v as Partial<MissionDef> | null;
@@ -159,7 +169,15 @@ export async function startMainApp(
     const next = new URLSearchParams(search);
     next.set('mission', id);
     next.delete('resume');
+    next.delete('view');
     if (resume) next.set('resume', '1');
+    return `${location.pathname}?${next.toString()}`;
+  };
+  /** The page's own address with the title opened straight onto the campaign list. */
+  const campaignUrl = (): string => {
+    const next = new URLSearchParams(search);
+    for (const k of ['mission', 'resume']) next.delete(k);
+    next.set('view', 'campaign');
     return `${location.pathname}?${next.toString()}`;
   };
   /** Leaves for another page once every save write has been tried. */
@@ -179,8 +197,16 @@ export async function startMainApp(
     let booting = false;
     let current: MissionDef | null = null;
     let checkpoint: Parameters<typeof bootMission>[0]['resume'];
+    let cannotDraw = false;
     await startGuarded<MissionDef>(id, resume, {
       prepare: async (missionId, wantResume) => {
+        // A browser with no way to draw 3D stops here: the boot could only fail.
+        const { canDraw } = await import('./draw-support');
+        const { backend } = service ? service.choice : await graphics;
+        if (!(await canDraw(backend))) {
+          cannotDraw = true;
+          throw new Error('this browser offers neither WebGL2 nor a WebGPU adapter');
+        }
         const def = (await missions).get(missionId);
         if (!def) throw new Error(`no mission data for ${missionId}`);
         current = def;
@@ -218,14 +244,17 @@ export async function startMainApp(
         });
         packs.catch(() => undefined);
         await Promise.all([scene, packs]);
+        phase('packs-done');
       },
       boot: async (def) => {
+        phase('boot-start');
         booting = true;
         const host = await hostReady;
         stopHarbour?.();
         title?.dispose();
         title = null;
         const missionSaves = wireMissionSaves(engine, saves, def);
+        const next = nextReleased((await missions).values(), def, saves.campaign().sexPick);
         // The page's own search carries the playtest switches (skipIntro, audio, hud, ...).
         await bootMission({
           engine,
@@ -271,25 +300,40 @@ export async function startMainApp(
                 leaveTo(missionUrl(id, cp !== null));
               },
             },
+            ...(next
+              ? [
+                  {
+                    // The next released mission, only once this one is passed.
+                    label: 'Next mission',
+                    onlyFor: ['pass'] as const,
+                    onSelect: () =>
+                      leaveTo(next.needsPick ? campaignUrl() : missionUrl(next.id, false)),
+                  },
+                ]
+              : []),
+            { label: 'Campaign', onSelect: () => leaveTo(campaignUrl()) },
             { label: 'Return to title', onSelect: () => leaveTo(location.pathname) },
           ],
         });
+        phase('boot-done');
       },
       // UI-13: the loading screen stays up until the dressed crowd is ready (bounded, never fatal).
       muster: async (def, loading) => {
         const timeoutMs =
           musterTimeoutFrom(search) ??
           (DRESSED_FROM_START.has(def.id) ? DRESSED_MUSTER_MS : undefined);
-        await awaitMuster({
+        const outcome = await awaitMuster({
           ready: crowdReadiness(engine),
           setStatus: (text) => loading.setStatus?.(text),
           // A slow crowd is not a fault: the mission starts anyway, so this is a warning only.
           log: (message, detail) => console.warn(message, detail),
           ...(timeoutMs !== undefined ? { timeoutMs } : {}),
         });
+        phase(`muster-${outcome}`);
       },
       // E-24: the intro clock waited behind the loading screen; start it now.
       reveal: () => {
+        if (engine.hasCommand('render')) engine.command('render', 'throttle', 0);
         if (engine.hasCommand('mission.reveal')) engine.command('mission.reveal');
         // ART-26: the rest of the packs, one at a time, once the mission is on screen.
         const started = current;
@@ -310,12 +354,15 @@ export async function startMainApp(
           engine.stop();
           delete window.__mission;
         }
-        await openTitle(true);
+        // A title that never left (the failure came before the boot) only needs its menu back.
+        if (title) title.openMenu();
+        else await openTitle(true);
       },
       notify: async (retry) => {
         const parent = title?.element ?? root;
-        const { showStartFailed } = await import('../ui/front/start-failed');
-        showStartFailed(parent, { onRetry: retry });
+        const { showStartFailed, showCannotDraw } = await import('../ui/front/start-failed');
+        if (cannotDraw) showCannotDraw(parent);
+        else showStartFailed(parent, { onRetry: retry });
       },
       retry: (missionId, wantResume) => leaveTo(missionUrl(missionId, wantResume)),
       log: (message, error) => console.error(message, error),
@@ -497,7 +544,11 @@ export async function startMainApp(
       saves,
       harbourFrames: () => harbourFrames(),
     };
-    if (recovered) {
+    if (params.get('view') === 'campaign' && !recovered) {
+      // After the catalog lands, so the list knows what is playable and focuses Play.
+      const shown = title;
+      void missions.then(() => setTimeout(() => shown.openSelect(), 0));
+    } else if (recovered) {
       title.openMenu();
       host?.music.play('title', { source: 'title', pendingMs: Infinity });
     }

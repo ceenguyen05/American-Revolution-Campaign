@@ -60,14 +60,17 @@ describe('Delaware camp props', () => {
       [DELAWARE_M2, 700, 500, 25],
       [DELAWARE_M1, 700, 1000, 20],
     ] as const) {
-      expect(layout.props.length).toBeGreaterThanOrEqual(min);
-      for (const p of layout.props) {
+      // The field guns are landmarks (the gun drill moves each one), but they dress the camp too.
+      const guns = (layout.landmarks ?? []).filter((l) => l.id === 'pr_gun_6pdr');
+      const dressed = [...layout.props, ...guns];
+      expect(dressed.length).toBeGreaterThanOrEqual(min);
+      for (const p of dressed) {
         expect(Math.abs(p.x)).toBeLessThan(sx / 2);
         expect(Math.abs(p.z)).toBeLessThan(sz / 2);
       }
-      for (let i = 0; i < layout.props.length; i++)
-        for (let j = i + 1; j < layout.props.length; j++)
-          expect(near(layout.props[i]!, layout.props[j]!)).toBeGreaterThan(0.9);
+      for (let i = 0; i < dressed.length; i++)
+        for (let j = i + 1; j < dressed.length; j++)
+          expect(near(dressed[i]!, dressed[j]!)).toBeGreaterThan(0.9);
     }
   });
 });

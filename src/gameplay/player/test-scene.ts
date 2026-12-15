@@ -400,6 +400,13 @@ export async function startPlayerTestScene(
             ballCast,
             musket: npcMusket,
             dress: dressGate,
+            gun: {
+              presetId: effectivePreset(choice).id,
+              viewer: () => s.render.camera.position,
+              player: () => rider.pose,
+              kick: (pitch, roll) => rider.rig.kick(pitch, roll),
+              smoke: npcSmoke,
+            },
           }),
         ),
       );
@@ -433,6 +440,7 @@ export async function startPlayerTestScene(
           preset: effectivePreset(choice),
           outfit: params.get('outfit'),
           ownDepth: params.get('fpdepth') !== '0',
+          headBob: () => player?.settings.headBob ?? true,
         }),
       )
       .catch((error: unknown) => log.warn('first-person arms failed', error));

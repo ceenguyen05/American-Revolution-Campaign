@@ -37,6 +37,7 @@ import { angleDiff } from './perception';
 import type { NpcViewLike } from './npc-system';
 import type { NpcAgent, NpcWorld } from './npc-world';
 import { BUTT_TUNING } from '../weapons/butt-stroke';
+import { gunLean, isGunAction } from '../gun/gun-tuning';
 import type { NpcHorsePool } from './npc-horse-view';
 import { paintLegs } from './placeholder-legs';
 
@@ -231,9 +232,15 @@ export class NpcView implements NpcViewLike {
         this.v.set(x, y + BODY_HALF * 0.66, z);
         this.m.compose(this.v, this.q, this.s);
         this.s.set(1, 1, 1);
-      } else if ((st.drill === 'butt' || st.drill === 'stagger') && !a.mounted) {
+      } else if (
+        (st.drill === 'butt' || st.drill === 'stagger' || isGunAction(st.drill)) &&
+        !a.mounted
+      ) {
         // E-19: lean about the feet (forward = toward -z, a negative turn about x).
-        this.qLean.setFromAxisAngle(this.xAxis, -meleeLean(st.drill, st.drillT));
+        const lean = isGunAction(st.drill)
+          ? gunLean(st.drill, st.drillT)
+          : meleeLean(st.drill, st.drillT);
+        this.qLean.setFromAxisAngle(this.xAxis, -lean);
         this.qTmp.copy(this.q).multiply(this.qLean);
         this.v.set(0, BODY_HALF, 0).applyQuaternion(this.qTmp);
         this.v.x += x;

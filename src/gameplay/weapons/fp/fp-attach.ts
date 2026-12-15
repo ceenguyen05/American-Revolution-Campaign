@@ -9,7 +9,7 @@
  * `?fp=0` (test scene) never loads it; `&fpdepth=0` turns the own depth range off.
  *
  * Debug: panel "First-person arms"; `__game.command('fp', 'state' | 'depth', on | 'item', id |
- * 'outfit', id | 'bayonet', on | 'thrust' | 'wall', metres)`; `state().sections.fp`.
+ * 'outfit', id | 'motion', 0..1 | 'bayonet', on | 'thrust' | 'wall', metres)`; `state().sections.fp`.
  */
 import type { Engine } from '../../../core/engine';
 import { tierForSize } from '../../../core/assets/pack-format';
@@ -32,6 +32,8 @@ export interface FpAttachOptions {
   ownDepth?: boolean;
   /** Compile the shaders before the arms show (default true; needs a renderer). */
   warm?: boolean;
+  /** The head-bob setting, read each frame: off tones the view-model motion to 0.4. */
+  headBob?: () => boolean;
   /** Test seams. */
   assets?: FpAssets;
   skin?: FpSkin | null;
@@ -120,6 +122,8 @@ export async function attachFirstPerson(
       view.park(false);
     }
   }
+  const headBob = options.headBob;
+  if (headBob) view.motion.gainOf = () => (headBob() ? 1 : 0.4);
   visuals.setFp(view);
 
   const wall = new FpWallProbe(render.camera);
@@ -153,6 +157,10 @@ export async function attachFirstPerson(
           // E-24: a wall this many metres in front of the camera (false: take it down).
           if (typeof arg === 'number') wall.set(arg);
           else wall.clear();
+          break;
+        case 'motion':
+          // Weight of the view-model (lag, walking bob, breathing, recoil): 0 off, 1 full.
+          view.motion.scale = Math.max(0, Math.min(1.5, Number(arg)));
           break;
         case 'state':
           break;

@@ -38,13 +38,28 @@ export function audioEnabled(search: string): boolean {
   return new URLSearchParams(search).get('audio') !== '0';
 }
 
+const CONTROLS = 'button, [role="button"], [role="menuitem"], [role="tab"], a[href], select, input';
+
+/** A small wooden tick for every button, link and switch pressed. Returns a remover. */
+function uiClicks(target: EventTarget, backend: AudioBackend): () => void {
+  const onClick = (e: Event): void => {
+    const el = e.target as { closest?: (selector: string) => unknown } | null;
+    if (!el?.closest?.(CONTROLS)) return;
+    backend.play('snd-ui-click', { quiet: true, source: 'ui' });
+  };
+  target.addEventListener('click', onClick, true);
+  return () => target.removeEventListener('click', onClick, true);
+}
+
 export function createAudioHost(options: AudioHostOptions = {}): AudioHost {
   const enabled = options.enabled ?? true;
   const backend = new AudioBackend({
     createContext: enabled ? (options.createContext ?? createBrowserContext) : () => null,
     lowQuality: options.lowQuality ?? false,
+    synthWorker: options.createContext === undefined,
   });
   const music = enabled ? createLazyMusic(backend, options.music) : createSilentMusic();
+  let removeClicks = (): void => {};
   if (enabled) {
     const gesture =
       options.gestureTarget === undefined
@@ -52,13 +67,17 @@ export function createAudioHost(options: AudioHostOptions = {}): AudioHost {
           ? window
           : null
         : options.gestureTarget;
-    if (gesture) backend.unlockOnGesture(gesture);
+    if (gesture) {
+      backend.unlockOnGesture(gesture);
+      removeClicks = uiClicks(gesture, backend);
+    }
   }
   return {
     backend,
     music,
     moment: (kind, detail) => void applyMoment(music, kind, detail),
     dispose() {
+      removeClicks();
       music.dispose();
       backend.dispose();
     },

@@ -232,26 +232,29 @@ export class FirstPersonCameraRig {
       const gain = s.headBob ? 1 : 0.5;
       this.dipVel -= Math.min(input.landingSpeed * t.landDipPerMps, t.landDipMax) * 9 * gain;
     }
-    if (dt > 0) {
+    // The springs are stiff: a slow frame is cut into 60 Hz pieces, or they ring up without bound.
+    const pieces = Math.ceil(dt * 60 - 1e-6);
+    const h = pieces > 0 ? dt / pieces : 0;
+    for (let i = 0; i < pieces; i++) {
       const w = Math.sqrt(t.springK);
       const acc = -t.springK * this.dip - 2 * t.springZeta * w * this.dipVel;
-      this.dipVel += acc * dt;
-      this.dip += this.dipVel * dt;
-      if (Math.abs(this.dip) < 1e-5 && Math.abs(this.dipVel) < 1e-4) this.dip = this.dipVel = 0;
+      this.dipVel += acc * h;
+      this.dip += this.dipVel * h;
     }
+    if (Math.abs(this.dip) < 1e-5 && Math.abs(this.dipVel) < 1e-4) this.dip = this.dipVel = 0;
 
     // Loading-stage view dip: an exponential ease (frozen with the sim, like the springs).
     if (dt > 0) this.dipNow += (this.dipTarget - this.dipNow) * (1 - Math.exp(-t.dipRate * dt));
     else if (this.dipTarget === 0 && Math.abs(this.dipNow) < 1e-6) this.dipNow = 0;
 
-    // Recoil kick springs.
-    if (dt > 0) {
+    // Recoil kick springs (the same 60 Hz pieces).
+    for (let i = 0; i < pieces; i++) {
       const k = t.kickK;
       const c = 2 * t.kickZeta * Math.sqrt(k);
-      this.kickPVel += (-k * this.kickP - c * this.kickPVel) * dt;
-      this.kickP += this.kickPVel * dt;
-      this.kickRVel += (-k * this.kickR - c * this.kickRVel) * dt;
-      this.kickR += this.kickRVel * dt;
+      this.kickPVel += (-k * this.kickP - c * this.kickPVel) * h;
+      this.kickP += this.kickPVel * h;
+      this.kickRVel += (-k * this.kickR - c * this.kickRVel) * h;
+      this.kickR += this.kickRVel * h;
     }
 
     // Mantle: a short dip of the view as the body pulls up.

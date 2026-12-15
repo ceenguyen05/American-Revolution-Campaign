@@ -19,6 +19,11 @@ export interface CrowdBudget {
   shadows: number;
   /** Most dressed men at once (the preset's `npcs.crowd`); the rest stay cheap capsules. Absent: no cap. */
   crowd?: number;
+  /**
+   * Farthest a man is dressed, m (a few pixels beyond it: he is a capsule). A dressed man drops out
+   * at 1.15 times this (no flicker on the edge). Absent: no limit.
+   */
+  dressRange?: number;
 }
 
 /** The part of the budget that sets LOD floors. */
@@ -36,6 +41,51 @@ export function shadowBudgetFor(preset: string): number {
     default:
       return 160;
   }
+}
+
+/** Dress range per preset (m): past it a man is a capsule, about ten pixels tall on Low. */
+export function dressRangeFor(preset: string): number {
+  switch (preset) {
+    case 'low':
+      return 90;
+    case 'medium':
+      return 130;
+    case 'high':
+      return 190;
+    default:
+      return Number.POSITIVE_INFINITY;
+  }
+}
+
+/**
+ * Most dressed men per preset: the preset's `npcs.crowd`, held lower on Low, where a dressed man
+ * costs 3 to 9 draws against a 400-draw budget (BT-L33-01, BT-L33-02).
+ */
+export function crowdCapFor(preset: string, presetCap: number): number {
+  return preset === 'low' ? Math.min(presetCap, 48) : presetCap;
+}
+
+/**
+ * Parts a dressed man drops with distance (a few pixels each, a draw each): trim from LOD2 on,
+ * straps and sashes from LOD3. Body, garments, hat, hair and shoes stay, so the man reads the same.
+ */
+const TRIM_LOD2: ReadonlySet<string> = new Set([
+  'buttons',
+  'tape',
+  'lace',
+  'epaulette',
+  'collar',
+  'stock',
+  'lining',
+  'flapb',
+  'flapf',
+]);
+const TRIM_LOD3: ReadonlySet<string> = new Set(['belt', 'belts', 'sash', 'kerchief']);
+
+/** True when a dressed man's `part` still draws at `lod` (2 or 3; the face parts are dropped elsewhere). */
+export function farTrimKeeps(part: string, lod: number): boolean {
+  if (TRIM_LOD2.has(part)) return false;
+  return lod < 3 || !TRIM_LOD3.has(part);
 }
 
 /** Floors by rank: nearest `fullRig` none, next `midLod` LOD2, the rest LOD3. */

@@ -1,7 +1,8 @@
 # STATUS
 
-**Phase:** 3 – Vertical slice (Phase 2 closed 2026-12-03: mission list approved, ADR 0011).
-**Act / Mission:** n/a (vertical slice = Midnight Ride + Lexington & Concord)
+**Phase:** 4 – Production, with the Phase 3 sign-off still open (QA gate Q-SLICE, first deploy, feedback).
+**Act / Mission:** M10 to M12 released. M1 to M9 and M13 to M24 are written but not exported (`src/missions/data/index.ts`).
+**Overall:** about 65% (estimate, weighted by phase). Current work and next steps: `docs/HANDOFF.md`.
 
 
 ## Resumed / started 2026-12-02
@@ -426,3 +427,11 @@ COMMIT POINT: L-01, ART-15, ART-16, R-25, E-24, L-02, E-25, L-03, ART-13, MD-13b
 - Running next: art set-07 Delaware pack, engine wiring of props kit and pose clips.
 
 - 2026-12-10: Stopped by the user to change machine. All 4 workers killed mid-edit; tsc clean, full gate not re-run. See docs/HANDOFF.md.
+
+## 2026-12-14 Moved to a Jetson (AGX Xavier, MODE_30W_ALL, Ubuntu 20.04 arm64)
+- Node 22.24 and ARM64 Chrome installed outside the repo. Headless Chrome renders WebGL2 on the Tegra GPU; WebGPU is software only here.
+- Gate on d3ca234: lint, typecheck, build green; 3094 unit tests passed, 2 skipped. Prettier failed on 12 files (now formatted).
+- `80_pack --verify`: 832 problems, all missing 1k and 2k "blob staging" files (`assets-src/blob-packs` stayed on the old machine). User decision: stay on 512 px.
+- Browser playthroughs: stopped at 19 of 237 (machine overloaded, tree being edited). Two failures seen, both `art-pack.spec.ts`. Full run owed.
+- Core fixes: an event handler that subscribes during delivery no longer receives that event; the pack streamer fetches a higher tier asked for while a lower one is in flight. Core tests 266/266.
+- In progress: gun drill, graphics, audio, M10 to M12 playtest.

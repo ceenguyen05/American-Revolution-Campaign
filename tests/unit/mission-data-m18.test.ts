@@ -381,9 +381,7 @@ describe('M18 The Winter Camp (mission data)', () => {
       expect(speakers.has('hull') || speakers.has('poor')).toBe(false);
       const endText = M18.dialogue['d-end']!.map((x) => x.text).join(' ');
       expect(endText).toContain('700 to 720 Patriots of African descent');
-      expect(endText).toContain(
-        'at least 115 Black soldiers from Rhode Island',
-      );
+      expect(endText).toContain('at least 115 Black soldiers from Rhode Island');
     });
 
     it('makes the farmer a civilian with no side drawn and makes taking food a documented hardship, not a robbery', () => {

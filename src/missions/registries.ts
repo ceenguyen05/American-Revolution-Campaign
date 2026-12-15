@@ -61,6 +61,12 @@ export const BEHAVIORS_V1: Readonly<Record<string, BehaviorArg>> = {
    * never fires; dressed rigs play the collapse clip once and then the lying loop. A later behavior stands him up again. No costume or group cue: it is one plain pose.
    */
   'collapse-heat': 'none',
+  /**
+   * E-19 (M15, M19): serve the nearest field gun: sponge, load and ram, prime and point, fire,
+   * run up, about every 25 s, until another order. A group takes the gun within 14 m of its men
+   * (and one more per further full crew); it fires blank of ball: sound, smoke and recoil only.
+   */
+  'gun-drill': 'none',
 };
 
 /**

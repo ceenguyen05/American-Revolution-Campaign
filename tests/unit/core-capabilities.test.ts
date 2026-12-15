@@ -122,6 +122,7 @@ describe('classifyGpu', () => {
     ['NVIDIA GeForce GTX 980, or similar', 'dgpu-entry'],
     ['ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)', 'apple'],
     ['ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)', 'apple-pro'],
+    ['ANGLE (NVIDIA Corporation, NVIDIA Tegra Xavier (nvgpu)/integrated, OpenGL ES 3.2)', 'tegra'],
     ['Apple GPU', 'apple'],
     [
       'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
@@ -164,6 +165,16 @@ describe('classifyGpu', () => {
 });
 
 describe('pickGraphics', () => {
+  it('keeps a Jetson on Medium with WebGL2, whatever the benchmark says above it', () => {
+    const jetson = gl(
+      'ANGLE (NVIDIA Corporation, NVIDIA Tegra Xavier (nvgpu)/integrated, OpenGL ES 3.2)',
+    );
+    const r = report({ webgpu: null, ...jetson });
+    expect(pickGraphics(r)).toMatchObject({ preset: 'medium', backend: 'webgl2' });
+    expect(pickGraphics(r).gpu.gpuClass).toBe('tegra');
+    expect(pickGraphics(r, { scoreMs: 0.5 }).preset).toBe('medium');
+  });
+
   it('lands the baseline UHD 620 on Low with WebGL2 (measured, not extrapolated)', () => {
     const r = pickGraphics(report());
     expect(r).toMatchObject({
@@ -310,7 +321,7 @@ describe('pickGraphics', () => {
   it('fingerprint changes with GPU or browser major, not with screen', () => {
     const base = report();
     const fp = detectionFingerprint(base, pickGraphics(base));
-    expect(fp).toBe('v1|Intel UHD Graphics 620|chrome158|gpu|gl2');
+    expect(fp).toBe('v2|Intel UHD Graphics 620|chrome158|gpu|gl2');
     const moved = report({ screen: { width: 2560, height: 1440, dpr: 1 } });
     expect(detectionFingerprint(moved, pickGraphics(moved))).toBe(fp);
     const updated = report({ browser: { name: 'chrome', major: 159 } });

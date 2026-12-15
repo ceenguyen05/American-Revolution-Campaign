@@ -890,13 +890,13 @@ const groups: GroupDef[] = [
   {
     id: 'g-bru-guns',
     side: 'hessian',
-    unit: "The redoubt's two six-pounders (4 gunners shown)",
+    unit: "The redoubt's two six-pounders (6 gunners shown)",
     character: 'redcoat-gunner',
     loadout: ['six-pounder'],
-    count: 4,
+    count: 6,
     formation: 'crowd',
-    spawn: at(-60, -432, 180),
-    behavior: 'idle',
+    spawn: at(-60, -426, 180),
+    behavior: 'gun-drill',
     initial: false,
   },
   {
@@ -1371,7 +1371,11 @@ const choices: MissionDef['choices'] = [
 const triggers: MissionDef['triggers'] = [
   // The two what-if endings that follow a spoken answer (refusing Fraser, staying behind the redoubt)
   // start their cutscene when that answer has been heard, so the two sets of captions do not stack.
-  { id: 'tr-end-lowered', when: done('d-fr-refuse'), do: [cutscene('c-lowered'), end('o-wi-lowered')] },
+  {
+    id: 'tr-end-lowered',
+    when: done('d-fr-refuse'),
+    do: [cutscene('c-lowered'), end('o-wi-lowered')],
+  },
   { id: 'tr-end-behind', when: done('d-rd-stay'), do: [cutscene('c-behind'), end('o-wi-behind')] },
   // --- Beat 1: the wheat ---
   {
@@ -1402,6 +1406,8 @@ const triggers: MissionDef['triggers'] = [
       startTimer('t-wheat-max', 90),
       sound('snd-guns-balcarres'),
       sound('snd-rifle-crack', 'z-edge'),
+      // E-19: the two British guns in the wheat open on the woods (they limber up at `tr-break`).
+      behave('g-brit-guns', 'gun-drill'),
     ],
   },
   { id: 'tr-forage-gone', when: timer('t-forage'), do: [despawn('g-foragers')] },

@@ -210,6 +210,9 @@ test('M12: g-concord seats 4 and 8 are the two Black militiamen, in the scene as
   expect(errors).toEqual([]);
 });
 
+/** The most dressed men Low allows (src/gameplay/npc/crowd-tiers.ts `crowdCapFor`). */
+const LOW_DRESSED_CAP = 48;
+
 // Real-GPU Low numbers with the ~79-NPC scene: PW_GPU=1 only (off-screen headed window).
 test.describe('The 79-NPC crowd on Low (PW_GPU=1)', () => {
   test.skip(process.env.PW_GPU !== '1', 'needs the hardware GPU (PW_GPU=1)');
@@ -219,7 +222,7 @@ test.describe('The 79-NPC crowd on Low (PW_GPU=1)', () => {
     ['webgpu', false],
     ['webgpu', true],
   ] as const) {
-    test(`Low fps with 79 dressed men ${tight ? 'within 20 m (stress)' : 'by the S-24 layout'} on ${requested}`, async ({
+    test(`Low fps with 79 men, 48 dressed ${tight ? 'within 20 m (stress)' : 'by the S-24 layout'} on ${requested}`, async ({
       page,
     }, info) => {
       test.setTimeout(240_000);
@@ -255,8 +258,9 @@ test.describe('The 79-NPC crowd on Low (PW_GPU=1)', () => {
           };
         });
       await load(page, tight ? crowdMission(60, 19, true) : crowdMission(24, 55));
-      const v = await dressed(page, 79);
-      expect(v.dressed).toBe(79);
+      // Low dresses at most 48 of the 79 men (crowdCapFor, BT-L33-02); the rest stay capsules.
+      const v = await dressed(page, LOW_DRESSED_CAP);
+      expect(v.dressed).toBe(LOW_DRESSED_CAP);
       await page.waitForTimeout(2000);
       const out: Record<string, unknown> = {
         backend: requested,

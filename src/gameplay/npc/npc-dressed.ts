@@ -35,8 +35,9 @@ import type { AnimSystem } from '../../render/anim/anim-system';
 import type { AnimSet, CharacterAsset } from '../../render/anim/assets';
 import { AnimatedCharacter, type Placement } from '../../render/anim/character';
 import { COLLAPSE_BEHAVIOR, collapseHeat, type PoseClips } from '../../render/anim/pose-clips';
+import { gunLean, isGunAction } from '../gun/gun-tuning';
 import { ATTACH_DEFAULTS, FramePacer, attachScore, type AttachTuning } from './attach-queue';
-import { assignLodFloors, floorCounts, type CrowdBudget } from './crowd-tiers';
+import { assignLodFloors, farTrimKeeps, floorCounts, type CrowdBudget } from './crowd-tiers';
 import { LookBook } from './looks';
 import { meleeLean } from './npc-view';
 import { angleDiff } from './perception';
@@ -52,6 +53,9 @@ const FACE_PARTS: ReadonlySet<string> = new Set([
   'teeth',
   'tongue',
 ]);
+
+/** A dressed man leaves at this multiple of the dress range (the edge does not flicker). */
+const RANGE_HYSTERESIS = 1.15;
 
 /** Kinds of men one shader warm-up batch may carry (each is a hidden stand-in). */
 const MAX_PRIME_KINDS = 12;
@@ -102,6 +106,8 @@ interface Slot {
   pose: PoseClips | null;
   /** Made while already ordered to collapse (a man who starts down): he lies, no fall. */
   spawnLying: boolean;
+  /** `st.hits` last seen: a change flinches him. */
+  seenHits: number;
 }
 
 export interface DressedOptions {
@@ -164,6 +170,7 @@ export class DressedCrowd {
     primeBatches: 0,
     primeMs: 0,
     capSwaps: 0,
+    rangeDrops: 0,
   };
   private readonly now: () => number;
   private readonly pacer: FramePacer;
@@ -257,6 +264,40 @@ export class DressedCrowd {
     return this.o.budget;
   }
 
+  /** Entries every man of the mission can wear (later waves too), primed during the load. */
+  private readonly allKinds: Array<{ entry: PoolEntry; character: string }> = [];
+
+  /** Registers the looks the mission can ever show; the load warm-up primes every one of them. */
+  primeKinds(entries: Iterable<PoolEntry>): void {
+    for (const entry of entries) this.allKinds.push({ entry, character: entry.id.split('/')[0]! });
+  }
+
+  /** Queues a hidden stand-in for each registered kind not yet primed (loading screen only). */
+  private queueAllKinds(world: NpcWorld, focus: { x: number; z: number }): void {
+    if (this.allKinds.length === 0 || !this.primeWanted()) return;
+    const at = world.agents[0]?.st;
+    const x = at?.x ?? focus.x;
+    const y = at?.y ?? 0;
+    const z = at?.z ?? focus.z;
+    for (let i = this.allKinds.length - 1; i >= 0; i--) {
+      const { entry, character } = this.allKinds[i]!;
+      const kind = this.kindOf(entry, character);
+      if (this.primed.has(kind) || this.inBatch(kind)) {
+        this.allKinds.splice(i, 1);
+        continue;
+      }
+      if (this.primeQueue.has(kind)) continue;
+      const status = this.o.dresser.status(entry, character);
+      if (status === 'failed' || status === 'none') {
+        this.allKinds.splice(i, 1);
+        continue;
+      }
+      if (status !== 'ready') continue;
+      const asset = this.o.dresser.request(entry, character);
+      if (asset) this.primeQueue.set(kind, { asset, x, y, z });
+    }
+  }
+
   /** Called every frame from the NPC view before it draws its capsules. */
   sync(world: NpcWorld, alpha: number, focus: { x: number; z: number; heading?: number }): void {
     this.alpha = alpha;
@@ -284,6 +325,18 @@ export class DressedCrowd {
       else needy.push(a);
     }
     for (const [id, slot] of this.slots) if (!seen.has(id)) this.drop(id, slot);
+    // Past the dress range a man is a capsule again (and not dressed while he stays out there).
+    const range = this.o.budget.dressRange ?? Number.POSITIVE_INFINITY;
+    if (Number.isFinite(range)) {
+      const out = range * RANGE_HYSTERESIS;
+      for (const [id, slot] of this.slots) {
+        const st = slot.agent.st;
+        if (Math.hypot(st.x - focus.x, st.z - focus.z) > out) {
+          this.drop(id, slot);
+          this.stats.rangeDrops++;
+        }
+      }
+    }
     // A cap lowered at run time (the panel, a preset change) sheds the farthest men at once.
     const cap = this.o.budget.crowd ?? Number.POSITIVE_INFINITY;
     this.farStale = true;
@@ -306,6 +359,8 @@ export class DressedCrowd {
       let stop = frame.skip;
       for (const k of this.needyIdx) {
         const a = needy[k]!;
+        if (Number.isFinite(range) && Math.hypot(a.st.x - focus.x, a.st.z - focus.z) > range)
+          continue; // too far to be worth dressing: stays a capsule
         const entry = this.o.looks.forAgent(a);
         if (!entry) continue; // no pool: a capsule for good
         const status = this.o.dresser.status(entry, a.character);
@@ -355,6 +410,7 @@ export class DressedCrowd {
     this.lastNeedy = waiting;
     this.lastHeld = held;
     this.lastCapped = capped;
+    this.queueAllKinds(world, focus);
     this.pumpPrime(t0, frame.budgetMs);
     if (made > 0) this.o.onMade?.();
     this.quietFrames = made > 0 || this.batch !== null ? 0 : this.quietFrames + 1;
@@ -488,7 +544,7 @@ export class DressedCrowd {
 
   private make(a: NpcAgent, asset: CharacterAsset): Slot {
     const ch = new AnimatedCharacter(asset, { footIk: false, lod: 3, heading: a.st.heading });
-    ch.farPart = (part) => !FACE_PARTS.has(part);
+    ch.farPart = (part) => !FACE_PARTS.has(part) && farTrimKeeps(part, ch.lod);
     ch.snap(a.st.heading, a.st.crouch ? 'crouch' : 'stand');
     const place: Placement = { x: a.st.x, y: a.st.y, z: a.st.z };
     ch.root.position.set(place.x, place.y, place.z);
@@ -503,6 +559,7 @@ export class DressedCrowd {
       floor: 0,
       pose: null,
       spawnLying: a.behavior === COLLAPSE_BEHAVIOR,
+      seenHits: a.st.hits ?? 0,
     };
     slot.remove = this.o.anim.add(ch, (c) => this.drive(slot, c));
     this.slots.set(a.id, slot);
@@ -550,7 +607,28 @@ export class DressedCrowd {
       pitch = slot.fallSign * f * f * (Math.PI / 2) * 0.97;
     } else if (st.drill === 'butt' || st.drill === 'stagger')
       pitch = meleeLean(st.drill, st.drillT);
+    else if (isGunAction(st.drill)) pitch = gunLean(st.drill, st.drillT);
     ch.model.rotation.x = pitch;
+    // A hit taken on his feet: flinch away from the blow's side (a stable pick per hit).
+    const hits = st.hits ?? 0;
+    if (hits !== slot.seenHits) {
+      slot.seenHits = hits;
+      if (!fallen) ch.life?.flinch(hits & 1 ? slot.fallSign : -slot.fallSign);
+    }
+    // A man with a firearm shows his piece: carried, presented, or being loaded.
+    if (a.armed && a.firearm !== null && !fallen && !a.mounted && a.pose !== 'unarmed') {
+      const h = ch.hold ?? ch.equipMusket();
+      if (h) {
+        const drill = a.pose ?? st.drill;
+        h.mode =
+          drill === 'present' || drill === 'fire'
+            ? 'present'
+            : drill === 'reload'
+              ? 'reload'
+              : 'carry';
+        h.shots = st.shots;
+      }
+    } else if (ch.hold) ch.hold.mode = null;
     return place;
   }
 
@@ -596,6 +674,55 @@ export class DressedCrowd {
       this.byDistance.sort((a, b) => this.dist[a]! - this.dist[b]! || a - b);
       for (let r = 0; r < n; r++) order[this.byDistance[r]!]!.ch.shadowAllowed = r < shadows;
     } else for (let i = 0; i < n; i++) order[i]!.ch.shadowAllowed = true;
+  }
+
+  /** Debug: the meshes of the first dressed man at each LOD (name, material, triangles, shown). */
+  partsDump(): Array<Record<string, unknown>> {
+    const all = [...this.slots.values()].flatMap((sl) => sl.ch.parts);
+    return all.map((p) => ({
+      big: (() => {
+        const a = p.mesh.geometry.getAttribute('position');
+        let m = 0;
+        for (let i = 0; i < a.count; i++) m = Math.max(m, Math.abs(a.getX(i)), Math.abs(a.getY(i)), Math.abs(a.getZ(i)));
+        return m;
+      })(),
+      name: p.mesh.name,
+      lod: p.lod,
+      shown: p.mesh.visible,
+      material: (p.mesh.material as { name?: string }).name ?? '',
+      maps: Object.entries(p.mesh.material as unknown as Record<string, unknown>)
+        .filter(([k, v]) => (k === 'map' || k.endsWith('Map')) && v)
+        .map(
+          ([k, v]) =>
+            `${k}:${(v as { uuid?: string }).uuid?.slice(0, 4)}:${(v as { image?: { width?: number; constructor?: { name?: string } } }).image?.constructor?.name}:${(v as { image?: { width?: number } }).image?.width}:${(v as { isCompressedTexture?: boolean }).isCompressedTexture ? 'C' : 'R'}`,
+        )
+        .join(','),
+      color: (p.mesh.material as { color?: { getHexString(): string } }).color?.getHexString(),
+      scalars: Object.entries(p.mesh.material as unknown as Record<string, unknown>)
+        .filter(([, v]) => typeof v === 'number')
+        .map(([k, v]) => `${k}=${String(v)}`)
+        .filter((x) => /rough|metal|sheen|normalScale|aoMapI|envMapI|side|opacity/i.test(x))
+        .join(' '),
+      posNorm: (() => {
+        const a = p.mesh.geometry.getAttribute('position');
+        let lo = 9;
+        let hi = -9;
+        for (let i = 0; i < a.count; i++) {
+          lo = Math.min(lo, a.getY(i));
+          hi = Math.max(hi, a.getY(i));
+        }
+        const e = p.mesh.skeleton.boneInverses[0]!.elements;
+        return `${a.normalized} y=${lo.toFixed(2)}..${hi.toFixed(2)} inv0=${e[0]!.toFixed(3)},${e[5]!.toFixed(3)},${e[13]!.toFixed(3)} bones=${p.mesh.skeleton.bones[0]!.name} par=${p.mesh.parent?.name}:${p.mesh.parent?.scale.y}`;
+      })(),
+      attrs: Object.entries(p.mesh.geometry.attributes)
+        .map(([k, a]) => `${k}${a.itemSize}${a.array.constructor.name[0]}`)
+        .join(','),
+      type: (p.mesh.material as { type?: string }).type,
+      transparent: (p.mesh.material as { transparent?: boolean }).transparent,
+      tris: Math.round(
+        (p.mesh.geometry.index?.count ?? p.mesh.geometry.getAttribute('position').count) / 3,
+      ),
+    }));
   }
 
   /** For the panel and `state()`. */

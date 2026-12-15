@@ -25,6 +25,7 @@ import {
 } from 'three/webgpu';
 import {
   Fn,
+  clamp,
   color,
   cos,
   float,
@@ -51,6 +52,7 @@ import type { Engine } from '../../core/engine';
 import type { QualityPreset } from '../../core/presets';
 import type { Heightmap } from '../../core/terrain/heightmap';
 import type { RenderSystem } from '../render-system';
+import { GroundState, bareness, grassColour, groundSamples, snowAt } from '../terrain/ground-shade';
 import { makeHeightAt } from '../terrain/height-node';
 import {
   CULL_NEAR,
@@ -72,6 +74,10 @@ export interface GrassOptions {
   bladeWidth?: number;
   /** Segments per blade (default 2 on Low, 3 elsewhere). */
   segments?: number;
+  /** Blades in one tuft (default 1); `count` is then the number of tufts. */
+  tuft?: number;
+  /** The terrain's ground state (`Terrain.ground`): blades take its colour, snow and mask. */
+  ground?: GroundState;
 }
 
 /** Steepest ground (rise over run) that grows grass. */
@@ -81,6 +87,7 @@ export class Grass {
   readonly mesh: Mesh<InstancedBufferGeometry, MeshLambertNodeMaterial>;
   readonly layout: GrassLayout;
   readonly segments: number;
+  readonly tuft: number;
   /** Blades are drawn only while this is true (debug). */
   enabled = true;
 
@@ -93,6 +100,7 @@ export class Grass {
   private readonly uWaterLevel = uniform(-1e9);
   private readonly bladeHeight: number;
   private readonly bladeWidth: number;
+  private readonly ground: GroundState;
   private radiusM: number;
 
   constructor(
@@ -106,7 +114,9 @@ export class Grass {
     this.segments = options.segments ?? (preset.id === 'low' ? 2 : 3);
     this.bladeHeight = options.bladeHeight ?? 0.55;
     this.bladeWidth = options.bladeWidth ?? 0.07;
-    const geometry = bladeGeometry(this.segments);
+    this.ground = options.ground ?? new GroundState();
+    this.tuft = Math.max(1, Math.floor(options.tuft ?? 1));
+    const geometry = bladeGeometry(this.segments, this.tuft);
     geometry.instanceCount = this.layout.count;
     this.mesh = new Mesh(geometry, this.buildMaterial(heightTex));
     this.mesh.name = 'grass';
@@ -163,7 +173,7 @@ export class Grass {
 
   /** Upper bound on the triangles one frame draws if no blade were culled. */
   get triangleBound(): number {
-    return this.layout.count * bladeCounts(this.segments).triangles;
+    return this.layout.count * this.tuft * bladeCounts(this.segments).triangles;
   }
 
   dispose(): void {
@@ -225,9 +235,39 @@ export class Grass {
       return vec3(g, f, d);
     })();
     const ground = surface.x;
-    const alive = keep.mul(inView).mul(surface.y).mul(surface.z);
+    // What grows here comes from the same noise and mask as the terrain under the blade.
+    const g = this.ground;
+    const root = base as unknown as Node<'vec2'>;
+    const samples = groundSamples(root, true, 0);
+    const mask = g.maskAt(root);
+    const snow = snowAt(
+      samples,
+      g.snow as unknown as Node<'float'>,
+      mask.r,
+      float(0) as unknown as Node<'float'>,
+    );
+    // Tufts and thin places; short on the mown green, none on roads, floors and bare earth.
+    const tuft = smoothstep(0.25, 0.7, samples.fine.r);
+    const cover = float(1)
+      .sub(smoothstep(0.2, 0.6, mask.a))
+      .mul(float(1).sub(bareness(samples).mul(0.85).mul(float(1).sub(mask.b))))
+      .mul(step(mask.g.mul(0.8), h3.mul(0.6).add(0.3)));
+    const short = float(1)
+      .sub(mask.b.mul(0.62))
+      .mul(float(1).sub(mask.g.mul(0.5)))
+      .mul(float(1).sub(snow.mul(0.72)))
+      .mul(float(1).sub(g.dormant.mul(0.3)));
+    const alive = keep
+      .mul(inView)
+      .mul(surface.y)
+      .mul(surface.z)
+      .mul(step(float(0.35), cover));
 
-    const heightScale = mix(float(0.55), float(1.35), h5).mul(this.bladeHeight).mul(alive);
+    const heightScale = mix(float(0.45), float(1.45), h5)
+      .mul(mix(float(0.6), float(1.25), tuft))
+      .mul(this.bladeHeight)
+      .mul(short)
+      .mul(alive);
     const widthScale = float(this.bladeWidth)
       .mul(mix(float(0.8), float(1.25), h4))
       .mul(alive);
@@ -245,21 +285,29 @@ export class Grass {
       .mul(this.uWind.mul(gust))
       .mul(t.mul(t));
     const side = lp.x.mul(widthScale);
+    // In a tuft (blade number in z) the blades stand a little apart, turn and lean outward.
+    const turn = yaw.add(lp.z.mul(2.2));
+    const spread = step(float(1.5), float(this.tuft));
+    const out = vec2(sin(turn), cos(turn))
+      .mul(spread)
+      .mul(t.mul(t).mul(0.55).mul(heightScale).add(alive.mul(0.035)));
+    const stature = float(1).sub(lp.z.mul(0.17));
     const position = vec3(
-      base.x.add(cos(yaw).mul(side)).add(sway.x),
-      ground.add(t.mul(heightScale)).sub(t.mul(t).mul(sway.x.abs().add(sway.y.abs()).mul(0.15))),
-      base.y.sub(sin(yaw).mul(side)).add(sway.y),
+      base.x.add(cos(turn).mul(side)).add(sway.x).add(out.x),
+      ground
+        .add(t.mul(heightScale).mul(stature))
+        .sub(t.mul(t).mul(sway.x.abs().add(sway.y.abs()).mul(0.15))),
+      base.y.sub(sin(turn).mul(side)).add(sway.y).add(out.y),
     );
 
-    const grassBase = color(0x3d4d27);
-    const grassMid = color(0x62753a);
-    const grassTip = color(0x9aac55);
-    const blade = mix(
-      mix(grassBase, grassMid, smoothstep(0, 0.5, t)),
-      grassTip,
-      smoothstep(0.45, 1, t),
-    );
-    const tint = mix(float(0.78), float(1.22), h5);
+    // The terrain's grass colour at the root: darker down among the stems, sunlit at the tip.
+    const under = grassColour(samples, g.dormant as unknown as Node<'float'>);
+    const tip = under.mul(1.55).add(color(0x17140a));
+    const stem = mix(under.mul(0.7), under.mul(1.1), smoothstep(0, 0.5, t));
+    const living = mix(stem, tip, smoothstep(0.45, 1, t));
+    // Snow clings to what sticks out of it.
+    const blade = mix(living, color(0xb9bfc4), clamp(snow.mul(float(1).sub(t).add(0.25)), 0, 1));
+    const tint = mix(float(0.82), float(1.18), h5);
 
     const material = new MeshLambertNodeMaterial();
     material.name = 'grass';
@@ -274,24 +322,28 @@ export class Grass {
 
 /**
  * One blade: a tapering ribbon in the XY plane, `segments` bands high, 1 m tall and 1 m wide
- * at the base (the shader scales it). Bands narrow linearly to a single tip vertex.
+ * at the base (the shader scales it). Bands narrow linearly to a single tip vertex. With
+ * `blades` above 1 the ribbon is repeated, the blade number in z (the shader fans them out).
  */
-export function bladeGeometry(segments: number): InstancedBufferGeometry {
+export function bladeGeometry(segments: number, blades = 1): InstancedBufferGeometry {
   const s = Math.max(1, Math.floor(segments));
   const pos: number[] = [];
-  for (let r = 0; r < s; r++) {
-    const y = r / s;
-    const w = 1 - 0.75 * y;
-    pos.push(-w / 2, y, 0, w / 2, y, 0);
-  }
-  pos.push(0, 1, 0); // tip
   const index: number[] = [];
-  for (let r = 0; r < s - 1; r++) {
-    const a = r * 2;
-    index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  for (let b = 0; b < blades; b++) {
+    const first = pos.length / 3;
+    for (let r = 0; r < s; r++) {
+      const y = r / s;
+      const w = 1 - 0.75 * y;
+      pos.push(-w / 2, y, b, w / 2, y, b);
+    }
+    pos.push(0, 1, b); // tip
+    for (let r = 0; r < s - 1; r++) {
+      const a = first + r * 2;
+      index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    const top = first + (s - 1) * 2;
+    index.push(top, top + 1, first + s * 2);
   }
-  const top = (s - 1) * 2;
-  index.push(top, top + 1, s * 2);
   const g = new InstancedBufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
   g.setIndex(new BufferAttribute(new Uint16Array(index), 1));

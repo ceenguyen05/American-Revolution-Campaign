@@ -30,7 +30,7 @@ The in-game How to Play screen (title menu or pause menu) explains loading, firi
 
 Requirements: Node 22.18 or newer (`.nvmrc` says 22) and npm. The Playwright playtests also need Google Chrome installed.
 
-```powershell
+```sh
 npm ci
 npm run dev          # dev server at http://localhost:5173
 npm run build        # type-check, then a production build in dist/
@@ -46,7 +46,8 @@ Notes:
 
 - Port 4280 is used for the preview server and the Playwright runs.
 - Browser tests run headless. Set `PW_GPU=1` for a run on the real GPU; it uses a window parked off-screen.
-- Run Vitest from a PowerShell prompt, or from Git Bash after `cd c:/...` with a lowercase drive letter. A path that starts with `/c/...` makes Vitest load two copies of itself.
+- On Linux, headless Chrome falls back to software rendering unless launched with `--use-angle=gl-egl --ignore-gpu-blocklist`.
+- On Windows, run Vitest from a PowerShell prompt, or from Git Bash after `cd c:/...` with a lowercase drive letter. A path that starts with `/c/...` makes Vitest load two copies of itself.
 - `npm run build:mission -- <mission-id>` builds one mission on its own into `dist-mission/`.
 - Runtime art ships as content-hashed packs under `public/packs/`. The raw source art is not part of this repository; the scripts that build the packs are in `assets-src/pipelines/`.
 - Deployment is a static build on Vercel. The steps are in `docs/DEPLOY.md`.
@@ -70,4 +71,3 @@ All project documents are in `docs/`.
 ## Credits and licence
 
 Third-party libraries, models, textures, music sources and historical sources are credited in [CREDITS.md](CREDITS.md) with their licences. This repository does not yet include a licence file for the game's own code and content; until one is added, all rights are reserved.
-                       cnykk 7u6ki cvji7c8

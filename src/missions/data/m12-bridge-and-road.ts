@@ -981,9 +981,9 @@ const groups: GroupDef[] = [
     character: 'redcoat-gunner',
     loadout: ['six-pounder'],
     count: 6,
-    formation: 'skirmish',
-    spawn: at(320, 40, 270),
-    behavior: 'scripted',
+    formation: 'crowd',
+    spawn: at(308, 2, 270),
+    behavior: 'gun-drill',
     initial: false,
     stage: 'st-meriam',
   },
@@ -1155,6 +1155,8 @@ const objectives: MissionDef['objectives'] = [
     kind: 'optional',
     marker: 'm-blanchard',
     completeWhen: all(flag('blanchard-helped'), inZone('z-bridge-wall')),
+    // He stays at the wall: a wounded man still told to follow caps the player's pace.
+    onComplete: [behave('blanchard', 'idle')],
   },
   {
     id: 'o-davis',
@@ -1627,6 +1629,8 @@ const triggers: MissionDef['triggers'] = [
     when: timer('t-aftermath'),
     do: [
       checkpoint('cp-standoff'),
+      // The carried regular stays behind at the standoff: a follower caps the player's pace.
+      behave('wounded-regular', 'idle'),
       hour(12.3, 30),
       cutscene('c-standoff'),
       { do: 'enterStage', stage: 'st-meriam' },
@@ -1748,7 +1752,8 @@ const triggers: MissionDef['triggers'] = [
   {
     id: 'tr-neck-mate',
     when: all(flag('neck-done'), not(dead('pte-roberts'))),
-    do: [say('d-neck-mate')],
+    // Roberts stops at the Neck: a wounded man still told to follow caps the player's pace.
+    do: [say('d-neck-mate'), behave('pte-roberts', 'idle')],
   },
   {
     id: 'tr-end-shaken',

@@ -3,8 +3,10 @@
  * into the engine's frame loop. Survives device loss by building a fresh canvas and
  * renderer (up to three attempts), keeping the scene graph as it was.
  */
+import { LoadHold } from './load-hold';
 import {
   AgXToneMapping,
+  BasicShadowMap,
   DepthTexture,
   PerspectiveCamera,
   Scene,
@@ -63,6 +65,10 @@ export interface RenderSystemOptions {
   asyncCompile?: boolean;
 }
 
+/** Experiment switches (`?xp=a,b`), for measuring only. */
+const XP =
+  typeof location === 'undefined' ? '' : (new URLSearchParams(location.search).get('xp') ?? '');
+
 export interface SunSetting {
   date: string;
   latitude: number;
@@ -84,6 +90,9 @@ export const PARTICLE_SCALE: Readonly<Record<PresetId, number>> = {
 
 const MAX_RECOVERY_ATTEMPTS = 3;
 const RECOVERY_DELAY_MS = 300;
+/** The loading hold lifts itself after this long, ms. */
+const LOAD_THROTTLE_MAX_MS = 90_000;
+
 /** Longest `compile()` waits for the shadow pass to settle, ms. */
 const WARM_TIMEOUT_MS = 4000;
 /**
@@ -157,6 +166,11 @@ export class RenderSystem {
       initial: p.resolutionScale,
     });
     this.dynres.enabled = options.fixedScale !== true;
+    const xs = /scale=([\d.]+)/.exec(XP);
+    if (xs) {
+      this.dynres.configure({ min: 0.3 });
+      this.dynres.reset(Number(xs[1]));
+    }
     this.asyncCompileOn = options.asyncCompile !== false;
     this.setSun(this.sunSetting);
     // Placeholder until the pipeline points it at its scene pass depth.
@@ -176,6 +190,14 @@ export class RenderSystem {
     this.disposers.push(this.engine.addFrameSystem('render', (_alpha, t) => this.frame(t)));
     this.disposers.push(this.engine.addStateSection('render', () => this.state()));
     this.disposers.push(this.engine.addCommand('camera', (op, ...a) => this.cameraCommand(op, a)));
+    this.disposers.push(
+      this.engine.addCommand('render', (op, ms, v) => {
+        if (op === 'throttle') this.setLoadThrottle(Number(ms ?? 0));
+        else if (op === 'diag') return this.diag(ms, v);
+        else throw new Error(`render: unknown op ${String(op)}`);
+        return undefined;
+      }),
+    );
     this.panelDisposer = this.registerDebugPanel();
     this.disposers.push(() => this.panelDisposer?.());
     if (this.options.showPerf) this.overlay = new PerfOverlay(this.options.host);
@@ -208,10 +230,7 @@ export class RenderSystem {
    * `WARM_TIMEOUT_MS`). Callers that hide a loading screen on it get nothing popping in.
    */
   compile(timeoutMs: number = COMPILE_TIMEOUT_MS): Promise<void> {
-    // One compileAsync() at a time: three keeps a single pre-compile state, and two in
-    // flight throw ("_precompilationState is null").
-    const run = this.compileChain.then(() => this.compileNow());
-    this.compileChain = run.catch(() => undefined);
+    const run = this.queueCompile();
     // E-24: bounded and never rejecting, so a loading step that awaits it cannot hang. A compile
     // that outlives the wait keeps running; the next caller queues behind it and is bounded too.
     return guardCompile(run, { timeoutMs }).then((result) => {
@@ -226,6 +245,25 @@ export class RenderSystem {
   }
 
   private compileChain: Promise<void> = Promise.resolve();
+  /** The compile that is waiting its turn (not yet started), shared by everyone who asks. */
+  private queuedCompile: Promise<void> | null = null;
+
+  /**
+   * One compileAsync() at a time: three keeps a single pre-compile state, and two in flight
+   * throw ("_precompilationState is null"). A compile walks the whole scene, so requests made
+   * while one is waiting join it instead of queueing their own: a level places dozens of
+   * buildings and men, each asking, and one walk after the current one covers them all.
+   */
+  private queueCompile(): Promise<void> {
+    if (this.queuedCompile) return this.queuedCompile;
+    const run = this.compileChain.then(() => {
+      this.queuedCompile = null;
+      return this.compileNow();
+    });
+    this.compileChain = run.catch(() => undefined);
+    this.queuedCompile = run;
+    return run;
+  }
 
   /**
    * Resolves once no compile is in flight, at most `timeoutMs`. Anything that disposes meshes (a stage
@@ -469,6 +507,7 @@ export class RenderSystem {
     // scene pass, so this changes nothing there.
     renderer.setClearColor(0x000000, 0);
     renderer.shadowMap.enabled = this.options.preset.shadows.mapSize > 0;
+    if (XP.includes('basicshadow')) renderer.shadowMap.type = BasicShadowMap;
     renderer.onDeviceLost = (info) =>
       this.handleDeviceLost({ api: info.api, message: info.message });
     this.renderer = renderer;
@@ -530,9 +569,21 @@ export class RenderSystem {
     r.setPixelRatio(base * this.dynres.scale);
   }
 
+  /**
+   * Draws at most one frame per `ms` behind the loading screen (0 puts it back). The scene is
+   * hidden then, yet every frame still draws it whole (shadows, water, post), and on the Jetson that
+   * took most of the main thread from shader building and dressing. The hold lifts itself after
+   * `LOAD_THROTTLE_MAX_MS`, so a missed release cannot leave the game at a few frames a second.
+   */
+  setLoadThrottle(ms: number): void {
+    this.loadHold.set(ms, performance.now());
+  }
+  private readonly loadHold = new LoadHold(LOAD_THROTTLE_MAX_MS);
+
   private frame(t: FrameTime): void {
     if (this.status !== 'running' || !this.renderer || !this.post) return;
-    if (this.dynres.update(t.realDt * 1000, t.realDt)) this.applyScale();
+    if (this.loadHold.skip(performance.now())) return;
+    if (this.dynres.update(t.realDt * 1000, t.realDt, this.engine.stats.cpuMs)) this.applyScale();
 
     // The choice freeze greys the picture as sim time slows.
     const freeze = (1 - this.engine.time.freeze.value) / (1 - CHOICE_FREEZE_SCALE);
@@ -572,6 +623,47 @@ export class RenderSystem {
       },
       t.realDt,
     );
+  }
+
+  /**
+   * Profiling aid (`render diag`): `'list'` names the scene's top-level children, `'shadow', 0|1`
+   * switches the shadow pass, `'hide', 'name:0|1'` shows or hides every child with that name or type.
+   */
+  private diag(what: unknown, value: unknown): unknown {
+    if (what === 'list')
+      return this.scene.children.map((c) => `${c.name || c.type}:${c.children.length}`);
+    if (what === 'shadow' && this.renderer) {
+      this.renderer.shadowMap.enabled = value !== 0;
+      return this.renderer.shadowMap.enabled;
+    }
+    if (what === 'cast') {
+      const [name, flag] = String(value).split(':');
+      let n = 0;
+      for (const c of this.scene.children) {
+        const id = c.name || c.type;
+        if (name?.endsWith('*') ? !id.startsWith(name.slice(0, -1)) : id !== name) continue;
+        c.traverse((o) => {
+          if ((o as { isMesh?: boolean }).isMesh) {
+            o.castShadow = flag !== '0';
+            n++;
+          }
+        });
+      }
+      return n;
+    }
+    if (what === 'hide') {
+      const [name, flag] = String(value).split(':');
+      let n = 0;
+      for (const c of this.scene.children) {
+        const id = c.name || c.type;
+        if (name?.endsWith('*') ? id.startsWith(name.slice(0, -1)) : id === name) {
+          c.visible = flag !== '0';
+          n++;
+        }
+      }
+      return n;
+    }
+    return null;
   }
 
   private combinedCondition(): ConditionState {
@@ -631,14 +723,19 @@ export class RenderSystem {
           depth: this.particleDepth,
         }
       : null;
-    return buildPipeline(
-      renderer,
-      this.scene,
-      this.camera,
-      this.options.preset,
-      { fxaa: this.fxaaOn },
-      layer,
-    );
+    let preset = this.options.preset;
+    if (XP.includes('nogtao') || XP.includes('nobloom') || XP.includes('fxaaonly')) {
+      preset = {
+        ...preset,
+        post: {
+          ...preset.post,
+          gtao: preset.post.gtao && !XP.includes('nogtao'),
+          bloom: preset.post.bloom && !XP.includes('nobloom'),
+        },
+        antiAliasing: XP.includes('fxaaonly') ? 'fxaa' : preset.antiAliasing,
+      };
+    }
+    return buildPipeline(renderer, this.scene, this.camera, preset, { fxaa: this.fxaaOn }, layer);
   }
 
   private timestampPending = false;

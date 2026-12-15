@@ -70,20 +70,29 @@ export function bandpass(b: Float32Array, lo: number, hi: number, sr: number): F
  * exponentially with time constant `tau`.
  */
 export function envelope(b: Float32Array, attack: number, tau: number, sr: number): Float32Array {
+  // Both curves are stepped by multiplication: this runs on every sample of every layer.
+  const rise = attack > 0 ? Math.exp(-1 / (attack * 0.4 * sr)) : 0;
+  const fall = Math.exp(-1 / (tau * sr));
+  let early = attack > 0 ? 1 : 0;
+  let level = 1;
   for (let i = 0; i < b.length; i++) {
-    const t = i / sr;
-    const up = attack > 0 ? 1 - Math.exp(-t / (attack * 0.4)) : 1;
-    b[i] = b[i]! * up * Math.exp(-t / tau);
+    b[i] = b[i]! * (1 - early) * level;
+    early *= rise;
+    level *= fall;
   }
   return b;
 }
 
-/** Fade the first and last `seconds` linearly, in place (keeps clicks out of long sounds). */
+/**
+ * Fade the first and last `seconds` with a quarter-sine, in place (keeps clicks out of long
+ * sounds). Equal power: two beds laid end to end with the fades overlapping hold their level.
+ */
 export function fadeEdges(b: Float32Array, fadeIn: number, fadeOut: number, sr: number): void {
   const nin = Math.min(b.length, Math.floor(fadeIn * sr));
   const nout = Math.min(b.length, Math.floor(fadeOut * sr));
-  for (let i = 0; i < nin; i++) b[i] = b[i]! * (i / nin);
-  for (let i = 0; i < nout; i++) b[b.length - 1 - i] = b[b.length - 1 - i]! * (i / nout);
+  for (let i = 0; i < nin; i++) b[i] = b[i]! * Math.sin((Math.PI / 2) * (i / nin));
+  for (let i = 0; i < nout; i++)
+    b[b.length - 1 - i] = b[b.length - 1 - i]! * Math.sin((Math.PI / 2) * (i / nout));
 }
 
 /** Scales the buffer, in place. */
@@ -142,8 +151,17 @@ export function saw(
     const f = freq(t);
     phase += (2 * Math.PI * f) / sr;
     const maxH = Math.max(1, Math.min(harmonics, Math.floor(sr / 2 / Math.max(f, 1))));
-    let v = 0;
-    for (let h = 1; h <= maxH; h++) v += Math.sin(phase * h) / h;
+    // Harmonics by the sine recurrence: one sine and one cosine a sample, not one each.
+    const twice = 2 * Math.cos(phase);
+    let below = 0;
+    let at = Math.sin(phase);
+    let v = at;
+    for (let h = 2; h <= maxH; h++) {
+      const next = twice * at - below;
+      below = at;
+      at = next;
+      v += next / h;
+    }
     b[i] = v * 0.6;
   }
   return b;
@@ -180,6 +198,99 @@ export function finish(b: Float32Array, peak = 0.9): Float32Array {
     const v = b[i]! * g;
     b[i] = Math.tanh(v * 1.1) / Math.tanh(1.1);
   }
+  return b;
+}
+
+/**
+ * Resonant band-pass (RBJ biquad, unity gain at the centre), in place. A high `q` rings like a
+ * struck body; the centre is held under Nyquist so low test rates stay stable.
+ */
+export function resonate(b: Float32Array, freq: number, q: number, sr: number): Float32Array {
+  const w = (2 * Math.PI * Math.min(freq, sr * 0.45)) / sr;
+  const alpha = Math.sin(w) / (2 * q);
+  const a0 = 1 + alpha;
+  const b0 = alpha / a0;
+  const a1 = (-2 * Math.cos(w)) / a0;
+  const a2 = (1 - alpha) / a0;
+  let x1 = 0;
+  let x2 = 0;
+  let y1 = 0;
+  let y2 = 0;
+  for (let i = 0; i < b.length; i++) {
+    const x = b[i]!;
+    const y = b0 * (x - x2) - a1 * y1 - a2 * y2;
+    x2 = x1;
+    x1 = x;
+    y2 = y1;
+    y1 = y;
+    b[i] = y;
+  }
+  return b;
+}
+
+/**
+ * Struck metal, wood or glass: damped sine modes, `[hz, seconds of decay, level]`. Modes above
+ * Nyquist are dropped. Cheaper and truer than filtered noise for a lock, a barrel or a board.
+ */
+export function modes(
+  seconds: number,
+  sr: number,
+  list: ReadonlyArray<readonly [number, number, number]>,
+): Float32Array {
+  const out = new Float32Array(Math.floor(seconds * sr));
+  for (const [hz, tau, level] of list) {
+    if (hz >= sr * 0.48) continue;
+    // A rotating phasor: no Math.sin per sample.
+    const w = (2 * Math.PI * hz) / sr;
+    const d = Math.exp(-1 / (tau * sr));
+    const c = d * Math.cos(w);
+    const s = d * Math.sin(w);
+    let re = level;
+    let im = 0;
+    const n = Math.min(out.length, Math.ceil(tau * 8 * sr));
+    for (let i = 0; i < n; i++) {
+      out[i] = out[i]! + im;
+      const next = re * c - im * s;
+      im = re * s + im * c;
+      re = next;
+    }
+  }
+  return out;
+}
+
+/**
+ * Many tiny grains: `rate` a second, each a few milliseconds of decaying noise at a random
+ * level. Powder, grit, gravel, snow and dry leaves. `shape` scales the level over the run
+ * (0..1 in, 0..1 out).
+ */
+export function granules(
+  seconds: number,
+  sr: number,
+  rng: Rng,
+  rate: number,
+  grainMs: number,
+  shape?: (x: number) => number,
+): Float32Array {
+  const out = new Float32Array(Math.floor(seconds * sr));
+  const count = Math.floor(rate * seconds);
+  const len = Math.max(2, Math.floor((grainMs / 1000) * sr));
+  for (let k = 0; k < count; k++) {
+    const x = rng();
+    const level = (0.2 + 0.8 * rng() * rng()) * (shape ? shape(x) : 1);
+    const at = Math.floor(x * Math.max(0, out.length - len));
+    for (let i = 0; i < len && at + i < out.length; i++) {
+      out[at + i] = out[at + i]! + (rng() * 2 - 1) * level * (1 - i / len) ** 2;
+    }
+  }
+  return out;
+}
+
+/** Soft saturation after peak-normalising: more `drive` gives a denser, louder sound. */
+export function saturate(b: Float32Array, drive: number): Float32Array {
+  let max = 0;
+  for (let i = 0; i < b.length; i++) max = Math.max(max, Math.abs(b[i]!));
+  if (max < 1e-6) return b;
+  for (let i = 0; i < b.length; i++) b[i] = Math.tanh((b[i]! / max) * drive);
   return b;
 }
 

@@ -67,7 +67,13 @@ export const COWPENS_M22: LevelLayout = {
     { x: -40, z: 25, r: 60, height: 1.6 },
   ],
 
-  landmarks: [],
+  // The two British grasshopper guns in front of the forming line (`g-bguns`, map (150, 150)),
+  // muzzles toward the militia on the rise at (-40, 25). The prop is the 6-pounder: there is no
+  // 3-pounder art yet.
+  landmarks: [
+    { id: 'pr_gun_6pdr', x: 154, z: 144, rotY: -2.153, pad: 4 },
+    { id: 'pr_gun_6pdr', x: 146, z: 156, rotY: -2.153, pad: 4 },
+  ],
   walls: [],
   fences: [],
 

@@ -4,22 +4,14 @@
  * mission's crowd is made and the mission starts.
  *
  *   mood sky, grade and the kit trees, buildings, walls and fences from `attachEnvironment` and
- *   the layout; physics boxes for footprints, wall runs and trunks; placeholder props; the road
- *   strips; the player at the map's spawn; the interact prompt; the cutscene camera; the hour
- *   of `setEnvironment`; lit windows. `observers` plugs the mission host's world calls into all
+ *   the layout; physics boxes for footprints, wall runs and trunks; placeholder props; roads, yards
+ *   and grass on the ground; the player at the map's spawn; the interact prompt; the cutscene
+ *   camera; the hour of `setEnvironment`; lit windows. `observers` plugs the mission host's world calls into all
  *   of it (see MissionObservers).
  *
  * Debug: panel "Level"; `__game.command('level')` and `state().sections.level` in test mode.
  */
-import {
-  DoubleSide,
-  Mesh,
-  MeshStandardNodeMaterial,
-  BufferGeometry,
-  Float32BufferAttribute,
-  Group,
-  type Object3D,
-} from 'three/webgpu';
+import { Mesh, Group, type Object3D } from 'three/webgpu';
 import { setCompassSource, type CompassTarget } from '../ui/hud/compass-targets';
 import { getPackLoader } from '../core/assets/pack-loader';
 import { tierForSize } from '../core/assets/pack-format';
@@ -31,6 +23,9 @@ import type { PlayerTestScene } from '../gameplay/player/test-scene';
 import type { MissionObservers } from '../gameplay/mission/mission-host';
 import type { MapDef, MissionDef } from '../missions/schema';
 import { Water, attachWater } from '../render/water/water';
+import { Grass, attachGrass } from '../render/vegetation/grass';
+import { bakeGroundMask, type Footprint } from './ground-mask';
+import { groundKindAt, occludedBy } from './hearing';
 import type { CameraClaim } from '../render/camera-director';
 import type { Collider } from '@dimforge/rapier3d-simd-compat';
 import { attachEnvironment, type EnvironmentHandle } from '../render/env/attach';
@@ -59,6 +54,7 @@ import {
   type InteractTarget,
 } from './interact';
 import { makeProp } from './props';
+import type { LevelGun } from '../gameplay/gun/gun-system';
 import { buildRunInstances, type RunPart } from './run-instances';
 import {
   makeResolver,
@@ -82,6 +78,8 @@ import { buildPackhorseView, PackColliders, PackString, type PackSave } from './
 const DEG = Math.PI / 180;
 /** Building and wall bases sit this far under the pad so the foundation hides the seam. */
 const SINK = 0.2;
+/** The art field gun (set-11-props); the gun drill works every one a layout places. */
+const GUN_KIT_ID = 'pr_gun_6pdr';
 /** Trunk colliders are added only this close to the spawn, metres (the far ones are scenery). */
 const TRUNK_RANGE = 260;
 /** The mood sky covers the slice's two days; other seasons keep the analytic sky. */
@@ -185,6 +183,16 @@ function footprint(a: KitAsset): {
   };
 }
 
+/** Grass in a level (above Low): denser and nearer than the preset's open-field figures. */
+const LEVEL_GRASS = {
+  count: 14_000,
+  radius: 32,
+  tuft: 3,
+  segments: 2,
+  bladeHeight: 0.3,
+  bladeWidth: 0.032,
+} as const;
+
 /** Pretty label of an interact key for the prompt ("KeyE" -> "E"). */
 export function keyLabel(code: string | undefined): string {
   if (!code) return 'E';
@@ -209,6 +217,15 @@ export async function readSexPick(missionId: string): Promise<'male' | 'female' 
     return null;
   }
 }
+
+/** Load-phase timeline for profiling (`performance.getEntriesByName('arc:...')`). */
+const mark = (name: string): void => {
+  try {
+    performance.mark(`arc:${name}`);
+  } catch {
+    // No User Timing here.
+  }
+};
 
 export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   const t0 = performance.now();
@@ -269,6 +286,7 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   disposers.push(() => env.dispose());
   stats.sky = env.sky;
   stats.phaseMs.env = Math.round(performance.now() - t0);
+  mark('level-env');
   const kits = env.kits;
   const models = new KitModels(render.gpu, getPackLoader(), tierForSize(preset.textureTier));
   const kit = (id: string): KitAsset | null => {
@@ -316,6 +334,9 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   const clear: KeepClear = { circles, polygons: [...layout.greens], lines };
 
   // --- landmarks ---------------------------------------------------------------------------------
+  /** E-19: the field guns placed, for the gun drill (gameplay/gun/gun-system.ts). */
+  const guns: LevelGun[] = [];
+  disposers.push(engine.addCommand('level.guns', () => guns));
   const lit: Array<{ materials: ReturnType<typeof lightWindows> }> = [];
   /** Roofed boxes (building footprints): a cutscene camera inside one is out of the rain. */
   const shelters: ShelterBox[] = [];
@@ -328,10 +349,15 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
       : [];
     const y =
       l.y ??
-      (l.bank ? Math.max(...bankEnds.map((e) => ground(e.x, e.z))) : ground(l.x, l.z) - SINK);
+      (l.bank
+        ? Math.max(...bankEnds.map((e) => ground(e.x, e.z)))
+        : // A gun stands on its wheels: it is not bedded into the ground like a footing.
+          ground(l.x, l.z) - (l.id === GUN_KIT_ID ? 0 : SINK));
     const obj = await env.addBuilding(l.id, l.x, y, l.z, l.rotY ?? 0);
     if (!obj) return;
     stats.landmarks++;
+    if (l.id === GUN_KIT_ID)
+      guns.push({ id: `gun:${l.x},${l.z}`, x: l.x, y, z: l.z, rotY: rot, object: obj });
     if (l.lit) {
       const mats = lightWindows(obj, windowIntensity(startHour));
       lit.push({ materials: mats });
@@ -552,23 +578,97 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
     stats.props++;
   }
 
-  // --- road strips ---------------------------------------------------------------------------------
-  const roadMat = new MeshStandardNodeMaterial({ color: 0x4d3f30, roughness: 1, metalness: 0 });
-  roadMat.side = DoubleSide;
-  roadMat.polygonOffset = true;
-  roadMat.polygonOffsetFactor = -2;
-  roadMat.polygonOffsetUnits = -2;
-  disposers.push(() => roadMat.dispose());
-  for (const r of layout.roads) {
+  // --- roads: painted into the ground below (ground-mask.ts) -------------------------------------
+  const roads = layout.roads.flatMap((r) => {
     const pts = r.points ?? mapDef.paths.find((p) => p.id === r.path)?.points;
-    if (!pts || pts.length < 2) continue;
-    const mesh = roadStrip(pts as readonly Point[], r.width, ground, roadMat);
-    group.add(mesh);
-    stats.roadStrips++;
-  }
+    return pts && pts.length >= 2 ? [{ points: pts as readonly Point[], width: r.width }] : [];
+  });
 
   // --- winter ground: dead grass and snow from the layout (the summer look when omitted) ---
   scene.terrain.setWinter(layout.ground?.dormant ?? 0, layout.ground?.snow ?? 0);
+
+  // --- the ground's own detail: roads and yards painted into it, and grass above Low ---------
+  {
+    const terrain = scene.terrain;
+    const floors: Footprint[] = (layout.boxes ?? []).map((b) => ({
+      x: b.x,
+      z: b.z,
+      hx: b.hx,
+      hz: b.hz,
+      rotY: b.rotY ?? 0,
+    }));
+    const buildings: Footprint[] = [];
+    for (const l of layout.landmarks) {
+      const a = kits?.get(l.id);
+      // Walls, stacks and other small kit pieces get no yard; decks keep grass off only.
+      if (!a) continue;
+      const f = footprint(a);
+      const c = toMap(l.x, l.z, l.rotY ?? 0, f.cx, f.cz);
+      const box = { x: c.x, z: c.z, hx: f.hx, hz: f.hz, rotY: l.rotY ?? 0 };
+      (l.walk || l.collide === false || Math.min(f.hx, f.hz) < 1.2 ? floors : buildings).push(box);
+    }
+    const mask = bakeGroundMask(scene.map, {
+      roads,
+      greens: layout.greens,
+      buildings,
+      floors,
+      lines: [...layout.walls, ...layout.fences].map((r) => r.points),
+      water: [...(layout.basins ?? []), ...(layout.waterBodies ?? []).flatMap((w) => w.basins)].map(
+        (b) => b.polygon,
+      ),
+    });
+    terrain.ground.setMask(mask);
+    // The ears: what is underfoot, and whether a house stands between a sound and the player.
+    disposers.push(
+      engine.addCommand('level.surfaceAt', (x: unknown, z: unknown) =>
+        groundKindAt(mask, floors, Number(x), Number(z)),
+      ),
+      engine.addCommand('level.occluded', (x: unknown, y: unknown, z: unknown) => {
+        const pose = engine.hasCommand('player.pose')
+          ? (engine.command('player.pose') as { x: number; y: number; z: number } | null)
+          : null;
+        return (
+          pose !== null &&
+          occludedBy(
+            shelters,
+            { x: pose.x, y: pose.y + 1.6, z: pose.z },
+            {
+              x: Number(x),
+              y: Number(y),
+              z: Number(z),
+            },
+          )
+        );
+      }),
+    );
+    terrain.ground.waterLevel.value = layout.water?.level ?? -1e6;
+    const m = scene.map;
+    render.sky.setMapBounds({
+      minX: m.originX,
+      maxX: m.originX + m.sizeX,
+      minZ: m.originZ,
+      maxZ: m.originZ + m.sizeZ,
+    });
+    disposers.push(() => {
+      render.sky.setMapBounds(null);
+      terrain.ground.setMask(null);
+      terrain.ground.waterLevel.value = -1e6;
+      terrain.setWinter(0, 0);
+    });
+    stats.roadStrips = roads.length;
+    if (preset.id !== 'low') {
+      const grass = new Grass(scene.map, terrain.heightTexture, preset, {
+        ground: terrain.ground,
+        ...LEVEL_GRASS,
+      });
+      grass.waterLevel = layout.water?.level ?? null;
+      const detach = attachGrass(engine, render, grass);
+      disposers.push(() => {
+        detach();
+        grass.dispose();
+      });
+    }
+  }
 
   // The level's main water plane, once made; `setWater` moves it (a trench filling).
   let mainWater: Water | null = null;
@@ -578,7 +678,10 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   // --- water: the harbour, the river. Depth-based over the whole map, so it shows where the
   // layout's basins (terrain.ts) hold the ground below the surface.
   if (layout.water) {
-    const water = new Water(scene.map, scene.terrain.heightTexture, { level: layout.water.level });
+    const water = new Water(scene.map, scene.terrain.heightTexture, {
+      level: layout.water.level,
+      ripples: preset.id !== 'low',
+    });
     mainWater = water;
     waterSet.add(water, { main: true });
     const detach = attachWater(engine, render, water);
@@ -597,7 +700,11 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   for (const body of layout.waterBodies ?? []) {
     const bounds = waterBodyBounds(body, scene.map);
     if (!bounds) continue;
-    const water = new Water(scene.map, scene.terrain.heightTexture, { level: body.level, bounds });
+    const water = new Water(scene.map, scene.terrain.heightTexture, {
+      level: body.level,
+      bounds,
+      ripples: preset.id !== 'low',
+    });
     const detach = attachWater(engine, render, water);
     disposers.push(() => {
       detach();
@@ -858,11 +965,13 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   await Promise.all([...landmarkJobs, ...shipJobs, ...npcBoatJobs, treeJob, ...runJobs]);
   stats.phaseMs.place = Math.round(performance.now() - t0) - stats.phaseMs.env;
   applyGlow();
+  mark('level-placed');
   const tCompile = performance.now();
   await Promise.race([render.compile(), new Promise<void>((r) => setTimeout(r, 10_000))]).catch(
     (error: unknown) => log.warn('level compile failed', error),
   );
   stats.phaseMs.compile = Math.round(performance.now() - tCompile);
+  mark('level-compiled');
   stats.assembleMs = Math.round(performance.now() - t0);
   if (stats.missingKitIds.length > 0)
     log.warn(`level: kit ids not found: ${stats.missingKitIds.join(', ')}`);
@@ -992,55 +1101,4 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
       for (const d of disposers.splice(0).reverse()) d();
     },
   };
-}
-
-/** A flat ribbon along a path, laid on the ground (each point at the terrain, a little above it). */
-function roadStrip(
-  points: readonly Point[],
-  width: number,
-  ground: (x: number, z: number) => number,
-  material: MeshStandardNodeMaterial,
-): Mesh {
-  // Resample so the ribbon follows the ground: a point every 4 m along the polyline.
-  const samples: Point[] = [];
-  for (let i = 0; i + 1 < points.length; i++) {
-    const a = points[i]!;
-    const b = points[i + 1]!;
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 4));
-    for (let k = 0; k < n; k++) {
-      samples.push({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n });
-    }
-  }
-  samples.push(points[points.length - 1]!);
-  const pos: number[] = [];
-  const idx: number[] = [];
-  const half = width / 2;
-  for (let i = 0; i < samples.length; i++) {
-    const p = samples[i]!;
-    const prev = samples[Math.max(0, i - 1)]!;
-    const next = samples[Math.min(samples.length - 1, i + 1)]!;
-    const dx = next.x - prev.x;
-    const dz = next.z - prev.z;
-    const len = Math.hypot(dx, dz) || 1;
-    const nx = -dz / len;
-    const nz = dx / len;
-    for (const side of [-1, 1]) {
-      const x = p.x + nx * half * side;
-      const z = p.z + nz * half * side;
-      pos.push(x, ground(x, z) + 0.06, z);
-    }
-    if (i > 0) {
-      const a = (i - 1) * 2;
-      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-  }
-  const geo = new BufferGeometry();
-  geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  const mesh = new Mesh(geo, material);
-  mesh.name = 'road';
-  mesh.receiveShadow = true;
-  mesh.frustumCulled = false;
-  return mesh;
 }

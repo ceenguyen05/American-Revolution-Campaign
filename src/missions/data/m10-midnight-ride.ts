@@ -590,9 +590,9 @@ const stage2Markers: MarkerDef[] = [
   marker('m-bundle-1', 'Bundle of linen', s2(855, 695), false),
   marker('m-bundle-2', 'Bundle of silver', s2(857, 700), false),
   marker('m-bundle-3', 'Bundle of papers', s2(853, 703), false),
-  // At the tavern door, 2 m off the front wall (the body's collider reaches 4.5 m from the centre, interact reach is 2.6 m).
-  marker('m-chamber', 'Buckman Tavern, upstairs chamber', s2(598, 386.5)),
-  marker('m-trunk', "Hancock's trunk", s2(603.5, 386.5)),
+  // On the Green side of the tavern, 1.5 m off its collider (the kit box reaches 9.5 m north of the tavern's centre at (85, -93) with the forecourt and ell; interact reach is 2.6 m).
+  marker('m-chamber', 'Buckman Tavern, upstairs chamber', s2(598, 391)),
+  marker('m-trunk', "Hancock's trunk", s2(603.5, 391)),
   marker('m-green-edge', 'The edge of the Green', 'z-green-edge'),
   marker('m-pasture', 'The pasture road', v(-340, -125), false),
   marker('m-bay-road', 'The Bay Road, east', s2(1000, 420), false),

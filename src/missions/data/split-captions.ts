@@ -71,7 +71,15 @@ function breaks(text: string): number[] {
 }
 
 /** A participle may open a trailing clause (", calling its history ..."); these -ing words may not. */
-const NOT_PARTICIPLES = new Set(['during', 'morning', 'evening', 'king', 'ring', 'thing', 'spring']);
+const NOT_PARTICIPLES = new Set([
+  'during',
+  'morning',
+  'evening',
+  'king',
+  'ring',
+  'thing',
+  'spring',
+]);
 
 function opensClause(word: string): boolean {
   return CLAUSE_OPENERS.has(word) || (/^[a-z]{4,}ing$/.test(word) && !NOT_PARTICIPLES.has(word));

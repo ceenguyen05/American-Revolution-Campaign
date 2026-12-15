@@ -66,7 +66,7 @@ describe('M15 Crossing the Ice (mission data)', () => {
     expect(Object.keys(M15.dialogue)).toHaveLength(42);
     expect(lines).toHaveLength(119);
     expect(M15.actors).toHaveLength(14);
-    expect(M15.groups).toHaveLength(16);
+    expect(M15.groups).toHaveLength(18);
   });
 
   it('names the set pack, both crops and both sizes (S-50)', () => {

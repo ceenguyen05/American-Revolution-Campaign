@@ -299,8 +299,8 @@ export const MIDNIGHT_RIDE_S2: LevelLayout = {
 
   props: [
     // The chamber and the trunk (script beat 7): hidden until the runtime shows the marker.
-    { kind: 'spot', x: 83, z: -99.5, marker: 'm-chamber', prompt: 'Go up to the chamber' },
-    { kind: 'trunk', x: 88.5, z: -99.5, marker: 'm-trunk', prompt: "Take Hancock's trunk" },
+    { kind: 'spot', x: 83, z: -104, marker: 'm-chamber', prompt: 'Go up to the chamber' },
+    { kind: 'trunk', x: 88.5, z: -104, marker: 'm-trunk', prompt: "Take Hancock's trunk" },
     // The Clarke house yard: a cart and three bundles to load (script O-O4).
     { kind: 'cart', x: 325, z: -413, rotY: 0.3 },
     { kind: 'bundle', x: 340, z: -408, marker: 'm-bundle-1', prompt: 'Carry the bundle of linen' },

@@ -398,7 +398,7 @@ describe('M22 Cowpens', () => {
     expect(second(0)).toBeGreaterThan(1.5);
     // Both are low: under 5 m of added relief. No kit building anywhere.
     expect(first(0)).toBeLessThan(5);
-    expect(COWPENS_M22.landmarks).toHaveLength(0);
+    expect(COWPENS_M22.landmarks.filter((l) => l.id !== 'pr_gun_6pdr')).toHaveLength(0);
     // A hollow behind the second crest stays in the scattering of zones.
     const hollow = zone(M22.map, 'z-hollow');
     expect(distance(hollow, { x: -142, z: -142 })).toBeLessThan(40);

@@ -29,9 +29,11 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { LocoBlender } from './blend';
 import { buildLadder, dirRungs, turnRule, type Stance } from './contract';
 import { DirBlend } from './direction';
+import { Life } from './life';
+import { MusketHold } from './musket-hold';
 import { FootIk, type GroundQuery } from './ik';
 import type { CharacterAsset } from './assets';
-import { TurnInPlace, type TurnTuning } from './turn';
+import { TurnInPlace, wrapAngle, type TurnTuning } from './turn';
 
 /** Layer for meshes the first-person camera must not see (they still cast shadows). */
 export const FP_HIDDEN_LAYER = 1;
@@ -85,13 +87,28 @@ export interface CharacterOptions {
   /** Meshes per LOD: which LOD to show; null = choose by distance (`setLod`). */
   lod?: number;
   castShadow?: boolean;
+  /**
+   * 0..1 seed for the per-character variation (idle phase, pace, head wander); default the next
+   * of a well-spread sequence, so neighbours differ. `null` = the neutral character.
+   */
+  seed?: number | null;
 }
+
+/** Spreads default seeds evenly (golden ratio), so any run of characters differs. */
+let nextSeed = 0;
+const GOLDEN = 0.6180339887498949;
+/** Seconds a speed change takes to show in the clip blend (idle to walk without a pop). */
+const SPEED_RISE_S = 0.12;
+const SPEED_FALL_S = 0.1;
 
 export interface MeshPart {
   mesh: SkinnedMesh;
   lod: number;
   part: string;
 }
+
+/** The fall pitch the NPC driver tips a man to (a quarter turn less three percent). */
+const FALL_PITCH = (Math.PI / 2) * 0.97;
 
 const PART_RE = /_LOD(\d)_([a-z]+)$/i;
 
@@ -174,6 +191,14 @@ export class AnimatedCharacter {
   /** Debug: use the directional loops (off = forward clips turned or reversed). */
   dirEnabled = true;
   readonly turn: TurnInPlace;
+  /** Breathing, head and collapse layer (life.ts); null when the rig lacks the bones. */
+  readonly life: Life | null;
+  /** A musket in the hands (musket-hold.ts), made by `equipMusket()`; null until then. */
+  hold: MusketHold | null = null;
+  /** Procedural life applies within this camera distance, m (the system sets `lifeNear`). */
+  lifeNear = true;
+  /** Speed fed to the blend: `params.speed` eased, so starts and stops do not pop. */
+  smoothSpeed = 0;
   readonly footIk: FootIk | null;
   readonly parts: MeshPart[] = [];
   readonly params: AnimParams = {
@@ -228,6 +253,11 @@ export class AnimatedCharacter {
       a.play();
       this.actions.set(c.name, a);
     }
+    if (options.seed !== null) {
+      nextSeed = (nextSeed + GOLDEN) % 1;
+      this.seed = options.seed ?? nextSeed;
+      this.blender.vary(this.seed);
+    }
     const rule = turnRule();
     this.turn = new TurnInPlace(options.heading ?? 0, {
       thresholdDeg: rule.thresholdDeg,
@@ -268,6 +298,7 @@ export class AnimatedCharacter {
             foot: [bone('LeftFoot'), bone('RightFoot')],
           });
     this.footIkEnabled = this.footIk !== null;
+    this.life = this.model.getObjectByName('Head') ? new Life(this.model, this.seed) : null;
     this.ground = options.ground ?? null;
     this.setLod(options.lod ?? 0);
     // The clone shares the template's (skinned) materials; tracking keeps it in step when
@@ -276,6 +307,8 @@ export class AnimatedCharacter {
   }
 
   private readonly untrackSkin: (() => void) | null;
+  /** 0..1 variation seed (0.5 for the neutral character). */
+  seed = 0.5;
 
   /**
    * One skeleton for every skinned mesh on the same bones. `SkeletonUtils.clone` gives each
@@ -422,9 +455,18 @@ export class AnimatedCharacter {
     this.footIk?.reset();
   }
 
+  /** Gives him a musket to hold (lazily; the driver then sets `hold.mode` each frame). */
+  equipMusket(): MusketHold | null {
+    if (!this.hold) this.hold = new MusketHold(this.model, this.seed);
+    return this.hold;
+  }
+
   /** Draw calls this character costs in the main pass at its LOD (debug). */
   drawCalls(): number {
-    return this.parts.filter((p) => p.mesh.visible && p.mesh.layers.isEnabled(0)).length;
+    return (
+      this.parts.filter((p) => p.mesh.visible && p.mesh.layers.isEnabled(0)).length +
+      (this.hold?.visible ? 1 : 0)
+    );
   }
 
   update(dt: number, place: Placement): void {
@@ -438,10 +480,20 @@ export class AnimatedCharacter {
     this.overrideFade = o?.suspendsLocomotion
       ? Math.min(1, this.overrideFade + fadeStep)
       : Math.max(0, this.overrideFade - fadeStep);
-    // Turning in place feeds a slow walk through the same ladder.
+    // The model tips over about its feet when a man falls (the driver writes the pitch).
+    const tip = Math.abs(this.model.rotation.x);
+    const fall = Math.min(1, tip / FALL_PITCH);
+    // Turning in place feeds a slow walk through the same ladder. The speed eases in and out.
     const turnSpeed = this.turn.stepWeight * this.stepSpeed;
-    this.blender.update(dt, {
-      speed: Math.max(p.speed, turnSpeed),
+    const wantSpeed = Math.max(p.speed, turnSpeed);
+    if (dt > 0) {
+      const tau = wantSpeed > this.smoothSpeed ? SPEED_RISE_S : SPEED_FALL_S;
+      this.smoothSpeed += (wantSpeed - this.smoothSpeed) * (1 - Math.exp(-dt / tau));
+      if (Math.abs(wantSpeed - this.smoothSpeed) < 0.005) this.smoothSpeed = wantSpeed;
+    } else this.smoothSpeed = wantSpeed;
+    // A man lying still keeps his pose: no idle clock.
+    this.blender.update(fall > 0.98 ? 0 : dt, {
+      speed: this.smoothSpeed,
       stance: p.stance,
       reverse: this.turn.reverse,
       dir: dir?.weights,
@@ -467,6 +519,24 @@ export class AnimatedCharacter {
     this.mixer.update(0);
     o?.afterPose?.(this);
     this.animTime += dt;
+    const life = this.life;
+    if (life && !o && !this.seat) {
+      life.apply(
+        {
+          dt,
+          still: 1 - Math.min(1, this.smoothSpeed / 1.5),
+          lookGap: wrapAngle(p.heading - this.turn.bodyYaw),
+          fall,
+        },
+        this.lifeNear,
+      );
+      this.model.position.y = life.bounceY - life.dropY;
+    }
+    this.hold?.apply(
+      dt,
+      this.lifeNear && this.lod <= 1 && !o && !this.seat && fall < 0.05,
+      life?.flinching ?? false,
+    );
 
     const ik = this.footIk;
     if (ik && this.footIkEnabled && this.ground && p.grounded && !this.seat && !o?.suspendsFootIk) {
@@ -487,6 +557,8 @@ export class AnimatedCharacter {
 
   dispose(): void {
     this.untrackSkin?.();
+    this.hold?.dispose();
+    this.hold = null;
     this.setOverride(null);
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.model);

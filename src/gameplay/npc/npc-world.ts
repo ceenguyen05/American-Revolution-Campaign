@@ -241,6 +241,8 @@ export interface NpcAgentState {
   /** This shot: 0 at will, 1 aimed volley, 2 later volley, 3 salute (9: thrust landed). */
   volley: number;
   shots: number;
+  /** Hits taken while staying on his feet (an essential man, a wound); the view flinches on a change. */
+  hits?: number;
   /** Skirmish, ambush and crowd spot. */
   spot: boolean;
   spotX: number;
@@ -290,6 +292,8 @@ export interface NpcAgent {
   readonly index: number;
   // E-11b
   readonly armed: boolean;
+  /** Debug: a drill pose the view shows instead of `st.drill` (`npc drill`), null off. */
+  pose?: string | null;
   readonly firearm: FirearmItem | null;
   readonly troop: Troop;
   /** Opens fire at, m (troop default or `npc.fireAt`). */
@@ -334,12 +338,22 @@ export type NpcEvent =
   | { type: 'suspicious'; npc: string; by: string }
   // E-11b
   /** Killed in play (`by` the shooter: 'player' or an NPC id). Scripted deaths send none. */
-  | { type: 'died'; npc: string; actor: string | null; group: string | null; by: string }
+  | {
+      type: 'died';
+      npc: string;
+      actor: string | null;
+      group: string | null;
+      by: string;
+      x?: number;
+      z?: number;
+    }
   /** Wounded in play and down (out of the fight). */
   | { type: 'downed'; npc: string; actor: string | null; group: string | null; by: string }
   /** A group's share still standing changed (in play or by script). */
   | { type: 'strength'; group: string; fraction: number }
   | { type: 'morale'; group: string; morale: Morale }
+  /** A man's musket work (a reload stage begun, the cock, a misfire): for the sound of it. */
+  | { type: 'handling'; npc: string; what: string; x: number; y: number; z: number }
   | {
       type: 'fired';
       npc: string;
@@ -923,6 +937,7 @@ export class NpcWorld implements CombatHost, TacticsHost {
       } else {
         if (a.st.down || (a.group !== null && a.st.wounded)) continue;
         a.st.wounded = true;
+        a.st.hits = (a.st.hits ?? 0) + 1;
       }
       // E-27: a mounted man is thrown; his horse goes its own way.
       if (a.mounted) this.unhorse(a, horse);
@@ -983,6 +998,7 @@ export class NpcWorld implements CombatHost, TacticsHost {
     if (st.dead || st.down || st.yielded) return;
     if (a.essential) {
       st.wounded = true;
+      st.hits = (st.hits ?? 0) + 1;
       return;
     }
     const dies = fatal ?? (st.wounded || this.combat.rollFatal());
@@ -1001,7 +1017,8 @@ export class NpcWorld implements CombatHost, TacticsHost {
       actor: a.actor,
       group: a.group,
       by,
-    });
+      ...(dies ? { x: st.x, z: st.z } : {}),
+    } as NpcEvent);
     if (!this.inStep) this.flushStrength(this.pending);
   }
 

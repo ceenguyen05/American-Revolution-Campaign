@@ -18,6 +18,7 @@ import { NpcView } from './npc-view';
 import type { DressContext } from './dress-attach';
 import type { DressedCrowd } from './npc-dressed';
 import type { NpcWorldOptions } from './npc-world';
+import type { GunDrillOptions } from '../gun/gun-system';
 
 export interface MissionNpcOptions {
   player?: NpcPlayer | null;
@@ -41,6 +42,8 @@ export interface MissionNpcOptions {
    * NPC stays a capsule.
    */
   dress?: DressContext | Promise<DressContext | null> | null;
+  /** E-19: what a gun drill needs from the scene; without it the crews stand and no gun fires. */
+  gun?: GunDrillOptions | null;
 }
 
 /** Makes and attaches the mission's NPC system. */
@@ -68,6 +71,12 @@ export function attachMissionNpcs(
     musket: options.musket ?? null,
   });
   system.attach(engine);
+  // E-19: the drill's own chunk, only for a mission that puts a crew to it.
+  const gun = options.gun;
+  if (gun && JSON.stringify(def).includes('"gun-drill"'))
+    void import('../gun/gun-system')
+      .then((m) => system.adopt(m.attachGunDrill(engine, system.world, gun)))
+      .catch((error: unknown) => log.warn('gun drill unavailable', error));
   if (view && options.dress) {
     // Dress the men as soon as the scene's animation system is ready (it may load after the NPCs).
     // `ready` is what `system.whenReady()` (a loading screen) waits on: the dressed crowd's queue

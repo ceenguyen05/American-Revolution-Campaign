@@ -19,13 +19,18 @@ import {
   saw,
   scale,
   seedOf,
+  saturate,
   tone,
   type Rng,
 } from './dsp';
+import { FOLEY_RECIPES } from './foley-recipes';
+import { MIX } from './mix';
+import type { BusName, RecipeMix, RecipeSpec } from './recipe';
+import { weaponRecipes } from './weapon-recipes';
 
-export type BusName = 'music' | 'sfx' | 'ambient';
+export type { BusName };
 
-export interface SoundRecipe {
+export interface SoundRecipe extends RecipeMix {
   readonly id: string;
   readonly bus: BusName;
   /** Playback level before the bus gain (0..1). */
@@ -34,52 +39,137 @@ export interface SoundRecipe {
   readonly refDistance: number;
   /** Length of the rendered buffer in seconds. */
   readonly seconds: number;
-  render(sampleRate: number): Float32Array;
+  /** `variant` 0..variants-1 gives a differently seeded take of the same sound. */
+  render(sampleRate: number, variant?: number): Float32Array;
 }
-
-type Build = (sr: number, rng: Rng) => Float32Array;
 
 const buf = (seconds: number, sr: number): Float32Array =>
   new Float32Array(Math.floor(seconds * sr));
 
 // --- building blocks -------------------------------------------------------------------------
 
-/** One musket or pistol report: crack, body, low thump and a short tail. */
+/**
+ * Early returns off ground, walls and tree lines: copies of the report, later, weaker and
+ * duller each time. Times are random so no two takes ring alike.
+ */
+function reflections(
+  out: Float32Array,
+  dry: Float32Array,
+  sr: number,
+  rng: Rng,
+  taps: number,
+  first: number,
+  last: number,
+  level: number,
+): void {
+  const dulled = lowpass(Float32Array.from(dry), 1700, sr);
+  const duller = lowpass(Float32Array.from(dulled), 800, sr);
+  for (let k = 0; k < taps; k++) {
+    const x = (k + rng() * 0.8) / taps;
+    const at = first + (last - first) * x * x;
+    mixInto(out, x < 0.45 ? dulled : duller, at, level * (1 - 0.7 * x) * (0.6 + 0.6 * rng()), sr);
+  }
+}
+
+/**
+ * One black-powder musket or pistol report in layers: the lock-and-muzzle crack, the hard
+ * bang of the charge, the low boom in the chest, the gas rushing out, then returns from the
+ * ground and trees and a rolling tail. `bright` scales the crack, `boom` the low end.
+ */
 function shot(sr: number, rng: Rng, length = 1.3, bright = 1, boom = 1): Float32Array {
+  const dry = buf(Math.min(length, 0.7), sr);
+  const n = dry.length;
+  const crack = highpass(noise(n, rng), 2200, sr);
+  envelope(crack, 0, 0.006, sr);
+  mixInto(dry, crack, 0, 1.5 * bright, sr);
+  const bang = lowpass(highpass(noise(n, rng), 160, sr), 2400 + rng() * 900, sr);
+  envelope(bang, 0, 0.038 + rng() * 0.012, sr);
+  mixInto(dry, bang, 0.001, 2.6, sr);
+  const body = lowpass(lowpass(noise(n, rng), 620 + rng() * 200, sr), 700, sr);
+  envelope(body, 0.003, 0.12, sr);
+  mixInto(dry, body, 0.002, 2.4 * boom, sr);
+  const base = 46 + rng() * 12;
+  const thump = tone(0.45, sr, (t) => base + 95 * Math.exp(-t / 0.035), [1, 0.25]);
+  envelope(thump, 0.002, 0.11, sr);
+  mixInto(dry, thump, 0, 0.8 * boom, sr);
+  const gas = highpass(lowpass(noise(n, rng), 5000, sr), 700, sr);
+  envelope(gas, 0.012, 0.085, sr);
+  mixInto(dry, gas, 0.004, 0.45, sr);
+
   const out = buf(length, sr);
-  const n = out.length;
-  const crack = highpass(noise(n, rng), 1600, sr);
-  envelope(crack, 0, 0.012, sr);
-  mixInto(out, crack, 0, 0.9 * bright, sr);
-  const body = lowpass(lowpass(noise(n, rng), 900, sr), 900, sr);
-  envelope(body, 0, 0.1, sr);
-  mixInto(out, body, 0, 1.6 * boom, sr);
-  const thump = tone(0.4, sr, (t) => 42 + 70 * Math.exp(-t / 0.05));
-  envelope(thump, 0, 0.14, sr);
-  mixInto(out, thump, 0, 0.9 * boom, sr);
-  const tail = lowpass(noise(n, rng), 450, sr);
-  envelope(tail, 0.03, 0.45, sr);
-  mixInto(out, tail, 0, 0.5, sr);
+  mixInto(out, dry, 0, 1, sr);
+  reflections(out, dry, sr, rng, 5, 0.045, Math.min(0.55, length * 0.45), 0.2);
+  const tail = lowpass(lowpass(noise(out.length, rng), 850, sr), 1200, sr);
+  const wob = 5 + rng() * 6;
+  for (let i = 0; i < tail.length; i++) {
+    tail[i] = tail[i]! * (0.75 + 0.25 * Math.sin((wob * 2 * Math.PI * i) / sr));
+  }
+  envelope(tail, 0.07, length * 0.22, sr);
+  mixInto(out, tail, 0.01, 0.75, sr);
+  fadeEdges(out, 0, Math.min(0.25, length * 0.2), sr);
   return out;
 }
 
-/** A field gun or alarm gun: deeper and longer than a musket. */
-function cannon(sr: number, rng: Rng, length = 3): Float32Array {
+/** A musket well off: little crack, a flat thud, then the country answering. */
+function farShot(sr: number, rng: Rng, length: number): Float32Array {
   const out = buf(length, sr);
-  const n = out.length;
-  const thump = tone(1, sr, (t) => 30 + 60 * Math.exp(-t / 0.08), [1, 0.3]);
-  envelope(thump, 0, 0.3, sr);
-  mixInto(out, thump, 0, 1.4, sr);
-  const body = lowpass(lowpass(noise(n, rng), 380, sr), 380, sr);
-  envelope(body, 0.004, 0.32, sr);
-  mixInto(out, body, 0, 2.2, sr);
-  const crack = highpass(noise(n, rng), 900, sr);
-  envelope(crack, 0, 0.02, sr);
-  mixInto(out, crack, 0, 0.5, sr);
-  const tail = lowpass(noise(n, rng), 220, sr);
-  envelope(tail, 0.05, 1.1, sr);
-  mixInto(out, tail, 0, 0.9, sr);
-  return echo(out, 0.27, 0.38, sr, 3);
+  const dry = lowpass(lowpass(shot(sr, rng, 0.6, 0.35, 1.1), 1100 + rng() * 300, sr), 1900, sr);
+  mixInto(out, dry, 0, 1, sr);
+  reflections(out, dry, sr, rng, 6, 0.12, length * 0.55, 0.45);
+  const roll = lowpass(lowpass(noise(out.length, rng), 420, sr), 420, sr);
+  envelope(roll, 0.15, length * 0.24, sr);
+  mixInto(out, roll, 0.05, 0.3, sr);
+  fadeEdges(out, 0, length * 0.25, sr);
+  return out;
+}
+
+/**
+ * A field gun or alarm gun: a hard report, a heavy low blast that drops in pitch, the ground
+ * return, and a long rumble that rolls away.
+ */
+function cannon(sr: number, rng: Rng, length = 3): Float32Array {
+  const dry = buf(Math.min(length, 1.3), sr);
+  const n = dry.length;
+  const crack = highpass(noise(n, rng), 1100, sr);
+  envelope(crack, 0, 0.012, sr);
+  mixInto(dry, crack, 0, 1.1, sr);
+  const bang = lowpass(highpass(noise(n, rng), 90, sr), 1300 + rng() * 400, sr);
+  envelope(bang, 0.001, 0.07, sr);
+  mixInto(dry, bang, 0.001, 2.6, sr);
+  const blast = lowpass(lowpass(noise(n, rng), 300 + rng() * 80, sr), 360, sr);
+  envelope(blast, 0.006, 0.34, sr);
+  mixInto(dry, blast, 0.004, 4.2, sr);
+  const base = 27 + rng() * 7;
+  const sub = tone(1.3, sr, (t) => base + 68 * Math.exp(-t / 0.07), [1, 0.35]);
+  envelope(sub, 0.004, 0.34, sr);
+  mixInto(dry, sub, 0, 1.25, sr);
+
+  const out = buf(length, sr);
+  mixInto(out, dry, 0, 1, sr);
+  reflections(out, dry, sr, rng, 5, 0.18, Math.min(1.4, length * 0.55), 0.3);
+  const rumble = lowpass(lowpass(noise(out.length, rng), 190, sr), 240, sr);
+  const wob = 2 + rng() * 2.5;
+  const phase = rng() * 6;
+  for (let i = 0; i < rumble.length; i++) {
+    rumble[i] = rumble[i]! * (0.65 + 0.35 * Math.sin((wob * 2 * Math.PI * i) / sr + phase));
+  }
+  envelope(rumble, 0.08, length * 0.3, sr);
+  mixInto(out, rumble, 0.02, 2.6, sr);
+  fadeEdges(out, 0, Math.min(0.5, length * 0.2), sr);
+  return saturate(out, 1.7);
+}
+
+/**
+ * Guns for a recipe that fires many: three distinct rounds, muffled to `cutoff`, taken in
+ * turn. A round is costly to build and the ear cannot tell the fourth from the first.
+ */
+function gunPool(sr: number, rng: Rng, length: number, cutoff: number): () => Float32Array {
+  const rounds: Float32Array[] = [];
+  let next = 0;
+  return () => {
+    const i = next++ % 3;
+    return (rounds[i] ??= lowpass(cannon(sr, rng, length), cutoff, sr));
+  };
 }
 
 /** Many shots spread over `spread` seconds; distant ones are dull and echo. */
@@ -107,7 +197,8 @@ function volley(
     mixInto(out, s, spread * Math.pow(rng(), ragged), 0.5 + rng() * 0.5, sr);
   }
   if (opts.dull) echo(out, 0.21, 0.3, sr, 3);
-  return out;
+  // Many sharp reports peak high and sound thin: press the sum so a volley has weight.
+  return saturate(out, 2);
 }
 
 /** A church bell struck at `strokes` seconds; inharmonic partials with their own decays. */
@@ -237,6 +328,7 @@ function knock(sr: number, rng: Rng, low: number, hollow = false): Float32Array 
   const body = tone(0.2, sr, (t) => low * (1 + 0.4 * Math.exp(-t / 0.015)), [1, 0.4]);
   envelope(body, 0, hollow ? 0.07 : 0.045, sr);
   mixInto(b, body, 0, 1.1, sr);
+  fadeEdges(b, 0, 0.05, sr);
   return b;
 }
 
@@ -437,12 +529,17 @@ function salvo(
   boom = 1,
 ): Float32Array {
   const out = buf(length, sr);
-  for (let i = 0; i < count; i++) {
+  // Six distinct reports reused at random keep a fusillade cheap to build.
+  const pool = Array.from({ length: Math.min(6, count) }, () => {
     const s = shot(sr, rng, 1.1, 0.6 + rng() * 0.6, (0.6 + rng() * 0.5) * boom);
     if (dull) lowpass(s, dull, sr);
+    return s;
+  });
+  for (let i = 0; i < count; i++) {
+    const s = pool[Math.floor(rng() * pool.length)]!;
     mixInto(out, s, rng() * spread, 0.4 + rng() * 0.6, sr);
   }
-  return out;
+  return saturate(out, 2);
 }
 
 /** Many men shouting together: the cheers recipe with several rolling swells. */
@@ -472,11 +569,11 @@ function drips(
 
 // --- recipes ---------------------------------------------------------------------------------
 
-type Spec = { bus: BusName; gain: number; refDistance: number; seconds: number; build: Build };
-
 const BARK_PITCH = [270, 240, 205];
 
-const SPECS: Record<string, Spec> = {
+const SPECS: Record<string, RecipeSpec> = {
+  ...weaponRecipes({ shot, farShot, knock, click }),
+  ...FOLEY_RECIPES,
   // M10 The Midnight Ride
   'snd-oars-water': {
     bus: 'ambient',
@@ -797,307 +894,7 @@ const SPECS: Record<string, Spec> = {
     build: (sr, rng) => rainBed(sr, rng, 8),
   },
 
-  // Musket events (src/gameplay/weapons/player-musket.ts)
-  'wpn-musket-report': {
-    bus: 'sfx',
-    gain: 1,
-    refDistance: 20,
-    seconds: 2,
-    build: (sr, rng) => echo(shot(sr, rng, 2), 0.24, 0.22, sr, 3),
-  },
-  'wpn-pan-flash': {
-    bus: 'sfx',
-    gain: 0.6,
-    refDistance: 6,
-    seconds: 0.4,
-    build: (sr, rng) => {
-      const b = highpass(noise(Math.floor(0.4 * sr), rng), 2200, sr);
-      return envelope(b, 0.005, 0.09, sr);
-    },
-  },
-  'wpn-misfire-fizz': {
-    bus: 'sfx',
-    gain: 0.65,
-    refDistance: 6,
-    seconds: 1,
-    build: (sr, rng) => {
-      const b = grains(sr, rng, 1, 1800, 7000, 220);
-      return envelope(b, 0.01, 0.5, sr);
-    },
-  },
-  'wpn-misfire-dull': {
-    bus: 'sfx',
-    gain: 0.7,
-    refDistance: 6,
-    seconds: 0.45,
-    build: (sr, rng) => {
-      const out = buf(0.45, sr);
-      mixInto(out, click(sr, rng, 1500, 0.9), 0, 1, sr);
-      mixInto(out, click(sr, rng, 900, 0.6), 0.17, 1, sr);
-      return out;
-    },
-  },
-  'wpn-lock-click': {
-    bus: 'sfx',
-    gain: 0.75,
-    refDistance: 6,
-    seconds: 0.16,
-    build: (sr, rng) => click(sr, rng, 2300),
-  },
-  'wpn-half-cock': {
-    bus: 'sfx',
-    gain: 0.7,
-    refDistance: 6,
-    seconds: 0.45,
-    build: (sr, rng) => {
-      const out = buf(0.45, sr);
-      mixInto(out, click(sr, rng, 1700), 0, 1, sr);
-      mixInto(out, click(sr, rng, 1500, 0.8), 0.13, 1, sr);
-      return out;
-    },
-  },
-  'wpn-tear': {
-    bus: 'sfx',
-    gain: 0.6,
-    refDistance: 5,
-    seconds: 0.5,
-    build: (sr, rng) => {
-      const b = grains(sr, rng, 0.5, 1800, 7500, 300);
-      return envelope(b, 0.01, 0.25, sr);
-    },
-  },
-  'wpn-pour': {
-    bus: 'sfx',
-    gain: 0.55,
-    refDistance: 5,
-    seconds: 0.5,
-    build: (sr, rng) => {
-      const b = grains(sr, rng, 0.5, 2500, 9000, 120);
-      fadeEdges(b, 0.05, 0.2, sr);
-      return b;
-    },
-  },
-  'wpn-pour-long': {
-    bus: 'sfx',
-    gain: 0.55,
-    refDistance: 5,
-    seconds: 1,
-    build: (sr, rng) => {
-      const b = grains(sr, rng, 1, 1500, 6500, 100);
-      fadeEdges(b, 0.1, 0.35, sr);
-      return b;
-    },
-  },
-  'wpn-snap': {
-    bus: 'sfx',
-    gain: 0.75,
-    refDistance: 6,
-    seconds: 0.16,
-    build: (sr, rng) => {
-      const out = click(sr, rng, 2700, 1);
-      const ring = tone(0.25, sr, () => 1900);
-      envelope(ring, 0, 0.04, sr);
-      mixInto(out, ring, 0.01, 0.25, sr);
-      return out;
-    },
-  },
-  'wpn-thud': {
-    bus: 'sfx',
-    gain: 0.75,
-    refDistance: 6,
-    seconds: 0.22,
-    build: (sr, rng) => knock(sr, rng, 85),
-  },
-  'wpn-scrape': {
-    bus: 'sfx',
-    gain: 0.55,
-    refDistance: 5,
-    seconds: 0.6,
-    build: (sr, rng) => {
-      const b = bandpass(noise(Math.floor(0.6 * sr), rng), 1400, 4600, sr);
-      const ring = tone(0.6, sr, (t) => 880 + 300 * t);
-      mixInto(b, ring, 0, 0.12, sr);
-      for (let i = 0; i < b.length; i++) b[i] = b[i]! * Math.sin((Math.PI * i) / b.length);
-      return b;
-    },
-  },
-  'wpn-ram': {
-    bus: 'sfx',
-    gain: 0.8,
-    refDistance: 6,
-    seconds: 0.8,
-    build: (sr, rng) => {
-      const out = buf(0.8, sr);
-      mixInto(out, knock(sr, rng, 210, true), 0, 1, sr);
-      mixInto(out, knock(sr, rng, 190, true), 0.3, 1, sr);
-      return out;
-    },
-  },
-  'wpn-pick': {
-    bus: 'sfx',
-    gain: 0.45,
-    refDistance: 4,
-    seconds: 0.5,
-    build: (sr, rng) => {
-      const out = buf(0.5, sr);
-      [0, 0.12, 0.24].forEach((at) => {
-        const s = highpass(noise(Math.floor(0.05 * sr), rng), 4000, sr);
-        envelope(s, 0, 0.015, sr);
-        mixInto(out, s, at, 1, sr);
-      });
-      return out;
-    },
-  },
-  'wpn-flint': {
-    bus: 'sfx',
-    gain: 0.6,
-    refDistance: 5,
-    seconds: 0.4,
-    build: (sr, rng) => {
-      const out = buf(0.4, sr);
-      mixInto(out, click(sr, rng, 3100, 0.8), 0, 1, sr);
-      mixInto(out, click(sr, rng, 2400, 0.6), 0.16, 1, sr);
-      return out;
-    },
-  },
-  'wpn-ready': {
-    bus: 'sfx',
-    gain: 0.8,
-    refDistance: 6,
-    seconds: 0.5,
-    build: (sr, rng) => {
-      const out = buf(0.5, sr);
-      mixInto(out, click(sr, rng, 1900, 1), 0, 1, sr);
-      mixInto(out, click(sr, rng, 2500, 1), 0.11, 1, sr);
-      const spring = tone(0.3, sr, () => 1250);
-      envelope(spring, 0, 0.06, sr);
-      mixInto(out, spring, 0.12, 0.2, sr);
-      return out;
-    },
-  },
-  'wpn-impact-ground': {
-    bus: 'sfx',
-    gain: 0.7,
-    refDistance: 8,
-    seconds: 0.6,
-    build: (sr, rng) => {
-      const out = buf(0.6, sr);
-      const thump = tone(0.3, sr, (t) => 60 + 30 * Math.exp(-t / 0.02));
-      envelope(thump, 0, 0.07, sr);
-      mixInto(out, thump, 0, 1, sr);
-      const dirt = lowpass(noise(out.length, rng), 800, sr);
-      envelope(dirt, 0, 0.05, sr);
-      mixInto(out, dirt, 0, 1.2, sr);
-      const spray = highpass(noise(out.length, rng), 1500, sr);
-      envelope(spray, 0.02, 0.1, sr);
-      mixInto(out, spray, 0.02, 0.25, sr);
-      return out;
-    },
-  },
-  'wpn-impact-body': {
-    bus: 'sfx',
-    gain: 0.7,
-    refDistance: 8,
-    seconds: 0.5,
-    build: (sr, rng) => {
-      const out = buf(0.5, sr);
-      const thump = tone(0.3, sr, (t) => 90 + 25 * Math.exp(-t / 0.02));
-      envelope(thump, 0, 0.06, sr);
-      mixInto(out, thump, 0, 1.1, sr);
-      const wet = lowpass(lowpass(noise(out.length, rng), 500, sr), 500, sr);
-      envelope(wet, 0, 0.08, sr);
-      mixInto(out, wet, 0, 1.6, sr);
-      return out;
-    },
-  },
-  // AU-BUTT (E-19): the butt stroke. The swing is the piece drawn back and brought round, a
-  // rising rush of air and leather that peaks as the wind-up ends (0.3 s); the blow is wood
-  // on a body, a dull knock with a short crack and a wet low thump.
-  'wpn-butt-swing': {
-    bus: 'sfx',
-    gain: 0.6,
-    refDistance: 6,
-    seconds: 0.36,
-    build: (sr, rng) => {
-      const n = Math.floor(0.36 * sr);
-      const air = bandpass(noise(n, rng), 450, 3200, sr);
-      for (let i = 0; i < n; i++) {
-        const p = i / n;
-        // Swells to a peak at about three quarters of the way, then falls away fast.
-        const hump = p < 0.75 ? Math.pow(p / 0.75, 2) : Math.pow(1 - (p - 0.75) / 0.25, 1.5);
-        air[i] = air[i]! * hump;
-      }
-      const out = buf(0.36, sr);
-      mixInto(out, air, 0, 1.4, sr);
-      const leather = lowpass(noise(n, rng), 300, sr);
-      envelope(leather, 0.02, 0.09, sr);
-      mixInto(out, leather, 0, 0.9, sr);
-      fadeEdges(out, 0.01, 0.04, sr);
-      return out;
-    },
-  },
-  'wpn-butt-blow': {
-    bus: 'sfx',
-    gain: 0.85,
-    refDistance: 8,
-    seconds: 0.5,
-    build: (sr, rng) => {
-      const out = buf(0.5, sr);
-      mixInto(out, knock(sr, rng, 120), 0, 1, sr);
-      const thump = tone(0.3, sr, (t) => 70 + 40 * Math.exp(-t / 0.025));
-      envelope(thump, 0, 0.08, sr);
-      mixInto(out, thump, 0, 1.2, sr);
-      const crack = bandpass(noise(out.length, rng), 1200, 5000, sr);
-      envelope(crack, 0, 0.008, sr);
-      mixInto(out, crack, 0, 0.7, sr);
-      const wet = lowpass(lowpass(noise(out.length, rng), 600, sr), 600, sr);
-      envelope(wet, 0.004, 0.1, sr);
-      mixInto(out, wet, 0, 1.2, sr);
-      return out;
-    },
-  },
-  // E-24: the bayonet. Fixing is the socket slid over the muzzle (a rising steel scrape and a
-  // short ring) ending in the catch locking home; removing is the same scrape, shorter, with
-  // the catch released first.
-  'wpn-bayonet-fix': {
-    bus: 'sfx',
-    gain: 0.6,
-    refDistance: 6,
-    seconds: 1.1,
-    build: (sr, rng) => {
-      const out = buf(1.1, sr);
-      const n = Math.floor(0.55 * sr);
-      const scrape = bandpass(noise(n, rng), 1800, 6500, sr);
-      for (let i = 0; i < n; i++)
-        scrape[i] = scrape[i]! * Math.pow(i / n, 0.8) * (1 - (i / n) * 0.3);
-      mixInto(out, scrape, 0.12, 0.8, sr);
-      const ring = tone(0.5, sr, () => 2650, [1, 0.45, 0.2]);
-      envelope(ring, 0.01, 0.35, sr);
-      mixInto(out, ring, 0.6, 0.18, sr);
-      mixInto(out, click(sr, rng, 1500, 1), 0.66, 1, sr);
-      mixInto(out, knock(sr, rng, 160, true), 0.7, 0.5, sr);
-      fadeEdges(out, 0.01, 0.06, sr);
-      return out;
-    },
-  },
-  'wpn-bayonet-remove': {
-    bus: 'sfx',
-    gain: 0.55,
-    refDistance: 6,
-    seconds: 0.8,
-    build: (sr, rng) => {
-      const out = buf(0.8, sr);
-      mixInto(out, click(sr, rng, 1400, 0.9), 0, 1, sr);
-      const n = Math.floor(0.4 * sr);
-      const scrape = bandpass(noise(n, rng), 1800, 6000, sr);
-      for (let i = 0; i < n; i++)
-        scrape[i] = scrape[i]! * Math.pow(1 - i / n, 0.7) * Math.min(1, i / (0.05 * sr));
-      mixInto(out, scrape, 0.1, 0.8, sr);
-      mixInto(out, knock(sr, rng, 200, true), 0.55, 0.4, sr);
-      fadeEdges(out, 0.01, 0.05, sr);
-      return out;
-    },
-  },
+  // Musket events and weapon handling are in ./weapon-recipes.
   // E-25 weather: a strike's thunder, laid a beat after the flash by the weather hook
   // (`weather.lightning`). Near is a hard crack that rolls off; far is only the low roll.
   'snd-thunder-near': {
@@ -2030,14 +1827,8 @@ const SPECS: Record<string, Spec> = {
     build: (sr, rng) => {
       // A salute of thirteen, one gun every second, each a little different.
       const out = buf(15, sr);
-      for (let k = 0; k < 13; k++)
-        mixInto(
-          out,
-          lowpass(cannon(sr, rng, 2.6), 2200, sr),
-          0.2 + k * 1.05,
-          0.8 + rng() * 0.25,
-          sr,
-        );
+      const gun = gunPool(sr, rng, 2.6, 2200);
+      for (let k = 0; k < 13; k++) mixInto(out, gun(), 0.2 + k * 1.05, 0.8 + rng() * 0.25, sr);
       return out;
     },
   },
@@ -2257,14 +2048,9 @@ const SPECS: Record<string, Spec> = {
     seconds: 9,
     build: (sr, rng) => {
       const out = buf(9, sr);
+      const gun = gunPool(sr, rng, 3, 2400);
       for (let k = 0; k < 6; k++)
-        mixInto(
-          out,
-          lowpass(cannon(sr, rng, 3), 2400, sr),
-          0.2 + k * 1.35 + rng() * 0.3,
-          0.7 + rng() * 0.3,
-          sr,
-        );
+        mixInto(out, gun(), 0.2 + k * 1.35 + rng() * 0.3, 0.7 + rng() * 0.3, sr);
       mixInto(out, salvo(sr, rng, 14, 8, 9, 3000, 0.7), 0, 0.5, sr);
       return out;
     },
@@ -2365,14 +2151,9 @@ const SPECS: Record<string, Spec> = {
     seconds: 12,
     build: (sr, rng) => {
       const out = buf(12, sr);
+      const gun = gunPool(sr, rng, 3, 2300);
       for (let k = 0; k < 9; k++)
-        mixInto(
-          out,
-          lowpass(cannon(sr, rng, 3), 2300, sr),
-          0.2 + k * 1.2 + rng() * 0.4,
-          0.55 + rng() * 0.45,
-          sr,
-        );
+        mixInto(out, gun(), 0.2 + k * 1.2 + rng() * 0.4, 0.55 + rng() * 0.45, sr);
       return out;
     },
   },
@@ -2475,14 +2256,9 @@ const SPECS: Record<string, Spec> = {
     seconds: 14,
     build: (sr, rng) => {
       const out = buf(14, sr);
+      const gun = gunPool(sr, rng, 3, 2300);
       for (let k = 0; k < 6; k++)
-        mixInto(
-          out,
-          lowpass(cannon(sr, rng, 3), 2300, sr),
-          0.2 + k * 2.1 + rng() * 0.3,
-          0.8 + rng() * 0.2,
-          sr,
-        );
+        mixInto(out, gun(), 0.2 + k * 2.1 + rng() * 0.3, 0.8 + rng() * 0.2, sr);
       return out;
     },
   },
@@ -2705,10 +2481,10 @@ const SPECS: Record<string, Spec> = {
     build: (sr, rng) => {
       // Siege guns miles away: low thumps in no order.
       const out = buf(16, sr);
+      const gun = gunPool(sr, rng, 3, 320);
       for (let k = 0; k < 14; k++) {
         const at = 0.2 + k * 1.05 + rng() * 0.6;
-        const g2 = lowpass(lowpass(cannon(sr, rng, 3), 320, sr), 320, sr);
-        mixInto(out, g2, at, 0.4 + rng() * 0.6, sr);
+        mixInto(out, gun(), at, 0.4 + rng() * 0.6, sr);
       }
       return out;
     },
@@ -2798,6 +2574,7 @@ const SPECS: Record<string, Spec> = {
       scale(out, 1.6);
       mixInto(out, grains(sr, rng, 8, 2000, 9000, 120), 0, 0.5, sr);
       mixInto(out, lowpass(noise(out.length, rng), 600, sr), 0, 0.08, sr);
+      fadeEdges(out, 0.9, 0.9, sr);
       return out;
     },
   },
@@ -2809,12 +2586,12 @@ const SPECS: Record<string, Spec> = {
     build: (sr, rng) => highpass(lowpass(cannon(sr, rng, 3), 3000, sr), 100, sr),
   },
   'snd-gun-fire': {
-    // One field-gun round (the gun drill): a single report with a short rolling tail, no volley.
+    // One field-gun round (the gun drill): a single report and its rolling tail, no volley.
     bus: 'sfx',
-    gain: 0.9,
+    gain: 1,
     refDistance: 90,
-    seconds: 1.8,
-    build: (sr, rng) => highpass(lowpass(cannon(sr, rng, 1.8), 2600, sr), 60, sr),
+    seconds: 3.2,
+    build: (sr, rng) => highpass(lowpass(cannon(sr, rng, 3.2), 5200, sr), 32, sr),
   },
   'snd-drum-french': {
     bus: 'sfx',
@@ -3037,13 +2814,13 @@ export function getRecipe(id: string): SoundRecipe | undefined {
   if (hit) return hit;
   const spec = SPECS[id];
   if (!spec) return undefined;
+  const { build, ...rest } = spec;
   const recipe: SoundRecipe = {
+    ...rest,
+    ...MIX[id],
     id,
-    bus: spec.bus,
-    gain: spec.gain,
-    refDistance: spec.refDistance,
-    seconds: spec.seconds,
-    render: (sampleRate) => finish(spec.build(sampleRate, makeRng(seedOf(id))), 0.9),
+    render: (sampleRate, variant = 0) =>
+      finish(build(sampleRate, makeRng(seedOf(variant ? `${id}#${variant}` : id))), 0.9),
   };
   cache.set(id, recipe);
   return recipe;

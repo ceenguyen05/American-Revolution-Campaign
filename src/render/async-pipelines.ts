@@ -77,6 +77,25 @@ export function guardDeletedPrograms(renderer: unknown): (() => void) | null {
   };
 }
 
+function markSlowBuild(renderObject: unknown, ms: number): void {
+  const o = renderObject as {
+    object?: { name?: string; type?: string };
+    material?: { name?: string; type?: string; isShadowPassMaterial?: boolean };
+  };
+  try {
+    performance.mark('arc:slow-build', {
+      detail: {
+        ms: Math.round(ms),
+        object: o.object?.name || o.object?.type || '?',
+        material: o.material?.name || o.material?.type || '?',
+        shadow: o.material?.isShadowPassMaterial === true,
+      },
+    });
+  } catch {
+    // No performance.mark with detail: nothing to report.
+  }
+}
+
 export function installAsyncPipelines(renderer: unknown): AsyncPipelines | null {
   const pipelines = (renderer as { _pipelines?: Partial<PipelinesLike> } | null)?._pipelines;
   if (!pipelines || typeof pipelines.getForRender !== 'function') return null;
@@ -143,6 +162,8 @@ export function installAsyncPipelines(renderer: unknown): AsyncPipelines | null 
       buildMs += ms;
       if (ms > maxBuildMs) maxBuildMs = ms;
       if (ms > 8) slowBuilds++;
+      // A build that long is a visible hitch: say which object it was (profiling reads `arc:` marks).
+      if (ms > 1.5) markSlowBuild(renderObject, ms);
     }
     if (made > queued.length) blocking += made - queued.length;
     if (queued.length > 0) {

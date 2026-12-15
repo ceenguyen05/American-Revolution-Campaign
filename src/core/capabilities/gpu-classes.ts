@@ -17,6 +17,8 @@ export type GpuClass =
   | 'apple'
   /** Apple M-series Pro / Max / Ultra. */
   | 'apple-pro'
+  /** NVIDIA Jetson boards (Tegra, Xavier, Orin): integrated, shared memory, WebGL2 only. */
+  | 'tegra'
   /** GTX 9xx/10xx/1650, MX, RX 4xx/5xx/6400/6500, Arc A3xx, xx50 laptop parts. */
   | 'dgpu-entry'
   /** GTX 1660, RTX xx50/xx60, RX 5600-5700/6600/7600/9060, Arc A5xx/A7xx/B5xx. */
@@ -107,7 +109,8 @@ const RULES: readonly Rule[] = [
   // Apple
   { id: 'apple-pro', test: /apple m\d+\s*(pro|max|ultra)/, classify: always('apple-pro') },
   { id: 'apple-m', test: /apple (m\d+|gpu)/, classify: always('apple') },
-  // NVIDIA
+  // NVIDIA. Jetson boards first: "NVIDIA" alone would read as a discrete card.
+  { id: 'nvidia-tegra', test: /tegra|nvgpu/, classify: always('tegra') },
   {
     id: 'nvidia-rtx',
     test: /rtx\s*(\d{4})/,

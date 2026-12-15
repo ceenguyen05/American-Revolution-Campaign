@@ -125,7 +125,7 @@ describe('M22 Cowpens (mission data)', () => {
         );
       expect(secs('t-close')).toEqual([35, 35, 35, 35]);
       expect(secs('t-volleys')).toEqual([25]);
-      expect(secs('t-dragoons')).toEqual([120]);
+      expect(secs('t-dragoons')).toEqual([180]);
       expect(secs('t-turn')).toEqual([20, 20, 20, 20]);
       expect(trigger('tr-charge').when).toEqual({ kind: 'timerElapsed', timer: 't-volleys' });
     });
@@ -593,12 +593,12 @@ describe('M22 Cowpens (mission data)', () => {
       expect(t.rt.flag('n1-done')).toBe(true);
     });
 
-    it('fails ridden down when the player is outside the hollow 120 s after the dragoons start', () => {
+    it('fails ridden down when the player is outside the hollow 180 s after the dragoons start', () => {
       const t = toLine();
       t.choose('n-line', 'hold');
       t.wait(36);
       t.choose('n-fall', 'left');
-      t.wait(130);
+      t.wait(190);
       expect(t.rt.result?.outcome).toBe('o-fail-ridden');
       expect(t.rt.result?.grade).toBeUndefined();
     });

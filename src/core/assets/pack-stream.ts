@@ -62,6 +62,8 @@ interface Entry {
   total: number;
   /** Tier the entry was fetched at; a lower-tier fetch does not satisfy a higher-tier ask. */
   tier: TierId | null;
+  /** Tier of the download in flight. */
+  asked: TierId | null;
 }
 
 export class PackStreamer {
@@ -99,7 +101,10 @@ export class PackStreamer {
   private entry(id: string): Entry {
     let e = this.entries.get(id);
     if (!e)
-      this.entries.set(id, (e = { state: 'idle', promise: null, loaded: 0, total: 0, tier: null }));
+      this.entries.set(
+        id,
+        (e = { state: 'idle', promise: null, loaded: 0, total: 0, tier: null, asked: null }),
+      );
     return e;
   }
 
@@ -113,8 +118,13 @@ export class PackStreamer {
     const e = this.entry(id);
     if (e.state === 'ready' && e.tier !== null && rank(e.tier) >= rank(tier))
       return Promise.resolve(true);
-    if (e.state === 'loading' && e.promise) return e.promise;
+    if (e.state === 'loading' && e.promise) {
+      if (e.asked !== null && rank(e.asked) >= rank(tier)) return e.promise;
+      // A lower tier is in flight: let it finish, then fetch the one asked for.
+      return e.promise.then(() => this.fetchOne(id, tier, o, onBytes));
+    }
     e.state = 'loading';
+    e.asked = tier;
     e.loaded = 0;
     e.total = this.loader.bytesFor(id, tier);
     const options: PrefetchOptions = {
@@ -194,7 +204,9 @@ export class PackStreamer {
       }
       for (const id of wanted) {
         const s = this.state(id);
-        if (s === 'ready') result.ready.push(id);
+        const have = this.entries.get(id)?.tier ?? null;
+        // Ready for this caller even while a later one is upgrading the tier.
+        if (s === 'ready' || (have !== null && rank(have) >= rank(tier))) result.ready.push(id);
         else if (s === 'failed') result.failed.push(id);
         else result.late.push(id);
       }

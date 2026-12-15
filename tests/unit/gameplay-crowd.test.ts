@@ -23,6 +23,9 @@ import { LookBook, poolManifestPath, poolsUsed } from '../../src/gameplay/npc/lo
 import {
   type CrowdBudget,
   assignLodFloors,
+  crowdCapFor,
+  dressRangeFor,
+  farTrimKeeps,
   floorCounts,
   lodFloorForRank,
   shadowBudgetFor,
@@ -335,6 +338,18 @@ describe('crowd detail tiers', () => {
     expect(shadowBudgetFor('ultra')).toBeGreaterThan(shadowBudgetFor('high'));
   });
 
+  it('caps the dressed men on Low, ranges grow with the preset, far trim keeps the body and garments', () => {
+    expect(crowdCapFor('low', 60)).toBe(48);
+    expect(crowdCapFor('medium', 120)).toBe(120);
+    expect(dressRangeFor('low')).toBeLessThan(dressRangeFor('medium'));
+    expect(dressRangeFor('medium')).toBeLessThan(dressRangeFor('high'));
+    expect(dressRangeFor('ultra')).toBe(Number.POSITIVE_INFINITY);
+    for (const part of ['body', 'coat', 'waistcoat', 'hat', 'hair', 'shoes', 'breeches'])
+      expect([farTrimKeeps(part, 2), farTrimKeeps(part, 3)]).toEqual([true, true]);
+    expect(farTrimKeeps('buttons', 2)).toBe(false);
+    expect([farTrimKeeps('belts', 2), farTrimKeeps('belts', 3)]).toEqual([true, false]);
+  });
+
   it(
     'is cheap: 300 men a frame in well under a millisecond',
     () => {
@@ -492,11 +507,14 @@ describe('dressed pool members', () => {
     );
     expect(c.unbound).toBe(0);
     const names = meshNames(c.template);
-    // Head parts at LOD0 and LOD1, every outfit mesh, base eyes at LOD2 and LOD3 only.
+    // LOD0 as built; from LOD1 on two meshes a LOD (skin, cloth); no face parts of the base.
     expect(names).toContain('pool_m02_LOD0_head');
-    expect(names).toContain('male-civilian-farmer_LOD3_waistcoat');
-    expect(names.filter((n) => /hero_m_LOD[23]_eyes/.test(n))).toHaveLength(2);
-    expect(names.filter((n) => /hero_m_LOD[01]_eyes/.test(n))).toHaveLength(0);
+    for (const lod of [1, 2, 3]) {
+      expect(names).toContain(`${OUTFIT}_LOD${lod}_cloth`);
+      expect(names).toContain(`hero_m_LOD${lod}_body`);
+      expect(names.filter((n) => n.includes(`_LOD${lod}_`))).toHaveLength(2);
+    }
+    expect(names.filter((n) => /_eyes$/.test(n))).toEqual(['pool_m02_LOD0_eyes']);
     // The outfit body wears the head's skin (neck and hands match the face).
     const body = (c.template.getObjectByName('hero_m_LOD1_body') as SkinnedMesh)
       .material as MeshStandardMaterial;
@@ -533,11 +551,9 @@ describe('dressed pool members', () => {
     );
     expect(withHair.unbound).toBe(0);
     const names = meshNames(withHair.template);
-    expect(names.filter((n) => n.endsWith('_hair'))).toEqual([
-      'pool_m02_LOD0_hair',
-      'pool_m02_LOD1_hair',
-      'pool_m02_LOD2_hair',
-    ]);
+    // LOD0 hair stays a mesh; the far hair joins the cloth mesh of its LOD.
+    expect(names.filter((n) => n.endsWith('_hair'))).toEqual(['pool_m02_LOD0_hair']);
+    expect(names).toContain('pool_m02_LOD2_cloth');
     const mesh = withHair.template.getObjectByName('pool_m02_LOD0_hair') as SkinnedMesh;
     // Its own material (not the skin, not a colourway), on the member's one skeleton.
     expect((mesh.material as MeshStandardMaterial).name).toBe('pool_m02_hair');
@@ -657,7 +673,7 @@ describe('dressed pool members', () => {
     );
     const names = meshNames(c.template);
     expect(names.filter((n) => n.endsWith('_waistcoat'))).toEqual([]);
-    expect(names).toContain(`${OUTFIT}_LOD1_shirt`);
+    expect(names).toContain(`${OUTFIT}_LOD1_cloth`);
     // The body is never a hideable part, and an unrelated colourway still wears the part.
     expect(names).toContain('hero_m_LOD1_body');
     const plain = composeMember(
@@ -666,7 +682,13 @@ describe('dressed pool members', () => {
       m,
       new ColorwayMaterials(m),
     );
-    expect(meshNames(plain.template).filter((n) => n.endsWith('_waistcoat')).length).toBe(4);
+    expect(meshNames(plain.template).filter((n) => n.endsWith('_waistcoat')).length).toBe(1);
+    const verts = (c: Composed): number =>
+      (c.template.getObjectByName(`${OUTFIT}_LOD1_cloth`) as SkinnedMesh).geometry.getAttribute(
+        'position',
+      ).count;
+    // The hidden waistcoat's vertices are not in the far cloth mesh either.
+    expect(verts(c)).toBeLessThan(verts(plain));
   });
 
   it('outfit parts of one material are one mesh from LOD1 on; LOD0 is as built, and the geometry is shared', () => {
@@ -704,28 +726,21 @@ describe('dressed pool members', () => {
     const a = compose(entry);
     const count = (c: Composed, lod: number): number =>
       c.meshes.filter((n) => n.startsWith(`${OUTFIT}_LOD${lod}_`)).length;
-    // LOD0 keeps all three parts; LOD1 to LOD3 draw the two white parts as one.
+    // LOD0 keeps all three parts; LOD1 to LOD3 draw every garment as one cloth mesh.
     expect(count(a, 0)).toBe(3);
-    for (const lod of [1, 2, 3]) expect(count(a, lod)).toBe(2);
-    expect(mats.mergedAway).toBe(3);
-    const waistcoat = (c: Composed, lod: number): SkinnedMesh | undefined =>
-      c.template.getObjectByName(`${OUTFIT}_LOD${lod}_waistcoat`) as SkinnedMesh | undefined;
-    const shirt1 = a.template.getObjectByName(`${OUTFIT}_LOD1_shirt`) as SkinnedMesh;
-    // The joined mesh keeps the first part's name and carries both parts' vertices.
-    expect(shirt1.geometry.getAttribute('position').count).toBe(6);
-    expect(shirt1.geometry.getAttribute('tangent')).toBeUndefined();
-    // The uv storage mismatch is widened to Float32 with the normalised values, not dropped.
-    const uv = shirt1.geometry.getAttribute('uv');
-    expect(uv.array).toBeInstanceOf(Float32Array);
-    expect(uv.count).toBe(6);
-    expect(uv.getX(3)).toBeCloseTo(0, 5);
-    expect(uv.getX(4)).toBeCloseTo(1, 5);
-    expect(waistcoat(a, 1)).toBeUndefined();
-    expect(waistcoat(a, 0)).toBeDefined();
+    for (const lod of [1, 2, 3]) expect(count(a, lod)).toBe(1);
+    const cloth = a.template.getObjectByName(`${OUTFIT}_LOD1_cloth`) as SkinnedMesh;
+    // Shirt, waistcoat and breeches (3 vertices each) with one vertex colour per part.
+    expect(cloth.geometry.getAttribute('position').count).toBe(9);
+    expect(cloth.geometry.getAttribute('color').itemSize).toBe(3);
+    expect(cloth.geometry.getAttribute('tangent')).toBeUndefined();
+    expect((cloth.material as MeshStandardMaterial).vertexColors).toBe(true);
+    expect(a.template.getObjectByName(`${OUTFIT}_LOD0_waistcoat`)).toBeDefined();
     // A second man of the same outfit and colourway reuses the joined geometry, not another copy.
     const b = compose(other);
-    const shirt1b = b.template.getObjectByName(`${OUTFIT}_LOD1_shirt`) as SkinnedMesh;
-    expect(shirt1b.geometry).toBe(shirt1.geometry);
+    const cloth1b = b.template.getObjectByName(`${OUTFIT}_LOD1_cloth`) as SkinnedMesh;
+    expect(mats.mergedAway).toBeGreaterThan(0);
+    expect(cloth1b.material).toBe(cloth.material);
   });
 
   it('a colourway with a skinTint gives face and body one cloned, tinted skin; the shared one is untouched', () => {
@@ -749,8 +764,10 @@ describe('dressed pool members', () => {
     );
     const face = (c.template.getObjectByName('pool_m02_LOD0_head') as SkinnedMesh)
       .material as MeshStandardMaterial;
-    const face1 = (c.template.getObjectByName('pool_m02_LOD1_head') as SkinnedMesh)
+    // From LOD1 the head and the body are one skin mesh (named for the body).
+    const face1 = (c.template.getObjectByName('hero_m_LOD1_body') as SkinnedMesh)
       .material as MeshStandardMaterial;
+    expect(c.template.getObjectByName('pool_m02_LOD1_head')).toBeUndefined();
     const body = (c.template.getObjectByName('hero_m_LOD1_body') as SkinnedMesh)
       .material as MeshStandardMaterial;
     // Face (every LOD) and hands (the body) wear the same tinted clone.
@@ -795,15 +812,18 @@ describe('dressed pool members', () => {
       m,
       mats,
     );
-    const shirtA = (a.template.getObjectByName(`${OUTFIT}_LOD1_shirt`) as SkinnedMesh)
+    const shirtA = (a.template.getObjectByName(`${OUTFIT}_LOD0_shirt`) as SkinnedMesh)
       .material as MeshStandardMaterial;
-    const shirtB = (b.template.getObjectByName(`${OUTFIT}_LOD1_shirt`) as SkinnedMesh)
+    const shirtB = (b.template.getObjectByName(`${OUTFIT}_LOD0_shirt`) as SkinnedMesh)
       .material as MeshStandardMaterial;
     expect(shirtA).toBe(shirtB);
     expect(shirtA.name).toBe(`${OUTFIT}_shirt@cw-brown`);
     const k = m.colorways['cw-brown']!.parts['shirt']!.baseColorFactor;
     expect([shirtA.color.r, shirtA.color.g, shirtA.color.b]).toEqual(k);
-    expect(mats.count).toBe(4);
+    // The far cloth material is one per colourway too, shared by both men.
+    const clothA = (a.template.getObjectByName(`${OUTFIT}_LOD1_cloth`) as SkinnedMesh).material;
+    const clothB = (b.template.getObjectByName(`${OUTFIT}_LOD1_cloth`) as SkinnedMesh).material;
+    expect(clothA).toBe(clothB);
     // Another colourway is another material.
     const third = m.entries.find((e) => e.head === 'pool_m02' && e.colorway === 'cw-grey')!;
     const c = composeMember(
@@ -812,7 +832,7 @@ describe('dressed pool members', () => {
       m,
       mats,
     );
-    const shirtC = (c.template.getObjectByName(`${OUTFIT}_LOD1_shirt`) as SkinnedMesh).material;
+    const shirtC = (c.template.getObjectByName(`${OUTFIT}_LOD0_shirt`) as SkinnedMesh).material;
     expect(shirtC).not.toBe(shirtA);
   });
 
@@ -1009,7 +1029,8 @@ describe('the dressed crowd', () => {
     const ch = crowd.character(a.id)!;
     ch.setLod(2);
     const visible = ch.parts.filter((p) => p.mesh.visible).map((p) => p.mesh.name);
-    expect(visible.some((n) => n.endsWith('_waistcoat'))).toBe(true);
+    expect(visible.some((n) => n.endsWith('_cloth'))).toBe(true);
+    expect(visible).toHaveLength(2);
     expect(visible.some((n) => n.endsWith('_body'))).toBe(true);
     expect(visible.some((n) => n.endsWith('_eyes'))).toBe(false);
     // The bare rig default still shows the body alone.
@@ -1190,6 +1211,37 @@ describe('the dressed crowd', () => {
       expect(crowd.count).toBe(20);
       expect(result).toEqual({ dressed: 20, waiting: 0, timedOut: false });
       expect((crowd.view() as { ready: boolean }).ready).toBe(true);
+    });
+
+    it('men past the dress range are capsules, a man walking out leaves past 1.15 times it and comes back inside it', async () => {
+      const { world, crowd } = setup(6, { fullRig: 24, midLod: 60, shadows: 8, dressRange: 30 });
+      await settle();
+      for (let i = 0; i < 20; i++) {
+        crowd.sync(world, 0, FOCUS);
+        await Promise.resolve();
+      }
+      const all = world.agents.filter((a) => crowd.has(a.id));
+      expect(all.length).toBeGreaterThan(0);
+      const m = all[0]!;
+      m.st.x = FOCUS.x;
+      m.st.z = FOCUS.z - 32; // beyond the range, inside the hysteresis band: stays
+      crowd.sync(world, 0, FOCUS);
+      expect(crowd.has(m.id)).toBe(true);
+      m.st.z = FOCUS.z - 40;
+      crowd.sync(world, 0, FOCUS);
+      expect(crowd.has(m.id)).toBe(false);
+      expect((crowd.view() as { rangeDrops: number }).rangeDrops).toBe(1);
+      for (let i = 0; i < 10; i++) {
+        crowd.sync(world, 0, FOCUS);
+        await settle();
+      }
+      expect(crowd.has(m.id)).toBe(false); // not re-dressed while out there
+      m.st.z = FOCUS.z - 20;
+      for (let i = 0; i < 20; i++) {
+        crowd.sync(world, 0, FOCUS);
+        await settle();
+      }
+      expect(crowd.has(m.id)).toBe(true);
     });
 
     it('whenReady gives up at its timeout, and a disposed crowd releases its waiters', async () => {

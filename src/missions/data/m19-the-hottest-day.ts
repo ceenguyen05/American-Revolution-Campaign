@@ -1270,6 +1270,10 @@ const triggers: MissionDef['triggers'] = [
       checkpoint('cp-guns'),
       env(3, 14),
       sound('snd-cannon-duel'),
+      // E-19: the three crews serve their guns for the rest of the day.
+      behave('g-crew1', 'gun-drill'),
+      behave('g-crew2', 'gun-drill'),
+      behave('g-crew3', 'gun-drill'),
       say('d-cannon'),
       objectiveOn('o-water-a'),
       objectiveOn('o-water-b'),

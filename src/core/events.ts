@@ -39,14 +39,12 @@ export class EventBus<M extends EventMapBase> {
 
   /** Subscribes; returns the unsubscribe function. */
   on<K extends keyof M>(type: K, handler: Handler<M[K]>): () => void {
-    const list = this.handlers.get(type) ?? [];
-    list.push(handler as Handler<never>);
-    this.handlers.set(type, list);
+    // Copy on write (here and on removal) so a delivery iterating the old list is unaffected.
+    this.handlers.set(type, [...(this.handlers.get(type) ?? []), handler as Handler<never>]);
     return () => {
       const current = this.handlers.get(type);
       if (!current) return;
       const i = current.indexOf(handler as Handler<never>);
-      // Copy on write so a flush that is iterating the old list is unaffected.
       if (i >= 0) this.handlers.set(type, [...current.slice(0, i), ...current.slice(i + 1)]);
     };
   }

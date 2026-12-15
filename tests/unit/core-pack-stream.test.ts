@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PackStreamer, type StreamLoader } from '../../src/core/assets/pack-stream';
 import type { PackSummary, TierId } from '../../src/core/assets/pack-format';
 
@@ -63,6 +63,20 @@ const PACKS = [
 ];
 
 describe('PackStreamer', () => {
+  it('fetches the higher tier after a lower one already in flight', async () => {
+    const { loader, calls, gates } = fake(PACKS, false);
+    const s = new PackStreamer(loader);
+    const low = s.ensure(['title'], '512');
+    const high = s.ensure(['title'], '1k');
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    gates.get('title')!.resolve();
+    await vi.waitFor(() => expect(calls).toHaveLength(2));
+    gates.get('title')!.resolve();
+    expect((await low).ready).toEqual(['title']);
+    expect((await high).ready).toEqual(['title']);
+    expect(calls.map((c) => c.tier)).toEqual(['512', '1k']);
+  });
+
   it('expands requires first, drops unknown ids and duplicates', () => {
     const { loader } = fake(PACKS);
     const s = new PackStreamer(loader);

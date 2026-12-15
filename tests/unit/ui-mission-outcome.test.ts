@@ -6,6 +6,7 @@ import {
   formatClock,
   outcomeChoiceRows,
   outcomeHeading,
+  outcomeText,
   outcomeStatRows,
 } from '../../src/ui/mission/outcome-model';
 
@@ -108,5 +109,16 @@ describe('outcome text', () => {
     });
     // Not seen this session (restored from a save): the summary stands alone.
     expect(rows[1]).toEqual({ prompt: null, pick: 'Hesitated', summary: 'You froze.' });
+  });
+
+  it('does not say the same thing twice on a failure screen', () => {
+    const summary = 'The column reached the Green before you did.';
+    const longer =
+      'The column reached the Green before you did, and the company stood without you.';
+    expect(outcomeText(summary, longer)).toEqual({ summary: longer, fail: null });
+    expect(outcomeText(longer, summary)).toEqual({ summary: longer, fail: null });
+    expect(outcomeText(summary)).toEqual({ summary, fail: null });
+    const other = 'A second patrol stopped you within minutes of the first.';
+    expect(outcomeText(summary, other)).toEqual({ summary, fail: other });
   });
 });

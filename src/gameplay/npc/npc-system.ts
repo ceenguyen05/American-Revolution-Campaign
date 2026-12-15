@@ -82,12 +82,14 @@ declare module '../../core/game-events' {
     'npc.suspicious': { npc: string; by: string };
     /** E-11b: an NPC fired (a volley man, a skirmisher, or a salute fired high). */
     'npc.fired': { npc: string; by: string; x: number; y: number; z: number; salute: boolean };
+    /** An NPC's musket work (a reload stage, the cock, a misfire), for the sound of it. */
+    'npc.handling': { npc: string; what: string; x: number; y: number; z: number };
     /** E-11b: an NPC ball or bayonet struck the player. */
     'npc.playerHit': { damage: number; health: number; x: number; z: number };
     /** E-11b: a unit wavers, breaks or rallies. */
     'npc.morale': { group: string; morale: Morale };
     /** E-11b: an NPC was killed in play (`by`: 'player' or an NPC id). */
-    'npc.died': { npc: string; by: string };
+    'npc.died': { npc: string; by: string; x?: number; z?: number };
   }
 }
 
@@ -99,7 +101,8 @@ const FLAG_POLL_EVERY = 10;
 const r2 = (v: number): number => Math.round(v * 100) / 100;
 
 /** What the system needs from the player (the Player class fits). */
-export type NpcPlayer = Pick<Player, 'controller' | 'seat'> & Partial<Pick<Player, 'heading'>>;
+export type NpcPlayer = Pick<Player, 'controller' | 'seat'> &
+  Partial<Pick<Player, 'heading' | 'bodies'>>;
 
 /** The drawing side (npc-view.ts), so headless runs and tests need no renderer. */
 export interface NpcViewLike {
@@ -335,6 +338,12 @@ export class NpcSystem {
       e.bus.on('weapon.fired', (s) => this.world.noise(s.x, s.z)),
       e.debug.register('NPC', (ui) => this.buildPanel(ui)),
     );
+    // The player is pushed out of the personal space of standing men (player/personal-space.ts).
+    const player = this.player;
+    if (player) {
+      player.bodies = { near: (px, pz, reach, visit) => this.bodiesNear(px, pz, reach, visit) };
+      this.removers.push(() => (player.bodies = null));
+    }
     const combat = this.world.combat;
     // E-10b: NPC balls also strike the engine's extra targets (the player's horse).
     combat.targets = ballTargets(engine);
@@ -376,6 +385,34 @@ export class NpcSystem {
     return this.readiness
       ? this.readiness(options)
       : Promise.resolve({ dressed: 0, waiting: 0, timedOut: false });
+  }
+
+  /** E-19: ties a remover (a late-loaded add-on such as the gun drill) to this system's life. */
+  adopt(remove: () => void): void {
+    if (this.attachedTo) this.removers.push(remove);
+    else remove();
+  }
+
+  /**
+   * Standing men within `reach` of (px, pz) for the player's personal space. Not the fallen,
+   * riders, a follower or a pair partner (they walk at a slot beside the player on purpose).
+   */
+  private bodiesNear(
+    px: number,
+    pz: number,
+    reach: number,
+    visit: (x: number, z: number) => void,
+  ): void {
+    const w = this.world;
+    for (const a of w.agents) {
+      const st = a.st;
+      const dx = st.x - px;
+      const dz = st.z - pz;
+      if (dx * dx + dz * dz >= reach * reach) continue;
+      if (st.dead || st.down || a.mounted) continue;
+      if (a.follow === 'player' || w.dataPairOf(a.id) || w.isRiding(a.id)) continue;
+      visit(st.x, st.z);
+    }
   }
 
   detach(): void {
@@ -452,10 +489,19 @@ export class NpcSystem {
           z: ev.z,
           salute: ev.salute,
         });
+      else if (ev.type === 'handling')
+        bus.emit('npc.handling', {
+          npc: ev.npc,
+          what: ev.what,
+          x: ev.x,
+          y: ev.y,
+          z: ev.z,
+        });
       else if (ev.type === 'playerHit')
         bus.emit('npc.playerHit', { damage: ev.damage, health: ev.health, x: ev.x, z: ev.z });
       else if (ev.type === 'morale') bus.emit('npc.morale', { group: ev.group, morale: ev.morale });
-      else if (ev.type === 'died') bus.emit('npc.died', { npc: ev.npc, by: ev.by });
+      else if (ev.type === 'died')
+        bus.emit('npc.died', { npc: ev.npc, by: ev.by, x: ev.x, z: ev.z });
     }
   }
 
@@ -817,6 +863,14 @@ export class NpcSystem {
       case 'difficulty':
         w.combat.difficulty = String(args[0]) as CombatDifficulty;
         return w.combat.difficulty;
+      case 'drill': {
+        // Debug: shows a man's drill pose (`npc drill id ready|present|fire|reload`; fire counts a shot).
+        const a = w.agent(String(args[0]));
+        if (!a) throw new Error(`no NPC ${String(args[0])}`);
+        a.pose = args[1] === undefined || args[1] === null ? null : String(args[1]);
+        if (a.pose === 'fire') a.st.shots++;
+        return this.agentView(a);
+      }
       case 'hit': {
         const a = w.agent(String(args[0]));
         if (!a) throw new Error(`no NPC ${String(args[0])}`);

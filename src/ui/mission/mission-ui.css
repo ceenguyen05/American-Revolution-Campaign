@@ -480,12 +480,12 @@
 .arc-outcome__summary {
   font-size: 1.1em;
   line-height: 1.5;
-  margin-bottom: 0.6em;
+  margin-bottom: 0.9em;
 }
 .arc-outcome__fail {
   font-style: italic;
   color: var(--arc-seal);
-  margin-bottom: 0.6em;
+  margin-bottom: 0.9em;
 }
 .arc-outcome__stats {
   display: grid;
@@ -508,7 +508,7 @@
   text-align: right;
 }
 .arc-outcome__sub {
-  margin: 0.9em 0 0.4em;
+  margin: 1.1em 0 0.6em;
   font-size: 0.78em;
   font-weight: 400;
   letter-spacing: 0.18em;
@@ -560,6 +560,9 @@
 .arc-mui--ended .arc-obj,
 .arc-mui--ended .arc-caps,
 .arc-mui--ended .arc-toast {
+  display: none;
+}
+.arc-mission-ended .arc-hud {
   display: none;
 }
 

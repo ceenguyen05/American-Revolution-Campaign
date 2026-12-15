@@ -210,6 +210,15 @@ describe('FirstPersonCameraRig', () => {
     expect(p.fov).toBe(100);
     expect(p.pitch).toBeCloseTo((85 * Math.PI) / 180, 6);
   });
+  it('keeps the landing and kick springs bounded on slow frames', () => {
+    const rig = new FirstPersonCameraRig();
+    rig.update({ ...base, landingSpeed: 6 }, 0.1);
+    rig.kick(3, 2);
+    let pose = rig.update(base, 0.1);
+    for (let i = 0; i < 100; i++) pose = rig.update(base, 0.1);
+    expect(Math.abs(pose.roll)).toBeLessThan(0.001);
+    expect(pose.y).toBeCloseTo(10 + DEFAULT_CAMERA_TUNING.standEye, 3);
+  });
 });
 
 describe('Player on the engine', () => {

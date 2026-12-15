@@ -71,9 +71,9 @@ The model took each timer that fails an objective or the mission, found the zone
 |---|---|---|
 | M11 | `t-muster-limit` 150 s to `z-green` | 100 m: 26 s running, 65 s walking. Fair. |
 | M14 | `t-last` 75 s to `z-last-boat` | 22 m: 6 s running, 14 s walking. Fair. |
-| M20 | `t-cut` 170 s to `z-rally` | 410 m from the point the model started it; the script doc says about 290 m from the stand. 107 s running, 267 s walking with the detour factor. Fair at a run (doc: a runner 66 s, an assisted walk 120 s). A player who strolls fails. |
-| M22 | `t-dragoons` 120 s to `z-hollow` | 208 m: 54 s running, 135 s walking with the detour factor (104 s straight at 2.0 m/s). The doc gives 65 s at a run and 90 s for the assisted walk. Fair at a run, tight at a walk. |
-| M23 | `t-ten` 140 s to `z-work` | 248 m: 65 s running, 161 s walking with the detour factor (124 s straight). The doc gives a walk of about 86 s and a 25 s wait at the abatis. Fair at a run, tight at a walk. |
+| M20 | `t-cut` 300 s (was 170, BT-22) to `z-rally` | 410 m from the point the model started it; the script doc says about 290 m from the stand. 107 s running, 267 s walking with the detour factor. Fair at a run (doc: a runner 66 s, an assisted walk 120 s). A player who strolls fails. |
+| M22 | `t-dragoons` 180 s (was 120, BT-22) to `z-hollow` | 208 m: 54 s running, 135 s walking with the detour factor (104 s straight at 2.0 m/s). The doc gives 65 s at a run and 90 s for the assisted walk. Fair at a run, tight at a walk. |
+| M23 | `t-ten` 200 s (was 140, BT-22) to `z-work` | 248 m: 65 s running, 161 s walking with the detour factor (124 s straight). The doc gives a walk of about 86 s and a 25 s wait at the abatis. Fair at a run, tight at a walk. |
 
 No timer is impossible, and none is unfair at a run. M20, M22 and M23 are tight if the player only walks; their docs say the margins are tuned for a fight on the way and are to be tuned in playtest. No data was changed. The mission flags that matter for fairness are the strain meters of M19 and M20 (heat and thirst cut the run speed up to a set share at full strain; see `src/gameplay/player/strain.ts`), which would make M20's timer tighter late in a run.
 

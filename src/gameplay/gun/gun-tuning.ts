@@ -5,8 +5,10 @@
  * section 3; the seconds are estimates fitted to the sourced two to three aimed rounds a minute,
  * marked (est.) there. Everything here is data: the debug panel and the tests read it.
  *
- * Gun frame: origin at the gun's rest position on the ground, +X to the right of the piece when
- * facing the muzzle, the muzzle toward -Z, the trail toward +Z (the `gun` prop of level/props.ts).
+ * Gun frame: origin at the gun's rest position on the ground (under the axle), +X to the right of
+ * the piece when facing the muzzle, the muzzle toward -Z, the trail toward +Z. The art prop
+ * (`pr_gun_6pdr`, set-11-props) has its muzzle toward +Z, so a piece placed with rotation r has
+ * the gun frame at r + PI.
  */
 
 /** The behavior name mission data gives a crew group (`setBehavior g-crew1 gun-drill`). */
@@ -19,12 +21,17 @@ export type DrillStage = (typeof STAGES)[number];
 export type DrillVariant = 'standard' | 'canister' | 'german' | 'swivel';
 
 /** Seconds a stage lasts, by variant (est.). A zero-length stage is skipped. */
-export const VARIANT_SECONDS: Readonly<Record<DrillVariant, Readonly<Record<DrillStage, number>>>> = {
-  standard: { sponge: 7, load: 7, prime: 7, fire: 1, runup: 3 },
-  canister: { sponge: 0, load: 7, prime: 7, fire: 1, runup: 3 },
-  german: { sponge: 0, load: 7, prime: 6, fire: 1, runup: 3 },
-  swivel: { sponge: 0, load: 4, prime: 5.5, fire: 1, runup: 1.5 },
-};
+export const VARIANT_SECONDS: Readonly<Record<DrillVariant, Readonly<Record<DrillStage, number>>>> =
+  {
+    standard: { sponge: 7, load: 7, prime: 7, fire: 1, runup: 3 },
+    canister: { sponge: 0, load: 7, prime: 7, fire: 1, runup: 3 },
+    german: { sponge: 0, load: 7, prime: 6, fire: 1, runup: 3 },
+    swivel: { sponge: 0, load: 4, prime: 5.5, fire: 1, runup: 1.5 },
+  };
+
+/** A piece loads canister when an enemy man is this near, m, and goes back to ball past the release. */
+export const CANISTER_RANGE = 160;
+export const CANISTER_RELEASE = 210;
 
 /** Men a variant needs. A swivel runs with two. */
 export const VARIANT_CREW: Readonly<Record<DrillVariant, number>> = {
@@ -43,19 +50,22 @@ export const RECOIL = {
   back: 0.8,
   /** Seconds to reach the full roll. */
   out: 0.25,
-  /** Barrel slide on the carriage when the prop has a barrel node, m. */
-  slide: 0.15,
+  /** The tube on its trunnions kicks its muzzle up by this at the shot, radians, and settles. */
+  nod: 0.05,
+  nodSeconds: 0.5,
 } as const;
 
 /** The trail swings the piece this far either side while the commander points it, radians. */
 export const POINT_SWING = 0.07;
 
-/** Where the effects sit in the gun frame (placeholder prop; named nodes override them). */
+/** Where the effects sit in the gun frame (the art prop's muzzle and vent anchors). */
 export const GUN_POINTS = {
-  muzzle: { x: 0, y: 0.92, z: -1.42 },
-  vent: { x: 0, y: 1.04, z: 0.36 },
+  muzzle: { x: 0, y: 0.96, z: -0.95 },
+  vent: { x: 0, y: 1.12, z: 0.49 },
   /** Barrel axis height, m. */
-  bore: 0.92,
+  bore: 0.96,
+  /** Wheel radius, m (the wheels turn as the piece rolls). */
+  wheelRadius: 0.66,
 } as const;
 
 /** The sponge-rammer staff, m. */
@@ -90,7 +100,13 @@ export interface Station {
   action: CrewAction;
 }
 
-const st = (x: number, z: number, fx: number, fz: number, action: CrewAction = 'none'): Station => ({
+const st = (
+  x: number,
+  z: number,
+  fx: number,
+  fz: number,
+  action: CrewAction = 'none',
+): Station => ({
   x,
   z,
   fx,
@@ -98,34 +114,44 @@ const st = (x: number, z: number, fx: number, fz: number, action: CrewAction = '
   action,
 });
 
-/** Stations by stage and role (spec section 3: who does what). */
+/**
+ * Stations by stage and role (spec section 3: who does what). The wheels stand at x = +-0.76 to
+ * 0.95, z = +-0.66; the trail reaches z = 2.5. A `gun-push` station moves back with the recoil.
+ */
 export const STATIONS: Readonly<Record<DrillStage, Readonly<Record<GunRole, Station>>>> = {
   sponge: {
-    muzzle: st(0, -2.15, 0, -1.4, 'gun-sponge'),
-    vent: st(-0.95, 0.5, 0, 0.4, 'gun-vent'),
-    commander: st(0, 2.6, 0, -6),
+    muzzle: st(0.45, -1.8, 0, -1.3, 'gun-sponge'),
+    vent: st(-0.65, 0.98, 0, 0.45, 'gun-vent'),
+    commander: st(0.45, 2.8, 0, -6),
   },
   load: {
-    muzzle: st(0, -2.15, 0, -1.4, 'gun-ram'),
-    vent: st(-0.95, 0.5, 0, 0.4, 'gun-vent'),
-    commander: st(0, 2.6, 0, -6),
+    muzzle: st(0.45, -1.8, 0, -1.3, 'gun-ram'),
+    vent: st(-0.65, 0.98, 0, 0.45, 'gun-vent'),
+    commander: st(0.45, 2.8, 0, -6),
   },
   prime: {
-    muzzle: st(1.25, -1.0, 0, -6),
-    vent: st(-0.95, 0.5, 0, 0.4, 'gun-prime'),
-    commander: st(0, 2.6, 0, -6, 'gun-aim'),
+    muzzle: st(1.45, -0.95, 0, -6),
+    vent: st(-0.65, 0.98, 0, 0.45, 'gun-prime'),
+    commander: st(0.45, 2.8, 0, -6, 'gun-aim'),
   },
   fire: {
-    muzzle: st(1.35, -0.7, 0, -6),
-    vent: st(-1.7, 1.5, 0, 0.4),
-    commander: st(1.05, 1.35, 0, 0.4, 'gun-fire'),
+    muzzle: st(1.65, -0.7, 0, -6),
+    vent: st(-1.75, 1.4, 0, 0.45),
+    commander: st(1.5, 1.15, 0, 0.45, 'gun-fire'),
   },
   runup: {
-    muzzle: st(1.25, -1.0, 0, -6),
-    vent: st(-1.0, 0.7, 0, 0.4, 'gun-push'),
-    commander: st(0, 2.4, 0, -6, 'gun-push'),
+    muzzle: st(1.45, -0.95, 0, -6),
+    vent: st(-0.95, 0.98, -0.8, -4, 'gun-push'),
+    commander: st(0.3, 2.75, 0, -6, 'gun-push'),
   },
 };
+
+/** Where the men of a group beyond the three stand by, behind the piece (gun frame). */
+export const STANDBY: readonly Station[] = [
+  st(-1.9, 3.3, 0, -2),
+  st(2.0, 3.6, 0, -2),
+  st(-0.8, 4.4, 0, -2),
+];
 
 /** A man walks to his next station this fast, m/s, and turns this fast, rad/s. */
 export const CREW_WALK = 2.0;
@@ -141,6 +167,11 @@ export function crewCap(presetId: string): number {
 /** Guns that may fire at once with the full effects (flash and smoke) by preset. */
 export function activeCap(presetId: string): number {
   return presetId === 'low' ? 3 : 6;
+}
+
+/** Crews that may run the full drill at once (the nearest ones); Low shows one (spec section 6). */
+export function fullCap(presetId: string): number {
+  return presetId === 'low' ? 1 : 3;
 }
 
 /** The nearest crew inside this runs the full drill; others inside `mid` fire on a timer; beyond: sound only. */

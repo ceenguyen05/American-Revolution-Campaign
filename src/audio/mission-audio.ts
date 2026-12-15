@@ -12,6 +12,7 @@
  * (`MissionLoadOptions.audio`); the caller passes `playSound`, `startCutscene` and `endCutscene`
  * of this object to it.
  */
+import type { DebugControls } from '../core/debug/registry';
 import type { Engine } from '../core/engine';
 import { log } from '../core/log';
 import type { CutsceneCue, MissionDef } from '../missions/schema';
@@ -43,12 +44,18 @@ import {
   SOUND_IMPACT_GROUND,
   SOUND_PAN_FLASH,
   SOUND_RELOADED,
+  SOUND_SABRE_SWING,
   STAGE_SOUNDS,
   thunderFor,
+  weaponSoundIds,
 } from './weapon-sounds';
+import { spaceFor } from './space';
+import { attachWorldAudio, worldSoundIds } from './world-audio';
 
 const RAIN_SOUND = 'snd-rain-loop';
 const RAIN_SOUND_SECONDS = 8;
+/** A bed is laid again this long before it ends: the equal-power fades cross. */
+const BED_SEAM = 0.8;
 
 /** Rain bed gain for a weather id: 0 for none. */
 function rainGain(weather: string): number {
@@ -91,6 +98,8 @@ export interface AudioProbe {
   pendingCues: string[];
   buses: Record<string, { gain: number; muted: boolean }>;
   counts: AudioBackend['counts'];
+  /** Plays of the world sounds left out of `requests` (footsteps, hooves, menus, birds). */
+  world: Record<string, number>;
   /** Music: current cue, bus gain, voices, recent requests. */
   music: MusicProbe;
 }
@@ -136,8 +145,19 @@ export function missionSoundIds(def: MissionDef): string[] {
   };
   walk(def);
   for (const c of def.cutscenes) for (const cue of c.cues ?? []) ids.add(cue.sound);
+  // E-19: a mission with a gun drill plays the single report on `gun.fired`.
+  if (JSON.stringify(def).includes('"gun-drill"')) {
+    ids.add('snd-gun-fire');
+    ids.add('snd-canister');
+  }
   return [...ids];
 }
+
+/** The report by the drill's round (canister is a scatter of tin and shot; the rest is round shot). */
+const GUN_REPORTS: Readonly<Record<string, string>> = {
+  canister: 'snd-canister',
+  swivel: 'snd-swivel-gun',
+};
 
 export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
   const { engine, def } = options;
@@ -147,6 +167,7 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
     new AudioBackend({
       createContext: options.createContext ?? createBrowserContext,
       lowQuality: options.lowQuality ?? false,
+      synthWorker: options.createContext === undefined,
       ...(options.maxVoices !== undefined ? { maxVoices: options.maxVoices } : {}),
       onMissing: (id) => {
         if (import.meta.env.DEV) log.warn(`audio: no sound named "${id}"`);
@@ -205,20 +226,27 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
       : options.gestureTarget;
   if (gesture && !hosted) backend.unlockOnGesture(gesture);
 
-  // Synthesise the mission's sounds one per timer tick once the context exists.
+  // Synthesise the mission's sounds, then the musket's and the player's own, one take per
+  // timer tick once the context exists.
   let warmed = false;
   const warm = (): void => {
     if (warmed || !backend.ready) return;
     warmed = true;
-    const queue = missionSoundIds(def);
+    const ids = new Set([...missionSoundIds(def), ...weaponSoundIds(), ...worldSoundIds(def)]);
+    const queue: Array<[string, number]> = [];
+    for (const id of ids) for (let k = 0; k < backend.takes(id); k++) queue.push([id, k]);
+    let i = 0;
     const next = (): void => {
-      const id = queue.shift();
-      if (id === undefined) return;
-      backend.preload([id]);
+      const job = queue[i++];
+      if (!job || !backend.ready) return;
+      backend.prepare(job[0], job[1]);
       setTimeout(next, 0);
     };
     setTimeout(next, 0);
   };
+  backend.setSpace(spaceFor(def.id));
+  /** Cutscenes running: the camera is not the player's, so no footsteps. */
+  const scenes = new Set<string>();
 
   /** The intro cutscene has not started yet; its first start comes from `mission.load`. */
   let introPending: string | null = def.intro.cutscene;
@@ -260,7 +288,7 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
             ...(position ? { position } : {}),
           });
           // A blocked play (no gesture yet) tries again in a second.
-          l.left = played ? Math.max(1, seconds - 0.6) : 1;
+          l.left = played ? Math.max(1, seconds - BED_SEAM) : 1;
         }
       }
       for (let i = thunder.length - 1; i >= 0; i--) {
@@ -284,6 +312,13 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
     }),
     // Wading: a splash a stride (wading.ts), a little under the weapon sounds.
     engine.bus.on('player.wadeStep', () => backend.play('snd-wade-step', { source: 'action' })),
+    // E-19: one field-gun report where the piece stands (gameplay/gun).
+    engine.bus.on('gun.fired', (e) =>
+      backend.play(GUN_REPORTS[e.variant ?? ''] ?? 'snd-gun-fire', {
+        source: 'action',
+        position: { x: e.x, y: e.y, z: e.z },
+      }),
+    ),
     engine.bus.on('weapon.fired', () => backend.play(SOUND_FIRED, { source: 'weapon' })),
     engine.bus.on('weapon.panFlash', () => backend.play(SOUND_PAN_FLASH, { source: 'weapon' })),
     engine.bus.on('weapon.click', () => backend.play(SOUND_CLICK, { source: 'weapon' })),
@@ -305,7 +340,10 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
     // E-19 butt stroke: the swing sounds as the wind-up starts, the blow when it lands on a
     // body. A blow into the air (`strike` with no hit) stays silent; the swing covers it.
     engine.bus.on('weapon.melee', (e) => {
-      if (e.phase === 'swing') backend.play(SOUND_BUTT_SWING, { source: 'weapon' });
+      if (e.phase !== 'swing') return;
+      backend.play(e.weapon === 'sabre' ? SOUND_SABRE_SWING : SOUND_BUTT_SWING, {
+        source: 'weapon',
+      });
     }),
     engine.bus.on('weapon.meleeHit', () => backend.play(SOUND_BUTT_BLOW, { source: 'weapon' })),
     // E-24 bayonet: steel on the muzzle while it is fixed, the scrape of drawing it off. A drill
@@ -334,6 +372,14 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
       moment('outcome', { ...(kind ? { outcome: kind } : {}), grade: e.grade });
     }),
     registerPanel(engine, backend, cues, music),
+    attachWorldAudio({
+      engine,
+      def,
+      backend,
+      listener: options.listener,
+      inCutscene: () => scenes.size > 0,
+      ...(options.isActive ? { isActive: options.isActive } : {}),
+    }),
   ];
 
   const audio: MissionAudio = {
@@ -349,10 +395,12 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
     startCutscene: (id, startOptions = {}) => {
       const fromLoad = introPending !== null && id === introPending;
       if (fromLoad) introPending = null;
+      scenes.add(id);
       moment('cutsceneStarted', { cutscene: id });
       cues.start(id, cutsceneCues.get(id), startOptions.skipFirstStep ?? !fromLoad);
     },
     endCutscene: (id) => {
+      scenes.delete(id);
       cues.cancel(id);
       moment('cutsceneEnded', { cutscene: id });
     },
@@ -366,6 +414,7 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
         BUS_IDS.map((b) => [b, { gain: backend.getBusGain(b), muted: backend.isMuted(b) }]),
       ),
       counts: { ...backend.counts },
+      world: backend.tallies(),
       music: music.probe(),
     }),
     dispose() {
@@ -380,6 +429,49 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
     },
   };
   return audio;
+}
+
+/** Sounds to judge by ear: `[label, id, metres ahead (0 = at the ear)]`. */
+const LISTEN: ReadonlyArray<readonly [string, string, number]> = [
+  ['musket, yours', 'wpn-musket-report', 0],
+  ['musket, 20 m', 'wpn-musket-near', 20],
+  ['musket, 200 m', 'wpn-musket-far', 200],
+  ['field gun, 40 m', 'snd-gun-fire', 40],
+  ['field gun, 400 m', 'snd-gun-fire', 400],
+  ['volley', 'snd-volley-regulars', 40],
+  ['ramming', 'wpn-ram', 0],
+  ['step, dirt', 'snd-step-dirt', 0],
+  ['step, grass', 'snd-step-grass', 0],
+  ['step, snow', 'snd-step-snow', 0],
+  ['step, wood', 'snd-step-wood', 0],
+  ['step, mud', 'snd-step-mud', 0],
+  ['step, stone', 'snd-step-stone', 0],
+  ['hoof', 'snd-hoof-dirt', 0],
+  ['horse neigh, 15 m', 'snd-horse-neigh', 15],
+  ['horse snort', 'snd-horse-snort', 0],
+  ['oar', 'snd-oar-stroke', 0],
+  ['oar, muffled', 'snd-oar-muffled', 0],
+  ['bird', 'snd-bird-song', 10],
+  ['owl', 'snd-owl-hoot', 30],
+  ['wind gust', 'snd-wind-gust', 0],
+  ['menu tick', 'snd-ui-click', 0],
+];
+
+function registerListen(folder: DebugControls, backend: AudioBackend): void {
+  folder.text('world sounds so far', () =>
+    Object.entries(backend.tallies())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([id, n]) => `${id.replace(/^(snd|wpn)-/, '')} ${n}`)
+      .join(', '),
+  );
+  for (const [label, id, ahead] of LISTEN) {
+    folder.button(label, () => {
+      backend.unlock();
+      const at = ahead > 0 ? backend.ahead(ahead) : null;
+      backend.play(id, { source: 'debug', ...(at ? { position: at } : {}) });
+    });
+  }
 }
 
 /** The "Audio" debug panel: bus levels and mutes, voices, the last 10 sounds. */
@@ -441,6 +533,7 @@ function registerPanel(
           : '-';
       });
     }
+    registerListen(ui.folder('Listen'), backend);
     const butt = ui.folder('Butt stroke sounds (AU-BUTT)');
     butt.text('last butt sound', () => {
       const r = backend

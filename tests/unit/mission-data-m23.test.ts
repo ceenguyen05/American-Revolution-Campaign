@@ -683,10 +683,10 @@ describe('M23 Redoubt 10 (mission data)', () => {
       expect(t.host.calls).toContain('playCutscene c-shot');
     });
 
-    it('fails left at the abatis when the player is outside 140 s after the alarm', () => {
+    it('fails left at the abatis when the player is outside 200 s after the alarm', () => {
       const t = toAbatis();
       t.choose('n-abatis', 'gap');
-      t.wait(150);
+      t.wait(210);
       expect(t.rt.result?.outcome).toBe('o-fail-left');
       expect(t.rt.result?.grade).toBeUndefined();
     });

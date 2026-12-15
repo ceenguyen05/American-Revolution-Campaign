@@ -188,8 +188,18 @@ export class MusketView {
     const core = float(1).sub(r).clamp(0, 1).pow(2);
     // Art pass: a bright white-yellow core with orange falloff and four short, uneven streaks (the burst of a
     // priming and main charge), still one cheap sprite.
-    const streakH = float(1).sub(fp.y.abs().mul(9)).clamp(0, 1).pow(2).mul(float(1).sub(fp.x.abs()).clamp(0, 1)).mul(fp.x.mul(3.1).sin().mul(0.25).add(0.75));
-    const streakV = float(1).sub(fp.x.abs().mul(9)).clamp(0, 1).pow(2).mul(float(1).sub(fp.y.abs()).clamp(0, 1)).mul(fp.y.mul(2.3).sin().mul(0.25).add(0.7));
+    const streakH = float(1)
+      .sub(fp.y.abs().mul(9))
+      .clamp(0, 1)
+      .pow(2)
+      .mul(float(1).sub(fp.x.abs()).clamp(0, 1))
+      .mul(fp.x.mul(3.1).sin().mul(0.25).add(0.75));
+    const streakV = float(1)
+      .sub(fp.x.abs().mul(9))
+      .clamp(0, 1)
+      .pow(2)
+      .mul(float(1).sub(fp.y.abs()).clamp(0, 1))
+      .mul(fp.y.mul(2.3).sin().mul(0.25).add(0.7));
     const burst = core.add(streakH.add(streakV).mul(0.55)).clamp(0, 1);
     flashMat.colorNode = mix(color(1.0, 0.5, 0.16), color(1.0, 0.95, 0.72), core).mul(burst.mul(3));
     flashMat.opacityNode = burst;
@@ -380,7 +390,11 @@ function smokeMaterial(
   const soft = float(1).sub(r.max(p.length())).clamp(0, 1).pow(1.35);
   const billow = q.x.mul(6.3).sin().mul(q.y.mul(5.1).add(1.0).sin()).mul(0.18).add(0.82);
   const shade = float(0.7).add(uv().y.mul(0.2)).add(float(1).sub(r).clamp(0, 1).mul(-0.08));
-  mat.colorNode = mix(color(0.9, 0.89, 0.86), color(0.72, 0.72, 0.72), float(1).sub(r).clamp(0, 1)).mul(shade);
+  mat.colorNode = mix(
+    color(0.9, 0.89, 0.86),
+    color(0.72, 0.72, 0.72),
+    float(1).sub(r).clamp(0, 1),
+  ).mul(shade);
   let opacity = soft.mul(billow).mul(instancedBufferAttribute<'float'>(a.alphas));
   if (depth) {
     const sceneZ = perspectiveDepthToViewZ(depth.sample(screenUV).x, cameraNear, cameraFar);

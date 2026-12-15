@@ -118,6 +118,9 @@ const flagOn = (params: URLSearchParams, name: string): boolean =>
   params.has(name) && params.get(name) !== '0';
 
 /** Boots the scene, loads the mission and starts it. Resolves once the mission is running. */
+/** Behind the loading screen the scene is drawn at most this often, ms (see RenderSystem). */
+const LOAD_FRAME_MS = 250;
+
 export async function bootMission(options: MissionBootOptions): Promise<MissionProbe> {
   const { engine, root, mission: missionDef } = options;
   const params = new URLSearchParams(options.search);
@@ -150,6 +153,12 @@ export async function bootMission(options: MissionBootOptions): Promise<MissionP
       ? { map: prepared.map, sex: await levelModule.playerSexFor(missionDef) }
       : undefined,
   );
+  performance.mark('arc:scene-started');
+  // The loading screen hides the scene: draw it a few times a second until the reveal (main-app).
+  if (options.holdUntilReveal && !engine.flags.test)
+    scene.render.setLoadThrottle(
+      Math.min(2000, Math.max(0, Number(params.get('loadFrameMs') ?? LOAD_FRAME_MS))),
+    );
   const level =
     levelModule && prepared
       ? await levelModule.assembleLevel({
@@ -196,6 +205,7 @@ export async function bootMission(options: MissionBootOptions): Promise<MissionP
     audioOn ? import('../audio') : Promise.resolve(null),
   ]);
 
+  performance.mark('arc:ui-loaded');
   const commands = commandsModule.registerMissionCommands(engine);
   // E-09: silent speech follows the caption UI's own clock, pause and skips.
   if (ui) setCaptionFeed(engine, () => ui.activeCaptions());
@@ -224,6 +234,7 @@ export async function bootMission(options: MissionBootOptions): Promise<MissionP
 
   // The host reports script sounds and cutscene starts and ends (the intro too: it starts
   // inside mission.load, before the first tick) through the audio hook.
+  performance.mark('arc:mission-load');
   const live = audio;
   engine.command('mission.load', missionDef, {
     skipIntro: skipIntro || options.resume !== undefined,

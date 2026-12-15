@@ -15,7 +15,7 @@ import { isSoftware, type CapabilityReport } from './report';
 export type BackendId = 'webgpu' | 'webgl2';
 
 /** Bump when the tables change: stored detections with an older version are re-picked. */
-export const DETECTOR_VERSION = 1;
+export const DETECTOR_VERSION = 2;
 
 export interface ClassPrior {
   /** Preset picked when there is no benchmark score. */
@@ -34,6 +34,8 @@ export const CLASS_PRIORS: Readonly<Record<GpuClass, ClassPrior>> = {
   'igpu-modern': { prior: 'medium', ceiling: 'high', backend: 'webgl2', extrapolated: true },
   apple: { prior: 'high', ceiling: 'high', backend: 'webgpu', extrapolated: true },
   'apple-pro': { prior: 'high', ceiling: 'ultra', backend: 'webgpu', extrapolated: true },
+  // Measured on a Jetson AGX Xavier: Medium plays at 1080p, High does not.
+  tegra: { prior: 'medium', ceiling: 'medium', backend: 'webgl2', extrapolated: false },
   'dgpu-entry': { prior: 'medium', ceiling: 'high', backend: 'webgpu', extrapolated: true },
   'dgpu-mid': { prior: 'high', ceiling: 'ultra', backend: 'webgpu', extrapolated: true },
   'dgpu-high': { prior: 'ultra', ceiling: 'ultra', backend: 'webgpu', extrapolated: true },

@@ -189,6 +189,8 @@
 }
 .arc-sel__play {
   min-width: 6em;
+  background: rgba(139, 30, 30, 0.82);
+  border-color: #d9b665;
 }
 @media (max-width: 900px) {
   .arc-sel__row {

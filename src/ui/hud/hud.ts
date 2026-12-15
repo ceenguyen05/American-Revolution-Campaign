@@ -284,8 +284,8 @@ export function createHud(root: HTMLElement, options: HudOptions): HudHandle {
     }
     if (!near) setText(goal, '');
     else {
-      const lead = near.rel < -EDGE_DEG ? '◀ ' : '';
-      const tail = near.rel > EDGE_DEG ? ' ▶' : '';
+      const lead = near.rel < -EDGE_DEG ? '\u2190 ' : '';
+      const tail = near.rel > EDGE_DEG ? ' \u2192' : '';
       setText(goal, `${lead}${near.label}, ${distanceText(near.dist)}${tail}`);
     }
   }

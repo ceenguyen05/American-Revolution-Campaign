@@ -1,8 +1,9 @@
 /**
  * TSL water (E-12c, ADR 0005 §5): one flat plane per body, unlit material that builds its own
- * colour from depth, sky reflection and wave normals. No textures: the normals are the sum of
- * four sines (water-math.ts), the depth is the water level minus the terrain's own height
- * texture, so the shore, the soft edge and the foam follow the real ground.
+ * colour from depth, sky reflection and wave normals. The swell is the sum of four sines
+ * (water-math.ts), the depth is the water level minus the terrain's own height texture, so the
+ * shore, the soft edge and the foam follow the real ground. With `ripples` (above Low) two
+ * moving reads of the ground's slope map add small waves that break up the reflection.
  *
  * Per pixel: 4 sines and their slopes, 4 height-texture reads, a Fresnel mix, one sun glint.
  * Alpha only matters in a thin band at the waterline; everywhere else the surface is opaque
@@ -35,6 +36,7 @@ import {
   sin,
   cos,
   smoothstep,
+  texture,
   uniform,
   vec2,
   vec3,
@@ -43,6 +45,7 @@ import type { Engine } from '../../core/engine';
 import type { Heightmap } from '../../core/terrain/heightmap';
 import type { RenderSystem } from '../render-system';
 import type { SkyRig } from '../sky';
+import { groundMaps } from '../terrain/ground-shade';
 import { makeHeightAt } from '../terrain/height-node';
 import { NORMAL_FADE_END, NORMAL_FADE_START, WAVES } from './water-math';
 
@@ -56,6 +59,8 @@ export interface WaterOptions {
   deep?: number;
   /** Light absorption per metre of depth. */
   absorption?: number;
+  /** Small moving ripples (two texture reads a pixel). */
+  ripples?: boolean;
 }
 
 export class Water {
@@ -126,8 +131,9 @@ export class Water {
     this.uSunColor.value.set(s.color.r * lit, s.color.g * lit, s.color.b * lit);
     const fc = sky.fogColor.value;
     this.uSky.value.set(fc.r, fc.g, fc.b);
-    // Unlit material: scale by the light the scene has, with a floor for moonlit water.
-    this.uDay.value = 0.12 + 0.88 * Math.min(1, s.intensity / 3.2);
+    // Unlit material: the water's own colour follows the light, falling off fast at night (the
+    // night exposure lifts it again). The reflected sky is already the right brightness.
+    this.uDay.value = 0.05 + 0.95 * Math.min(1, s.intensity / 3.2) ** 1.4;
     this.mesh.visible = this.enabled;
   }
 
@@ -165,7 +171,17 @@ export class Water {
     const toEye = cameraPosition.sub(world);
     const dist = length(toEye);
     const fade = float(1).sub(smoothstep(float(NORMAL_FADE_START), float(NORMAL_FADE_END), dist));
-    const slope = vec2(dhdx, dhdz).mul(this.uChop).mul(fade);
+    let slope = vec2(dhdx, dhdz).mul(this.uChop).mul(fade) as unknown as Node<'vec2'>;
+    if (options.ripples) {
+      const map = groundMaps().detail;
+      const read = (tile: number, vx: number, vz: number): Node<'vec2'> => {
+        const at = xz.mul(1 / tile).add(vec2(t.mul(vx), t.mul(vz)));
+        return texture(map, at).xy.mul(2).sub(1) as unknown as Node<'vec2'>;
+      };
+      const near = float(1).sub(smoothstep(float(30), float(140), dist));
+      const ripple = read(7.3, 0.031, 0.017).add(read(2.9, -0.047, 0.059).mul(0.6));
+      slope = slope.add(ripple.mul(0.11).mul(this.uChop.min(1.5)).mul(near));
+    }
     const normal = normalize(vec3(slope.x.negate(), 1, slope.y.negate()));
     const view = normalize(toEye);
 
@@ -181,9 +197,12 @@ export class Water {
     const oneMinus = float(1).sub(cosTheta);
     const fresnel = float(0.02).add(float(0.98).mul(pow(oneMinus, 5)));
     const refl = reflect(view.negate(), normal);
-    const glint = pow(max(refl.dot(this.uSunDir), 0), 220).mul(1.6);
-    const skyColor = this.uSky;
-    let surface = mix(body, skyColor, fresnel).add(this.uSunColor.mul(glint));
+    // A tight glint and a wider sheen under it: the path of the sun or the moon on the water.
+    const toSun = max(refl.dot(this.uSunDir), 0);
+    const glint = pow(toSun, 260).mul(1.8).add(pow(toSun, 24).mul(0.14));
+    // The reflected sky is the haze at the horizon and darker, bluer higher up.
+    const skyColor = mix(this.uSky, this.uSky.mul(vec3(0.42, 0.52, 0.72)), refl.y.max(0).sqrt());
+    let surface = mix(body.mul(this.uDay), skyColor, fresnel).add(this.uSunColor.mul(glint));
 
     // Foam on the waterline: a band broken up by two crossing sines.
     const breakup = sin(xz.x.mul(1.9).add(t.mul(0.8)))
@@ -194,13 +213,13 @@ export class Water {
     const foam = smoothstep(float(0.35), float(0.7), breakup.add(band.mul(0.6)))
       .mul(band)
       .mul(this.uFoam);
-    surface = mix(surface, vec3(0.92, 0.94, 0.95), foam.mul(0.7));
+    surface = mix(surface, vec3(0.92, 0.94, 0.95).mul(this.uDay), foam.mul(0.6));
 
     const material = new MeshBasicNodeMaterial();
     material.name = 'water';
     material.transparent = true;
     material.depthWrite = false;
-    material.colorNode = surface.mul(this.uDay);
+    material.colorNode = surface;
     material.opacityNode = alpha;
     return material;
   }

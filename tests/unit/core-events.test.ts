@@ -74,6 +74,18 @@ describe('EventBus', () => {
     expect(log).toEqual(['target', 'last', 'last']);
   });
 
+  it('does not give an event to a handler that subscribed during its delivery', () => {
+    const bus = new EventBus<{ a: { n: number } }>();
+    const late = vi.fn();
+    bus.once('a', () => bus.on('a', late));
+    bus.emit('a', { n: 1 });
+    bus.flush();
+    expect(late).not.toHaveBeenCalled();
+    bus.emit('a', { n: 2 });
+    bus.flush();
+    expect(late).toHaveBeenCalledTimes(1);
+  });
+
   it('once fires a single time', () => {
     const bus = new EventBus<TestEvents>();
     const fn = vi.fn();

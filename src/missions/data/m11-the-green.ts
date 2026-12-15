@@ -410,7 +410,7 @@ const actors: ActorDef[] = [
     name: 'An older farmer',
     character: 'civilian-farmer',
     side: 'patriot',
-    spawn: at(147, -66, 250),
+    spawn: at(145, -62, 250),
     behavior: 'crowd:z-tavern-yard',
   },
   {
@@ -620,6 +620,8 @@ const objectives: MissionDef['objectives'] = [
     marker: 'm-aid',
     completeWhen: all(flag('after', 'carry'), inZone('z-aid', 'neighbour')),
     failWhen: { kind: 'actorDead', actor: 'neighbour' },
+    // Set him down: a wounded man still told to follow caps the player's pace for the rest of the day.
+    onComplete: [behave('neighbour', 'idle')],
   },
   {
     id: 'o-musket',

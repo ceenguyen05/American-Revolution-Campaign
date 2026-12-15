@@ -825,6 +825,17 @@ export class NpcCombat {
   private onMusket(a: NpcAgent, m: Musket, ev: MusketEvent): void {
     if (ev.type === 'shot') this.shoot(a, m, ev.sigmaRad);
     else if (ev.type === 'misfire' && ev.kind !== 'hangfire') a.st.drill = 'reload';
+    const what =
+      ev.type === 'stage' ? ev.stage : ev.type === 'cocked' || ev.type === 'misfire' ? ev.type : '';
+    if (what)
+      this.host.emit({
+        type: 'handling',
+        npc: a.id,
+        what: ev.type === 'misfire' ? `misfire:${ev.kind}` : what,
+        x: a.st.x,
+        y: a.st.y + 1.3,
+        z: a.st.z,
+      });
   }
 
   private muzzle(a: NpcAgent): Vec3Like {

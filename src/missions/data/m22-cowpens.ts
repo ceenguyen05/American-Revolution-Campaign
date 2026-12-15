@@ -915,11 +915,11 @@ const groups: GroupDef[] = [
   ),
   britishGroup(
     'g-bguns',
-    'The two grasshopper guns (4 gunners shown)',
+    'The two grasshopper guns (6 gunners shown)',
     'redcoat-gunner',
-    4,
-    175,
-    175,
+    6,
+    150,
+    150,
     {
       loadout: ['grasshopper-3pdr'],
       npc: { troop: 'regular' },
@@ -1355,6 +1355,8 @@ const triggers: MissionDef['triggers'] = [
       sound('snd-drum-muster'),
       sound('snd-grasshopper-gun'),
       sound('snd-huzza-regulars'),
+      // E-19: the two guns open on the militia (canister once the line is close).
+      behave('g-bguns', 'gun-drill'),
       say('d-rush'),
     ],
   },
@@ -1414,7 +1416,7 @@ const triggers: MissionDef['triggers'] = [
     id: 'tr-dragoons',
     when: any(done('d-n2-left'), done('d-n2-right'), done('d-n2-horses'), done('d-n2-hesitate')),
     do: [
-      startTimer('t-dragoons', 120),
+      startTimer('t-dragoons', 180),
       startTimer('t-wash', 12),
       objectiveOn('o-runner'),
       objectiveOn('o-wounded'),

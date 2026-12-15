@@ -600,14 +600,14 @@ describe('M20 Camden (mission data)', () => {
       expect(t.rt.flag('n1-done')).toBe(true);
     });
 
-    it('fails taken when the player is still outside the rally 170 s after the flank turns', () => {
+    it('fails taken when the player is still outside the rally 300 s after the flank turns', () => {
       const t = toLine(false, 0);
       t.choose('n-line', 'fall');
       t.wait(20);
       t.choose('n-road', 'withdraw');
       t.wait(60);
       expect(t.rt.flag('flank-on')).toBe(true);
-      t.wait(180);
+      t.wait(310);
       expect(t.rt.result?.outcome).toBe('o-fail-taken');
       expect(t.rt.result?.grade).toBeUndefined();
     });
