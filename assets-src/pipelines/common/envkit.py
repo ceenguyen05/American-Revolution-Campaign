@@ -68,7 +68,7 @@ def _wall(mb, name, P0, ud, vd, n, W_, H_, wspec, wall_mat, trim, lod, info, cut
     for o in ops:
         kind = o["t"]
         door_mat = wspec.get("doorMat", "boards__door_green")
-        opening_unit(mb, P0, ud, vd, n, o["u0"], o["v0"], o["u1"], o["v1"], kind, trim, sash=o["sash"] or "6x6", recess=wspec.get("recess", 0.14), cut=cut, door_mat=door_mat, lod=lod)
+        opening_unit(mb, P0, ud, vd, n, o["u0"], o["v0"], o["u1"], o["v1"], kind, trim, sash=o["sash"] or "6x6", recess=wspec.get("recess", 0.14), cut=cut, door_mat=door_mat, lod=lod, shutter=wspec.get("shutters"))
         mid = (Vector(P0) + Vector(ud) * (o["u0"] + o["u1"]) / 2 + Vector(vd) * (o["v0"] + o["v1"]) / 2)
         info.setdefault("doors" if kind != "win" else "windows", []).append({"p": tuple(mid), "n": tuple(n), "w": o["u1"] - o["u0"], "h": o["v1"] - o["v0"]})
 
@@ -194,9 +194,111 @@ def _house_into(mb, spec, lod, info):
         mb.box((ch["x"], ch["y"], (zb + ztop) / 2), (ch["w"], ch["d"], ztop - zb), "brick", mode="box")
         if lod <= 1:
             mb.box((ch["x"], ch["y"], ztop + 0.06), (ch["w"] + 0.14, ch["d"] + 0.14, 0.12), "brick", mode="box")
+        if lod == 0:
+            # corbelled band under the cap, a thin top slab and flue pots
+            mb.box((ch["x"], ch["y"], ztop - 0.12), (ch["w"] + 0.08, ch["d"] + 0.08, 0.14), "brick", mode="box")
+            mb.box((ch["x"], ch["y"], ztop + 0.16), (ch["w"] + 0.2, ch["d"] + 0.2, 0.06), "stone", mode="box")
+            npot = 2 if ch["w"] > 1.5 else 1
+            for k in range(npot):
+                fx = ch["x"] + (0 if npot == 1 else (-1 if k == 0 else 1) * ch["w"] * 0.24)
+                mb.prism((fx, ch["y"], ztop + 0.19), (fx, ch["y"], ztop + 0.62), 0.14, sides=8, mat="brick", caps=True)
         info.setdefault("chimneys", []).append({"p": (ch["x"], ch["y"], ztop + 0.12)})
+    if lod == 0 and spec.get("detail", True):
+        _detail_pass(mb, spec, chain, W, D, zb, hf, hb, rake, eave, thick, trim, roof_mat, wall_mat, hip)
     info["colliders"].append({"c": (0, 0, (zb + zf) / 2), "h": (W / 2, D / 2, (zf - zb) / 2 + zb / 2 + 0.1), "rotz": 0})
     info["size"] = (W, D, spec["profile"]["zr"])
+
+
+def _slope_frame(chain, i, eave, thick):
+    """Frame of roof slab i: direction d (up the slope), normal n (out of the top surface), length and overhangs, as MB.slab builds it."""
+    (y0, z0), (y1, z1) = chain[i], chain[i + 1]
+    d = Vector((0, y1 - y0, z1 - z0))
+    L = d.length
+    d.normalize()
+    n = Vector((0, -d.z, d.y))
+    if n.z < 0:
+        n = -n
+    lo = eave if i == 0 else 0.0
+    hi = eave if i == len(chain) - 2 else 0.0
+    return Vector((0, y0, z0)), d, n, L, lo, hi
+
+
+def _detail_pass(mb, spec, chain, W, D, zb, hf, hb, rake, eave, thick, trim, roof_mat, wall_mat, hip):
+    """Art pass 2026-12-15 (audit 4a/4b, LOD0 only): shingle courses with a shadow edge, rake boards, exposed rafter tails and
+    thatch ridge roll and eave lip, battens on board walls with braced doors and a gable louvre. Every part is a few triangles
+    (boxes with only the visible faces); the wall and roof materials already in the asset are reused so no draw is added."""
+    ry = spec["profile"].get("ridgeY", 0.0)
+    if not hip and roof_mat == "shingle" and spec.get("shingleCourses", True):
+        for i in range(len(chain) - 1):
+            P0, d, n, L, lo, hi = _slope_frame(chain, i, eave, thick)
+            a = math.atan2(d.z, d.y)
+            butt = "-y" if i == 0 else "+y"
+            s = -lo + 0.34
+            while s < L + hi - 0.14:
+                c = P0 + d * s + n * 0.012
+                mb.box((0, c.y, c.z), (W + 2 * rake - 0.06, 0.05, 0.028), roof_mat, rotx=a, skip=tuple(k for k in ("+x", "-x", "-z", "+y", "-y") if k != butt), mode="box")
+                s += 0.3
+    if not hip:
+        for i in range(len(chain) - 1):
+            P0, d, n, L, lo, hi = _slope_frame(chain, i, eave, thick)
+            a = math.atan2(d.z, d.y)
+            mid = P0 + d * ((L + hi - lo) / 2) - n * (thick + 0.075)
+            for sx in (-1, 1):
+                mb.box((sx * (W / 2 + rake + 0.012), mid.y, mid.z), (0.03, L + lo + hi, 0.15), trim, rotx=a, skip=("+z", "-z"), mode="box")
+    if spec.get("rafterTails"):
+        for i in (0, len(chain) - 2):
+            P0, d, n, L, lo, hi = _slope_frame(chain, i, eave, thick)
+            a = math.atan2(d.z, d.y)
+            end = P0 + (-d * lo if i == 0 else d * (L + hi))
+            end = end - n * (thick + 0.04)
+            k = 0
+            while -W / 2 + 0.3 + 0.7 * k < W / 2:
+                x = -W / 2 + 0.3 + 0.7 * k
+                mb.box((x, end.y, end.z), (0.09, 0.5, 0.11), trim, rotx=a, skip=("+x", "-x", "-y" if i else "+y"), mode="box")
+                k += 1
+    if roof_mat == "thatch" and not hip:
+        zr = spec["profile"]["zr"]
+        mb.prism((-W / 2 - rake - 0.04, ry, zr + 0.02), (W / 2 + rake + 0.04, ry, zr + 0.02), 0.27, sides=8, mat="thatch", caps=True)
+        for i in (0, len(chain) - 2):
+            P0, d, n, L, lo, hi = _slope_frame(chain, i, eave, thick)
+            a = math.atan2(d.z, d.y)
+            end = P0 + (-d * (lo - 0.04) if i == 0 else d * (L + hi - 0.04)) - n * (thick * 0.55)
+            mb.box((0, end.y, end.z), (W + 2 * rake + 0.1, 0.2, 0.2), "thatch", rotx=a, mode="box")
+    bt = spec.get("battens")
+    if bt:
+        pitch, bw, bd = bt.get("pitch", 0.55), bt.get("w", 0.08), 0.022
+        bm = "boards__" + spec.get("trim", "weathered_brown")
+        sides = [("front", (-W / 2, -D / 2, zb), (1, 0, 0), (0, -1, 0), W, hf), ("back", (W / 2, D / 2, zb), (-1, 0, 0), (0, 1, 0), W, hb)]
+        for name, P0, ud, nn, WL, HL in sides:
+            holes = [(o["u0"] - 0.15, o["u1"] + 0.15, o["v1"]) for o in _openings(spec.get(name), WL, HL)]
+            u = pitch / 2
+            while u < WL:
+                top = HL
+                skipb = False
+                for h0, h1, hv in holes:
+                    if h0 < u < h1:
+                        if hv >= HL - 0.45:
+                            skipb = True
+                        else:
+                            top = HL  # above a window or door the batten resumes over the head
+                            if u > h0 and u < h1:
+                                skipb = True
+                if not skipb:
+                    mb.box((P0[0] + ud[0] * u + nn[0] * (bd / 2), P0[1] + ud[1] * u + nn[1] * (bd / 2), zb + (HL - 0.1) / 2 + 0.05), (bw, bd, HL - 0.1), bm, skip=("-z", "+z", "+x", "-x", "+y" if nn[1] < 0 else "-y"), mode="box")
+                u += pitch
+        for sgn in (-1, 1):
+            y = -D / 2 + pitch / 2
+            while y < D / 2:
+                h = _zat(chain, y) - DROP - zb - 0.12
+                if h > 0.3:
+                    mb.box((sgn * (W / 2 + bd / 2), y, zb + h / 2 + 0.05), (bd, bw, h), bm, skip=("-z", "+z", "-y", "+y", "-x" if sgn > 0 else "+x"), mode="box")
+                y += pitch
+        # sill plate and a gable louvre (three slats) on each gable end
+        mb.box((0, 0, zb + 0.06), (W + 0.12, D + 0.12, 0.12), bm, skip=("-z",), mode="box")
+        zl = spec["profile"]["zr"] - 1.35
+        for sgn in (-1, 1):
+            for k in range(4):
+                mb.box((sgn * (W / 2 + 0.03), ry, zl + 0.16 * k), (0.07, 0.62, 0.1), "boards__stain_brown", rotx=0.0, skip=("-z", "-y", "+y"), mode="box")
 
 
 def _hip(mb, W, D, zf, zr, eave, thick, roof_mat, trim, lod):
@@ -356,13 +458,18 @@ def build_splitrail(spec, tiles, lod, seed):
         p1 = Vector((L, a * m, z)) + d * 0.12
         if lod == 0:
             p0.z += (rn.random() - 0.5) * 0.02
-            mb.prism(p0, p1, 0.048 + 0.008 * rn.random(), sides, "timber", True, 0.92)
+            # art pass 2026-12-16: a split rail bows a little and is fatter at the butt end: two lengths with a mid bow
+            rr = 0.048 + 0.008 * rn.random()
+            pm = (p0 + p1) / 2
+            pm.z += (rn.random() - 0.3) * 0.03
+            mb.prism(p0, pm, rr, sides, "timber", True, 1.05)
+            mb.prism(pm, p1, rr * 1.05, sides, "timber", True, 0.88)
         else:
             mb.box((p0 + p1) / 2, ((p1 - p0).length, 0.09, 0.09), "timber", rotz=math.atan2(d.y, d.x), mode="box")
     # stakes crossing at the joint, rider along the panel
     for sx in (-1, 1):
         y = -a * m
-        mb.prism((0.18 * sx, y, 0.0), (-0.07 * sx, y, 1.75), 0.034, sides, "timber", True, 0.9) if lod == 0 else mb.box((0.04 * sx, y, 0.85), (0.07, 0.07, 1.75), "timber", mode="box")
+        (mb.prism((0.18 * sx, y, 0.0), (-0.07 * sx, y, 1.75), 0.034, sides, "timber", True, 0.9), mb.prism((-0.07 * sx, y, 1.75), (-0.075 * sx, y, 1.8), 0.03, sides, "timber", True, 0.3), mb.prism((0.03 * sx, y, 0.98), (0.0, y, 1.0), 0.05, sides, "timber", True, 1.0)) if lod == 0 else mb.box((0.04 * sx, y, 0.85), (0.07, 0.07, 1.75), "timber", mode="box")
     rd = Vector((L - 0.3, 2 * a * m - 0.0, 0)).normalized()
     if lod == 0:
         mb.prism((0.15, -a * m, 1.32), (L - 0.15, a * m, 1.32), 0.04, sides, "timber", True, 0.95)
@@ -373,10 +480,23 @@ def build_splitrail(spec, tiles, lod, seed):
 def build_postrail(spec, tiles, lod, seed):
     mb = MB(f"{spec['id']}_LOD{lod}", tiles, seed)
     L = spec["L"]
-    mb.box((0, 0, 0.575), (0.14, 0.14, 1.45), "timber", mode="box")
-    if not spec.get("postOnly"):
+    if lod == 0:
+        # art pass 2026-12-15: a hewn eight-sided post with a weathered pointed cap and slightly lean rails with cut ends
+        rn = random.Random(seed)
+        mb.prism((0, 0, -0.12), (0, 0, 1.36), 0.075, 8, "timber", True, 0.94)
+        mb.prism((0, 0, 1.36), (0, 0, 1.47), 0.07, 8, "timber", True, 0.3)
         for z in (0.38, 0.78, 1.18):
-            mb.box((L / 2, 0.0, z), (L, 0.05, 0.1), "timber", mode="box", skip=("-x", "+x"))
+            if not spec.get("postOnly"):
+                zz = z + (rn.random() - 0.5) * 0.02
+                mb.prism((-0.05, 0.0, zz), (L + 0.05, 0.0, zz + (rn.random() - 0.5) * 0.02), 0.046, 6, "timber", True, 0.9)
+            else:
+                # the stubs of the two rails that ran into the post (mortised through it)
+                mb.prism((-0.16, 0.0, z), (0.16, 0.0, z), 0.044, 6, "timber", True, 0.88)
+    else:
+        mb.box((0, 0, 0.575), (0.14, 0.14, 1.45), "timber", mode="box")
+        if not spec.get("postOnly"):
+            for z in (0.38, 0.78, 1.18):
+                mb.box((L / 2, 0.0, z), (L, 0.05, 0.1), "timber", mode="box", skip=("-x", "+x"))
     info = {"colliders": [{"c": (L / 2, 0, 0.6), "h": (L / 2, 0.08, 0.6), "rotz": 0}], "tris": mb.tris()}
     return mb, info
 

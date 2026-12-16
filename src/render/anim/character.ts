@@ -29,6 +29,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { LocoBlender } from './blend';
 import { buildLadder, dirRungs, turnRule, type Stance } from './contract';
 import { DirBlend } from './direction';
+import { GunWork } from './gun-work';
 import { Life } from './life';
 import { MusketHold } from './musket-hold';
 import { FootIk, type GroundQuery } from './ik';
@@ -180,6 +181,13 @@ export const NO_SHADOW: ReadonlySet<string> = new Set([
   'tongue',
 ]);
 
+/** Turns the automatic local-matrix update of a node and everything under it on or off. */
+function setMatrixAuto(node: Object3D, auto: boolean): void {
+  node.matrixAutoUpdate = auto;
+  const kids = node.children;
+  for (let i = 0; i < kids.length; i++) setMatrixAuto(kids[i]!, auto);
+}
+
 export class AnimatedCharacter {
   /** World placement node; the clone sits inside it facing +Z. */
   readonly root = new Group();
@@ -195,6 +203,13 @@ export class AnimatedCharacter {
   readonly life: Life | null;
   /** A musket in the hands (musket-hold.ts), made by `equipMusket()`; null until then. */
   hold: MusketHold | null = null;
+  /**
+   * The gun crew's arms (gun-work.ts): the action a crewman is at (`gun-sponge`, `gun-ram`, ...) and the
+   * seconds into it; null for none. Set by the dressed crowd each frame; applied up to LOD2.
+   */
+  workAction: string | null = null;
+  workT = 0;
+  private work: GunWork | null = null;
   /** Procedural life applies within this camera distance, m (the system sets `lifeNear`). */
   lifeNear = true;
   /** Speed fed to the blend: `params.speed` eased, so starts and stops do not pop. */
@@ -469,6 +484,21 @@ export class AnimatedCharacter {
     );
   }
 
+  /**
+   * While the pose is held (a far man on a half or quarter rate frame, a paused game) the nodes
+   * stop composing and multiplying their matrices: three.js does that for every bone of every
+   * man on every frame, about 2 ms of M19's frame on Low. The world matrices from the last frame
+   * stay valid, and a parent that moves (a horse) still carries the held man along. Call
+   * `setPoseHeld(false)` before changing anything on the character.
+   */
+  setPoseHeld(held: boolean): void {
+    if (held === this.poseHeld) return;
+    this.poseHeld = held;
+    setMatrixAuto(this.root, !held);
+  }
+  /** True while `setPoseHeld(true)` is in force. */
+  poseHeld = false;
+
   update(dt: number, place: Placement): void {
     const t0 = performance.now();
     const p = this.params;
@@ -532,6 +562,14 @@ export class AnimatedCharacter {
       );
       this.model.position.y = life.bounceY - life.dropY;
     }
+    if (
+      (this.workAction !== null || this.work?.active) &&
+      this.lod <= 2 &&
+      !o &&
+      !this.seat &&
+      fall < 0.05
+    )
+      (this.work ??= new GunWork()).apply(this.model, dt, this.workAction, this.workT);
     this.hold?.apply(
       dt,
       this.lifeNear && this.lod <= 1 && !o && !this.seat && fall < 0.05,

@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Group, Mesh, MeshStandardMaterial, BoxGeometry, type Object3D } from 'three/webgpu';
+import { Texture } from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { PACK_FORMAT, summarizePack, type PackIndex } from '../../src/core/assets/pack-format';
@@ -31,6 +32,13 @@ import {
   repaintLeaves,
   tintImpostor,
 } from '../../src/render/env/leaf-paint';
+
+// The glb's coat map is KTX2; node has no transcoder, so an empty texture stands in.
+// GLTFLoader reads `self.URL` for embedded images.
+(globalThis as { self?: unknown }).self ??= globalThis;
+const ktx2Stub = {
+  load: (_url: string, onLoad: (t: Texture) => void) => onLoad(new Texture()),
+} as unknown as Parameters<GLTFLoader['setKTX2Loader']>[0];
 
 const PACKS = join(process.cwd(), 'public', 'packs');
 
@@ -242,6 +250,7 @@ describe('HorseVisual fallback', () => {
     const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     const gltf = await new GLTFLoader()
       .setMeshoptDecoder(MeshoptDecoder)
+      .setKTX2Loader(ktx2Stub)
       .parseAsync(buf as ArrayBuffer, '');
     const raw = JSON.parse(readFileSync(join(commonDir!, 'horse', 'horse.kit.json'), 'utf8'));
     const rig = new HorseRig({ scene: gltf.scene, data: parseHorseKit(raw)! }, 0x4a2f1e, false);

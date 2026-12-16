@@ -44,6 +44,9 @@ const SUN_DISTANCE = 150;
 const SHADOW_FIT = 0.6;
 /** The last metres of the map fade into the haze (above Low). */
 const EDGE_HAZE_M = 160;
+/** The edge haze starts this far from the camera and is whole at the second distance, m. */
+const EDGE_HAZE_NEAR_M = 25;
+const EDGE_HAZE_FULL_M = 90;
 const SHADOW_AHEAD = 0.7;
 /** Longest a Low or Medium shadow map is reused: every second frame at 60 fps, every frame at 30. */
 const SHADOW_MIN_INTERVAL_MS = 24;
@@ -107,6 +110,13 @@ export class SkyRig {
   readonly fill = new AmbientLight(0xffffff, 0);
   readonly fogColor = uniform(new Color(0.7, 0.75, 0.82));
   readonly fogDensity = uniform(0.00025);
+  /** The map-edge haze above Low (metres, and its share); live for `render diag edgehaze`. */
+  readonly edgeHaze = {
+    width: uniform(EDGE_HAZE_M),
+    near: uniform(EDGE_HAZE_NEAR_M),
+    full: uniform(EDGE_HAZE_FULL_M),
+    strength: uniform(0.97),
+  };
   readonly fogHeight = uniform(25);
   /** How far the analytic sky is washed toward the fog grey (cloud cover, E-25). */
   private readonly skyWash = uniform(0);
@@ -124,6 +134,17 @@ export class SkyRig {
   private readonly up = new Vector3();
   private readonly centre = new Vector3();
   private readonly toLight = new Vector3();
+  /** Where the sun's shadow box lies as of the last redraw (see `shadowFootprint`). */
+  private readonly footprint: ShadowFootprint = {
+    rx: 1,
+    rz: 0,
+    ux: 0,
+    uy: 1,
+    uz: 0,
+    cr: 0,
+    cu: 0,
+    half: 0,
+  };
   private readonly forward = new Vector3();
   private dir = { x: 0, y: 1, z: 0 };
   private elevationDeg = 90;
@@ -144,9 +165,8 @@ export class SkyRig {
 
     // The box follows the camera on every preset: Low gave it the whole 100 m square centred on
     // the player (half of it behind), which was a third of the frame on the Jetson.
-    const old = typeof location !== 'undefined' && location.search.includes('oldshadow'); // TEMP A/B
-    this.shadowHalfExtent = preset.shadows.distance * (old && preset.id === 'low' ? 1 : SHADOW_FIT);
-    this.shadowAhead = old && preset.id === 'low' ? 0 : this.shadowHalfExtent * SHADOW_AHEAD;
+    this.shadowHalfExtent = preset.shadows.distance * SHADOW_FIT;
+    this.shadowAhead = this.shadowHalfExtent * SHADOW_AHEAD;
     const fitted = preset.id !== 'low'; // sun glow in the haze and the edge fade stay above Low
     const s = this.sun.shadow;
     this.sun.castShadow = preset.shadows.mapSize > 0;
@@ -160,7 +180,7 @@ export class SkyRig {
     // Below High the map is redrawn at most every SHADOW_MIN_INTERVAL_MS: casters are static or
     // slow, and the shadow pass was a third of the CPU and half the GPU time of a Low frame.
     this.shadowInterval =
-      !old && (preset.id === 'low' || preset.id === 'medium') ? SHADOW_MIN_INTERVAL_MS : 0;
+      preset.id === 'low' || preset.id === 'medium' ? SHADOW_MIN_INTERVAL_MS : 0;
     s.autoUpdate = this.shadowInterval === 0;
     s.bias = -0.0005;
     s.normalBias = 0.02;
@@ -190,11 +210,14 @@ export class SkyRig {
         min(positionWorld.x.sub(this.mapMin.x), this.mapMax.x.sub(positionWorld.x)),
         min(positionWorld.z.sub(this.mapMin.y), this.mapMax.y.sub(positionWorld.z)),
       );
+      // Only what is far from the camera: a man 3 m away on the last stretch of the map (the M15
+      // landing) is not part of the horizon, and used to be 97 % haze.
       factor = max(
         factor,
         float(1)
-          .sub(smoothstep(0, EDGE_HAZE_M, inset))
-          .mul(0.97),
+          .sub(smoothstep(0, this.edgeHaze.width, inset))
+          .mul(smoothstep(this.edgeHaze.near, this.edgeHaze.full, viewZ))
+          .mul(this.edgeHaze.strength),
       );
     }
     scene.fogNode = fog(haze, factor);
@@ -359,7 +382,37 @@ export class SkyRig {
     centre.addScaledVector(up, Math.round(v / texel) * texel - v);
     this.sun.target.position.copy(centre);
     this.sun.position.copy(centre).addScaledVector(toLight, SUN_DISTANCE);
+    const fp = this.footprint;
+    fp.rx = right.x;
+    fp.rz = right.z;
+    fp.ux = up.x;
+    fp.uy = up.y;
+    fp.uz = up.z;
+    fp.cr = centre.dot(right);
+    fp.cu = centre.dot(up);
+    fp.half = this.shadowHalfExtent;
   }
+
+  /**
+   * The square the sun's shadow map covers, in the light's own axes (`right` is horizontal,
+   * `up` across the light): a caster whose projection misses it cannot leave a mark in the map,
+   * so a pass may skip it. It is the box of the last redraw, which is the one the map holds.
+   */
+  shadowFootprint(): Readonly<ShadowFootprint> {
+    return this.footprint;
+  }
+}
+
+/** The sun's shadow box in light axes: centre and half-size along `right` and `up`. */
+export interface ShadowFootprint {
+  rx: number;
+  rz: number;
+  ux: number;
+  uy: number;
+  uz: number;
+  cr: number;
+  cu: number;
+  half: number;
 }
 
 /** Smoothstep from a to b. */

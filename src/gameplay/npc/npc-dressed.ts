@@ -609,6 +609,9 @@ export class DressedCrowd {
       pitch = meleeLean(st.drill, st.drillT);
     else if (isGunAction(st.drill)) pitch = gunLean(st.drill, st.drillT);
     ch.model.rotation.x = pitch;
+    // The gun crew's arms (render/anim/gun-work.ts): the action and its clock, nothing for any other man.
+    ch.workAction = !fallen && isGunAction(st.drill) ? st.drill : null;
+    ch.workT = st.drillT;
     // A hit taken on his feet: flinch away from the blow's side (a stable pick per hit).
     const hits = st.hits ?? 0;
     if (hits !== slot.seenHits) {
@@ -683,7 +686,8 @@ export class DressedCrowd {
       big: (() => {
         const a = p.mesh.geometry.getAttribute('position');
         let m = 0;
-        for (let i = 0; i < a.count; i++) m = Math.max(m, Math.abs(a.getX(i)), Math.abs(a.getY(i)), Math.abs(a.getZ(i)));
+        for (let i = 0; i < a.count; i++)
+          m = Math.max(m, Math.abs(a.getX(i)), Math.abs(a.getY(i)), Math.abs(a.getZ(i)));
         return m;
       })(),
       name: p.mesh.name,

@@ -3,6 +3,7 @@
  * the sanitising of stored data and the tables that turn a choice into a number for its
  * consumer. Graphics is not in here: the graphics service keeps the preset in its own store.
  */
+import { CAPTION_BACKDROPS, type CaptionBackdrop } from './a11y-model';
 import {
   DEFAULT_ELEMENTS,
   ELEMENT_KEYS,
@@ -11,7 +12,7 @@ import {
 } from '../hud/visibility-model';
 
 export type ChoiceTimerMode = 'on' | 'off' | 'longer';
-export type CaptionSize = 'small' | 'medium' | 'large';
+export type CaptionSize = 'small' | 'medium' | 'large' | 'xlarge';
 export type CaptionSpeedMode = 'slow' | 'normal' | 'fast';
 export type CrouchMode = 'hold' | 'toggle';
 
@@ -20,6 +21,12 @@ export interface PlayerSettings {
   /** Choice cards: the default timer, no timer, or double the time. */
   choiceTimer: ChoiceTimerMode;
   captionSize: CaptionSize;
+  /** How opaque the panel behind a caption line is (L-45). */
+  captionBackdrop: CaptionBackdrop;
+  /** Moves the red and green accents onto a blue and orange axis (L-45). */
+  colorSafe: boolean;
+  /** Turns off head bob and UI motion, on top of the system setting (L-45). */
+  reduceMotion: boolean;
   /** In-play dialogue only; cutscene captions keep their fixed timing (ADR 0012 S-56). */
   captionSpeed: CaptionSpeedMode;
   /** Blood and Gore (BRIEF: default on). */
@@ -44,6 +51,9 @@ export const DEFAULT_SETTINGS: Readonly<PlayerSettings> = {
   version: 1,
   choiceTimer: 'on',
   captionSize: 'medium',
+  captionBackdrop: 'normal',
+  colorSafe: false,
+  reduceMotion: false,
   captionSpeed: 'normal',
   bloodGore: true,
   music: 0.8,
@@ -55,7 +65,7 @@ export const DEFAULT_SETTINGS: Readonly<PlayerSettings> = {
 };
 
 export const CHOICE_TIMER_MODES: readonly ChoiceTimerMode[] = ['on', 'off', 'longer'];
-export const CAPTION_SIZES: readonly CaptionSize[] = ['small', 'medium', 'large'];
+export const CAPTION_SIZES: readonly CaptionSize[] = ['small', 'medium', 'large', 'xlarge'];
 export const CAPTION_SPEEDS: readonly CaptionSpeedMode[] = ['slow', 'normal', 'fast'];
 export const CROUCH_MODES: readonly CrouchMode[] = ['hold', 'toggle'];
 
@@ -64,6 +74,7 @@ export const CAPTION_SCALE: Readonly<Record<CaptionSize, number>> = {
   small: 0.85,
   medium: 1,
   large: 1.3,
+  xlarge: 1.6,
 };
 
 /** Caption speed multiplier for `MissionUiHandle.setCaptionSpeed` (below 1 = longer on screen). */
@@ -123,6 +134,9 @@ export function sanitizeSettings(raw: unknown): PlayerSettings {
     version: 1,
     choiceTimer: pick(r['choiceTimer'], CHOICE_TIMER_MODES, d.choiceTimer),
     captionSize: pick(r['captionSize'], CAPTION_SIZES, d.captionSize),
+    captionBackdrop: pick(r['captionBackdrop'], CAPTION_BACKDROPS, d.captionBackdrop),
+    colorSafe: typeof r['colorSafe'] === 'boolean' ? r['colorSafe'] : d.colorSafe,
+    reduceMotion: typeof r['reduceMotion'] === 'boolean' ? r['reduceMotion'] : d.reduceMotion,
     captionSpeed: pick(r['captionSpeed'], CAPTION_SPEEDS, d.captionSpeed),
     bloodGore: typeof r['bloodGore'] === 'boolean' ? r['bloodGore'] : d.bloodGore,
     music: level(r['music'], d.music),

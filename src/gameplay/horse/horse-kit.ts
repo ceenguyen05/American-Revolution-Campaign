@@ -10,13 +10,17 @@
  * `horseKit()` answers null until it lands (or for good when the build has no common pack,
  * or the glb is not in it); `HorseVisual` then keeps its placeholder figure.
  *
- * No renderer is needed: the glb has no textures (one white-base material, bay coat in
- * COLOR_0), so the loader runs with a stub KTX2 reader.
+ * Coat: the shipped glb is one white-base material with the bay in COLOR_0 (no textures). A glb with
+ * coat maps loads them through the real KTX2 reader of the running renderer (`setPackRenderer`,
+ * registered by the render system; tier capped at 1K), and `horse.kit.json` may list coat variants
+ * (`coatMaps`: variant id to a texture path in the same pack). With no renderer registered (unit tests,
+ * a build with no renderer yet) the loader runs with a stub reader: any texture fails, the material
+ * keeps its vertex colours and the horse still draws.
  */
-import type { Object3D } from 'three/webgpu';
+import type { Object3D, Texture } from 'three/webgpu';
 import { getPackLoader, type PackLoader } from '../../core/assets/pack-loader';
 import { log } from '../../core/log';
-import { loadPackGltf, type KtxLike } from '../../render/pack-gltf';
+import { loadPackGltf, loadPackTextures, packRenderer, type KtxLike } from '../../render/pack-gltf';
 
 export const HORSE_GLB = 'horse/horse.glb';
 export const HORSE_KIT_JSON = 'horse/horse.kit.json';
@@ -52,12 +56,16 @@ export interface HorseKitData {
   anchors: Record<string, readonly [number, number, number]>;
   /** Distances (m) at which LOD0, LOD1, LOD2 start. */
   lodDistances: readonly number[];
+  /** Coat variants: variant id to a texture path in the horse's pack (optional; none in the first glb). */
+  coatMaps: Readonly<Record<string, string>>;
 }
 
 export interface HorseKit {
   /** The loaded glb scene (shared: clone it per horse). */
   scene: Object3D;
   data: HorseKitData;
+  /** Loaded coat variant textures by variant id (empty without a renderer, a variant list or on a failed load). */
+  coatMaps?: Readonly<Record<string, Texture>>;
 }
 
 const DEG = Math.PI / 180;
@@ -101,7 +109,12 @@ export function parseHorseKit(raw: unknown): HorseKitData | null {
       if (Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number'))
         anchors[k] = v as [number, number, number];
   const lods = Array.isArray(r?.lodDistances) ? (r!.lodDistances as unknown[]).map(Number) : [];
-  return { gaits, anchors, lodDistances: lods.length > 0 ? lods : [0, 18, 45] };
+  const coatMaps: Record<string, string> = {};
+  const cm = r?.coatMaps as Record<string, unknown> | undefined;
+  if (cm && typeof cm === 'object')
+    for (const [k, v] of Object.entries(cm))
+      if (typeof v === 'string' && v.length > 0) coatMaps[k] = v;
+  return { gaits, anchors, lodDistances: lods.length > 0 ? lods : [0, 18, 45], coatMaps };
 }
 
 /** The LOD level (0..2) for a distance in metres, given the kit's switch distances. */
@@ -144,9 +157,16 @@ export function requestHorseKit(packs: PackLoader = getPackLoader()): Promise<Ho
         return null;
       }
       const pack = packs.packFor(HORSE_KIT_JSON)!;
+      const reg = packRenderer();
       const [json, gltf] = await Promise.all([
         packs.json<unknown>(pack, HORSE_KIT_JSON),
-        loadPackGltf(null, packs, HORSE_GLB, '512', { ktx2: NO_TEXTURES }),
+        loadPackGltf(
+          null,
+          packs,
+          HORSE_GLB,
+          reg ? reg.tier : '512',
+          reg ? {} : { ktx2: NO_TEXTURES },
+        ),
       ]);
       const data = parseHorseKit(json);
       if (!data) {
@@ -154,7 +174,8 @@ export function requestHorseKit(packs: PackLoader = getPackLoader()): Promise<Ho
         return null;
       }
       gltf.gltf.scene.updateMatrixWorld(true);
-      loaded = { scene: gltf.gltf.scene, data };
+      const coatMaps = reg ? await loadCoatMaps(packs, data, reg.tier) : {};
+      loaded = { scene: gltf.gltf.scene, data, coatMaps };
       failure = null;
       return loaded;
     } catch (error) {
@@ -164,6 +185,42 @@ export function requestHorseKit(packs: PackLoader = getPackLoader()): Promise<Ho
     }
   })();
   return pending;
+}
+
+/** Loads the kit's coat variant textures; a failure drops them all (the vertex colours or the base map stay). */
+async function loadCoatMaps(
+  packs: PackLoader,
+  data: HorseKitData,
+  tier: '512' | '1k' | '2k',
+): Promise<Record<string, Texture>> {
+  const ids = Object.keys(data.coatMaps);
+  if (ids.length === 0) return {};
+  try {
+    const got = await loadPackTextures(
+      null,
+      packs,
+      ids.map((id) => data.coatMaps[id]!),
+      tier,
+    );
+    const out: Record<string, Texture> = {};
+    ids.forEach((id, i) => {
+      const t = got.textures[i]!;
+      t.name = `coat_${id}`; // shows in `render diag meshes` and `watch report`
+      out[id] = t;
+    });
+    return out;
+  } catch (error) {
+    log.warn('horse coat maps failed to load; the base coat stays', error);
+    return {};
+  }
+}
+
+/**
+ * Frees the GPU copies of the coat maps when the horse leaves the stage. The kit stays loaded:
+ * three.js uploads a disposed map again the next time a horse wearing it is drawn.
+ */
+export function releaseHorseCoats(): void {
+  for (const t of Object.values(loaded?.coatMaps ?? {})) t.dispose();
 }
 
 /** Test hook: forget the cached kit. */

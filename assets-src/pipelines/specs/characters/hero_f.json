@@ -168,7 +168,8 @@
         "roughAtMax": 0.38
       },
       "normalScale": 0.6,
-      "maxSize": 1024
+      "maxSize": 1024,
+      "maxSize2k": 2048
     },
     "eyes": {
       "roughness": 0.08,

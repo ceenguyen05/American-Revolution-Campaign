@@ -15,11 +15,11 @@
   "colorways": {
     "cw-42nd-a": {
       "weight": 1.6,
-      "label": "42nd: red coat, dark green kilt",
+      "label": "42nd: red coat, tartan kilt",
       "r08": "docs/missions/m06-edge-hill.md section 11 and docs/research/uniforms-and-clothing.md section 5 (Highland regiments row, V [35]): kilt (V [35]); the 42nd's blue facings (after 1759, search only) are not modelled: facing and collar share the coat material (the tier allows 6); colours G",
       "parts": {
         "coat": "#9E3B2F",
-        "kilt": "#2F4A3F",
+        "tartan": "#FFFFFF",
         "white": "#DDD6C4",
         "black": "#1E1C1A"
       },
@@ -27,11 +27,11 @@
     },
     "cw-42nd-b": {
       "weight": 1.0,
-      "label": "42nd: faded red coat, dark blue kilt",
+      "label": "42nd: faded red coat, sun-faded tartan kilt",
       "r08": "docs/missions/m06-edge-hill.md section 11 and docs/research/uniforms-and-clothing.md section 5 (Highland regiments row, V [35]): as above, sun-faded wool, a dark blue kilt (G)",
       "parts": {
         "coat": "#8C4A3C",
-        "kilt": "#2B3A5A",
+        "tartan": "#CFC6B8",
         "white": "#CBBFA3",
         "black": "#1E1C1A"
       },

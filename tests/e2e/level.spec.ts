@@ -70,12 +70,12 @@ test.describe('assembled level: M11 The Green', () => {
     page,
   }) => {
     const errors = watchErrors(page);
-    await open(page, '&skipIntro=1');
+    await open(page, '&skipIntro=1&packs=1');
     const l = await level(page);
     expect(l.terrain).toBe('set-05-lexington-m2');
     expect(l.sky).toBe('mood');
     expect(l.missingKitIds).toEqual([]);
-    expect(l.landmarks).toBe(12);
+    expect(l.landmarks).toBe(15);
     expect(l.litBuildings).toBe(1);
     expect(l.litWindowMaterials).toBeGreaterThanOrEqual(1);
     expect(l.trees).toBeGreaterThan(200);
@@ -101,10 +101,18 @@ test.describe('assembled level: M11 The Green', () => {
       null,
       { timeout: 90_000 },
     );
+    // Men are dressed only within the dress range (90 m on Low, BT-L33-01), and the line stands
+    // farther than that from the forecourt, so the check is that the outfits were made ready
+    // (composed) with no file failing, not how many are in range at the spawn.
     const crowd = await page.evaluate(
-      () => window.__game!.state().sections['crowd'] as { dressed: number; ready: boolean },
+      () =>
+        window.__game!.state().sections['crowd'] as {
+          ready: boolean;
+          files: { composed: number; failed: number };
+        },
     );
-    expect(crowd.dressed).toBeGreaterThanOrEqual(25);
+    expect(crowd.files.failed).toBe(0);
+    expect(crowd.files.composed).toBeGreaterThanOrEqual(20);
     // The generic test content is gone: no random boxes, so only the level's colliders.
     expect(errors.filter((e) => !/powerPreference|favicon/i.test(e))).toEqual([]);
   });
@@ -466,37 +474,36 @@ test.describe('staged level: following the mission into its second stage', () =>
       window.__game!.command('mission.restore', cp);
     });
 
-  test('without a ground swap the first stage stays up and the state says why', async ({
+  test('the scene offers its own ground swap and the stage follows the mission with it', async ({
     page,
   }) => {
+    test.setTimeout(180_000);
     const errors = watchErrors(page);
     await openMission(page, M12, '&stubUi=1');
     await step(page, 40);
     const before = await page.evaluate(
       () => window.__game!.state().sections['level-stage'] as Record<string, unknown>,
     );
+    // The engine's terrain swap (src/gameplay/player/terrain-swap.ts) is there, so the old
+    // "cannot swap its ground" note no longer applies on the main build.
     expect(before).toMatchObject({
       stage: 'start',
       planned: ['start', 'st-meriam'],
-      swapAvailable: false,
+      swapAvailable: true,
       swaps: 0,
     });
     await restoreToStage2(page);
-    await expect
-      .poll(async () => {
-        await step(page, 10);
-        return page.evaluate(
-          () => (window.__game!.state().sections['level-stage'] as { stage: string }).stage,
-        );
-      })
-      .toBe('st-meriam');
-    const after = await page.evaluate(
-      () => window.__game!.state().sections['level-stage'] as { note: string; swaps: number },
+    await page.waitForFunction(
+      () => (window.__game!.state().sections['level-stage'] as { swaps: number }).swaps === 1,
+      null,
+      { timeout: 120_000, polling: 500 },
     );
-    expect(after.swaps).toBe(0);
-    expect(after.note).toMatch(/cannot swap its ground/);
-    expect((await level(page)).terrain).toBe('set-05-lexington-m3');
-    expect(errors.filter((e) => !/powerPreference|favicon|cannot swap/i.test(e))).toEqual([]);
+    const after = await page.evaluate(
+      () => window.__game!.state().sections['level-stage'] as { note: string | null },
+    );
+    expect(after.note ?? '').not.toMatch(/cannot swap its ground/);
+    expect((await level(page)).terrain).toBe('set-05-lexington-m4');
+    expect(errors.filter((e) => !/powerPreference|favicon/i.test(e))).toEqual([]);
   });
 
   test('with a ground swap the old dressing comes down and the stage layout goes up', async ({
@@ -517,7 +524,7 @@ test.describe('staged level: following the mission into its second stage', () =>
     const second = await level(page);
     expect(second.terrain).toBe('set-05-lexington-m4');
     expect(second.missingKitIds).toEqual([]);
-    expect(second.landmarks).toBe(16);
+    expect(second.landmarks).toBe(22);
     expect(second.roadStrips).toBe(1);
     // The first stage's colliders went with it: 283 there, about 560 here, never the sum.
     expect(second.colliders).toBeLessThan(700);

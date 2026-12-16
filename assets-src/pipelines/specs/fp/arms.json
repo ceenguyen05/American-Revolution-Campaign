@@ -150,7 +150,13 @@
      "uriDir": "../../characters/pool_m09/tex/1k"
     }
    },
-   "r08": "docs/missions/m01-the-walk.md section 9 and ART-NEEDS section 5: the plain Lenape build has no sleeve, so the arms are bare forearms and hands in the role's own complexion (pool_m09 skin colour, nation not stated); ART-25"
+   "r08": "docs/missions/m01-the-walk.md section 9 and ART-NEEDS section 5: the plain Lenape build has no sleeve, so the arms are bare forearms and hands in the role's own complexion (pool_m09 skin colour, nation not stated); ART-25",
+   "nailColour": [
+    0.5,
+    0.3,
+    0.25,
+    1
+   ]
   },
   {
    "id": "haudenosaunee-trade-cloth",
@@ -164,7 +170,19 @@
      "uriDir": "../../characters/pool_m09/tex/1k"
     }
    },
-   "r08": "native-dress-oriskany.md 3.2: forearms in linen shirt sleeves, cuffs turned back (the shirt_long sleeve), the hands in the role's own complexion (pool_m09 skin colour); ART-25"
+   "r08": "native-dress-oriskany.md 3.2: forearms in linen shirt sleeves, cuffs turned back (the shirt_long sleeve), the hands in the role's own complexion (pool_m09 skin colour); ART-25",
+   "nailColour": [
+    0.5,
+    0.3,
+    0.25,
+    1
+   ]
   }
+ ],
+ "nailColour": [
+  0.68,
+  0.43,
+  0.39,
+  1
  ]
 }

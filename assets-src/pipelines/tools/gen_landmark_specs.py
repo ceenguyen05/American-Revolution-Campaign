@@ -99,10 +99,10 @@ A["lm_farmhouse_ell"] = derive(
 
 A["lm_bridge_elm_brook"] = {"kind": "bridge", "budget": "bridge", "set": "lexington", "title": "Elm Brook plank bridge at Meriam's Corner: small timber bridge, low rails (type; length and width not recorded)", "L": 6.0, "W": 3.0, "seed": 9, "bents": [-1.6, 1.6], "lods": 3}
 
-A["lm_headstones_lex_a"] = {"kind": "headstones", "budget": "headstones", "set": "lexington", "title": "Old Burying Ground, slate headstones, module of 4 by 3", "cols": 4, "rows": 3, "seed": 31, "lods": 3}
-A["lm_headstones_lex_b"] = {"kind": "headstones", "budget": "headstones", "set": "lexington", "title": "Old Burying Ground, slate headstones, sparse module", "cols": 3, "rows": 3, "seed": 37, "gap": 0.25, "lods": 3}
-A["lm_milestone"] = {"kind": "milestone", "budget": "milestone", "set": "lexington", "title": "Plain stone milestone post (Medford and the Bay Road vignettes)", "lods": 2}
-A["lm_lantern_hand_lex"] = {"kind": "lantern", "budget": "lantern", "set": "lexington", "title": "Pierced tin hand lantern with an emissive pane band (Clarke house, tavern doors)", "lods": 2}
+A["lm_headstones_lex_a"] = {"buildScript": "69_props_detail_build.py", "kind": "headstones", "budget": "headstones", "set": "lexington", "title": "Old Burying Ground, slate headstones, module of 4 by 3", "cols": 4, "rows": 3, "seed": 31, "lods": 3}
+A["lm_headstones_lex_b"] = {"buildScript": "69_props_detail_build.py", "kind": "headstones", "budget": "headstones", "set": "lexington", "title": "Old Burying Ground, slate headstones, sparse module", "cols": 3, "rows": 3, "seed": 37, "gap": 0.25, "lods": 3}
+A["lm_milestone"] = {"buildScript": "69_props_detail_build.py", "kind": "milestone", "budget": "milestone", "set": "lexington", "title": "Plain stone milestone post (Medford and the Bay Road vignettes)", "lods": 2}
+A["lm_lantern_hand_lex"] = {"buildScript": "69_props_detail_build.py", "kind": "lantern", "budget": "lantern", "set": "lexington", "title": "Pierced tin hand lantern with an emissive pane band (Clarke house, tavern doors)", "lods": 2}
 
 # ------------------------------------------------------------------ Boston set (set-04-boston)
 A["lm_old_north_church"] = {
@@ -187,10 +187,16 @@ A["bos_warehouse"] = derive(
 )
 A["lm_wharf_pier_a"] = {"kind": "wharf", "budget": "wharf", "set": "boston", "title": "Plank wharf, 16 m by 3.6 m on timber piles, kerb logs and bollards (North End waterfront; deck at z 0, boat berth anchor at the end)", "L": 16.0, "W": 3.6, "seed": 11, "lods": 3}
 A["lm_wharf_pier_b"] = {"kind": "wharf", "budget": "wharf", "set": "boston", "title": "Short plank landing, 9 m by 2.6 m (the north shore boat landing)", "L": 9.0, "W": 2.6, "seed": 17, "lods": 3}
-A["lm_headstones_copps_a"] = {"kind": "headstones", "budget": "headstones", "set": "boston", "title": "Copp's Hill burying ground, slate headstones, module of 4 by 3", "cols": 4, "rows": 3, "seed": 41, "lods": 3}
-A["lm_headstones_copps_b"] = {"kind": "headstones", "budget": "headstones", "set": "boston", "title": "Copp's Hill burying ground, slate headstones, dense module 3 by 4", "cols": 3, "rows": 4, "seed": 43, "gap": 0.08, "lods": 3}
+A["lm_headstones_copps_a"] = {"buildScript": "69_props_detail_build.py", "kind": "headstones", "budget": "headstones", "set": "boston", "title": "Copp's Hill burying ground, slate headstones, module of 4 by 3", "cols": 4, "rows": 3, "seed": 41, "lods": 3}
+A["lm_headstones_copps_b"] = {"buildScript": "69_props_detail_build.py", "kind": "headstones", "budget": "headstones", "set": "boston", "title": "Copp's Hill burying ground, slate headstones, dense module 3 by 4", "cols": 3, "rows": 4, "seed": 43, "gap": 0.08, "lods": 3}
 A["lm_burying_gate"] = {"kind": "gate", "budget": "gate", "set": "boston", "title": "Burying ground gate: two stone posts and plank leaves (Copp's Hill; anchor for the door)", "gap": 2.8, "lods": 2}
-A["lm_lantern_hand"] = {"kind": "lantern", "budget": "lantern", "set": "boston", "title": "Pierced tin hand lantern with an emissive pane band (street, houses, boat)", "lods": 2}
+A["lm_lantern_hand"] = {"buildScript": "69_props_detail_build.py", "kind": "lantern", "budget": "lantern", "set": "boston", "title": "Pierced tin hand lantern with an emissive pane band (street, houses, boat)", "lods": 2}
+
+# art pass 2026-12-15: board shutters on the two-storey frame and brick houses (kit materials only, so no extra draw)
+for _k in ("lm_buckman_tavern", "lm_hancock_clarke_house", "lm_old_manse", "lm_farmhouse_ell", "bos_townhouse_brick", "bos_townhouse_brick_narrow", "bos_wood_gambrel", "bos_charlestown_house", "lm_revere_house"):
+    for _w in ("front", "back"):
+        if _k in A and A[_k].get("kind") == "house" and isinstance(A[_k].get(_w), dict) and not A[_k][_w].get("list"):
+            A[_k][_w]["shutters"] = "boards__door_green"
 
 out = {
     "$comment": "ART-12 landmark and set-building specs, written by tools/gen_landmark_specs.py (do not hand edit). Same format as assets.json plus `set` (lexington: pack set-05-lexington, key env/; boston: pack set-04-boston, key env-boston/).",

@@ -46,6 +46,7 @@ export default tseslint.config(
       'node_modules/',
       'public/',
       'assets-src/',
+      'zz-*.ts',
       'test-results/',
       'playwright-report/',
     ],

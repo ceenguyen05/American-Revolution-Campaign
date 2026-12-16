@@ -148,6 +148,7 @@ export async function startMainApp(
   ]);
   const settings = getSettings();
   wire.wireHudSettings(settings);
+  wire.wireDisplaySettings(settings);
 
   // One audio host for the page (none with `?audio=0`). It is created once the graphics gate
   // has chosen the preset, and is handed on to the mission.
@@ -468,6 +469,7 @@ export async function startMainApp(
       title: GAME_TITLE,
       version: versionLabel(),
       progress,
+      saveProblem: () => saves.health().problem,
       catalog: missions.then(catalogOf),
       settings: {
         settings,

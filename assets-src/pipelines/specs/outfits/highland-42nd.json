@@ -16,10 +16,10 @@
     {
       "id": "kilt_h",
       "part": "kilt",
-      "tint": "#2F4A3F",
-      "r08": "docs/missions/m06-edge-hill.md section 11 and docs/research/uniforms-and-clothing.md section 5 (Highland regiments row, V [35]): kilt, one flat dark colour (G)",
-      "material": "kilt",
-      "fabric": "wool_broadcloth"
+      "tint": "#FFFFFF",
+      "r08": "docs/missions/m06-edge-hill.md section 11 and docs/research/uniforms-and-clothing.md section 5 (Highland regiments row, V [35]): kilt, tartan in a simplified Government sett (G; the tint is white so the texture shows as woven)",
+      "material": "tartan",
+      "fabric": "wool_tartan"
     },
     {
       "id": "stockings_wool",
@@ -72,9 +72,9 @@
     {
       "id": "bonnet_h",
       "part": "hat",
-      "tint": "#2F4A3F",
-      "r08": "uniforms-and-clothing.md section 5 (Highland regiments row, V [35]; provincial rangers row, V [32]: knit Scotch bonnets): a flat blue bonnet, G (ART-28)",
-      "material": "kilt",
+      "tint": "#1E1C1A",
+      "r08": "uniforms-and-clothing.md section 5 (Highland regiments row, V [35]; provincial rangers row, V [32]: knit Scotch bonnets): a flat blue bonnet, G (ART-28); dark knit, shares the black material (the tier allows 6; the kilt has the tartan material)",
+      "material": "black",
       "fabric": "wool_broadcloth"
     }
   ],

@@ -200,14 +200,15 @@ function garmentSteps() {
     const female = spec.builder === 'female';
     const breech = spec.builder === 'breech'; // ART-25: 27_breech_build.py = 26 plus the flap kind of common/breechgen.py
     const coat = spec.builder === 'coat';
-    const script = breech ? '27_breech_build.py' : female ? '26_female_build.py' : coat ? '25_coat_build.py' : '20_garment_build.py';
+    const headwear = spec.builder === 'headwear'; // ART-07 (2026-12-15): 28_headwear_build.py = 25 plus the grenadier cap and dragoon helmet kinds of common/headwear.py
+    const script = headwear ? '28_headwear_build.py' : breech ? '27_breech_build.py' : female ? '26_female_build.py' : coat ? '25_coat_build.py' : '20_garment_build.py';
     const extra = spec.extract ? [GWORK(spec.extract.from, `${spec.extract.from}.blend`), path.join(SPECS_DIR, 'garments', `${spec.extract.from}.json`)] : [];
     steps.push({
-      key: `${breech ? '27_breech_build' : female ? '26_female_build' : coat ? '25_coat_build' : '20_garment_build'}:${gid}`,
+      key: `${headwear ? '28_headwear_build' : breech ? '27_breech_build' : female ? '26_female_build' : coat ? '25_coat_build' : '20_garment_build'}:${gid}`,
       id: gid,
       kind: 'blender',
       script,
-      inputs: () => [P(script), ...(female || breech ? [P('25_coat_build.py'), P('common/femalegen.py')] : []), ...(breech ? [P('common/breechgen.py')] : []), P('common/state.py'), P('common/garment.py'), specFile, FABRICS,
+      inputs: () => [P(script), ...(female || breech || headwear ? [P('25_coat_build.py')] : []), ...(female || breech ? [P('common/femalegen.py')] : []), ...(headwear ? [P('common/headwear.py')] : []), ...(breech ? [P('common/breechgen.py')] : []), P('common/state.py'), P('common/garment.py'), specFile, FABRICS,
         path.join(SPECS_DIR, 'characters', `${spec.drape.character}.json`), ...lower.map((o) => GWORK(o, `${o}.obj`)), ...extra],
       params: (tools) => ({ blender: tools.blender, mpfb: tools.mpfb, installed: installedFingerprint() }),
     });
@@ -329,7 +330,7 @@ function buildSteps() {
         id,
         kind: 'node',
         script: '70_optimize.mjs',
-        inputs: () => [P('70_optimize.mjs'), P('common/state.mjs'), P('common/tools.mjs'), ...spec, CONTRACT, path.join(SPECS_DIR, 'budgets.json'), WORK(`${id}.export.glb`), ...extra70],
+        inputs: () => [P('70_optimize.mjs'), P('common/eyefix.mjs'), P('common/state.mjs'), P('common/tools.mjs'), ...spec, CONTRACT, path.join(SPECS_DIR, 'budgets.json'), WORK(`${id}.export.glb`), ...extra70],
         // Installing ktx flips the texture stage from WebP to KTX2 and re-runs this step.
         params: (tools) => ({ textures: tools.ktx ? 'ktx2' : 'webp', ktx: tools.ktx ?? 'none', gltfTransform: tools.gltfTransform }),
       },

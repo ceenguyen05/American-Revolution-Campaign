@@ -63,6 +63,8 @@ export interface CreditsData {
   music: TableData;
   /** Per-mission Native sources (ADR 0011 D-25); empty rows hide the section. */
   native: TableData;
+  /** How the game's sounds were made (the `Sound effects` section of CREDITS.md). */
+  soundEffects: TableData;
 }
 
 export interface LicenseEntry {

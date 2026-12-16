@@ -318,6 +318,7 @@ test.describe('Screens from the title menu', () => {
     expect(ids).toEqual([
       'credits-music',
       'credits-assets',
+      'credits-sound',
       'credits-native-sources',
       'credits-libraries',
       'credits-history',
@@ -344,8 +345,18 @@ test.describe('Screens from the title menu', () => {
     await expect(screen.getByTestId('credits-music')).toContainText('The British Grenadiers');
     await expect(screen.getByTestId('credits-music')).toContainText('Public domain');
     const libs = screen.getByTestId('credits-libraries');
-    await expect(libs.locator('tbody tr')).toHaveCount(5);
-    for (const name of ['three.js', 'Rapier', 'bitECS', 'lil-gui', 'Vite']) {
+    await expect(libs.locator('tbody tr')).toHaveCount(9);
+    for (const name of [
+      'three.js',
+      'Rapier',
+      'bitECS',
+      'lil-gui',
+      'Vite',
+      'Basis Universal',
+      'meshoptimizer',
+      'ktx-parse',
+      'zstddec',
+    ]) {
       await expect(libs).toContainText(name);
     }
     await expect(libs).toContainText('MPL-2.0');
@@ -361,7 +372,7 @@ test.describe('Screens from the title menu', () => {
     const licenses = page.getByTestId('front-licenses');
     await expect(licenses).toBeVisible();
     expect(chunks.some((u) => u.includes('arc-licenses'))).toBe(true);
-    await expect(licenses.locator('details')).toHaveCount(5);
+    await expect(licenses.locator('details')).toHaveCount(9);
     await licenses.getByTestId('license-three').locator('summary').click();
     await expect(licenses.getByTestId('license-three')).toContainText(
       'Permission is hereby granted',

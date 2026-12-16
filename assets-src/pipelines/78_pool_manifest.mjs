@@ -93,6 +93,8 @@ function headInfo(hid, base, hair = null) {
 function main() {
   const budgets = readJson(path.join(SPECS_DIR, 'budgets.json'));
   const fabricLib = readJson(path.join(OUT, 'shared', 'fabric', 'fabric.json'));
+  const tartanLib = path.join(OUT, 'shared', 'fabric_tartan', 'fabric.json'); // procedural fabrics with their own asset key (71b_tartan_texture.mjs)
+  if (existsSync(tartanLib)) Object.assign(fabricLib.fabrics, readJson(tartanLib).fabrics);
   const outputs = {};
   const library = new Map(); // head id -> info (shared by every pool)
   const summaries = [];

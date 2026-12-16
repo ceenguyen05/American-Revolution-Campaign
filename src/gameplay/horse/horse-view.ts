@@ -243,7 +243,10 @@ export class HorseVisual {
     const kit = horseKit();
     if (!kit) return;
     try {
-      this.rig = new HorseRig(kit, this.profile.coat, this.castShadow);
+      this.rig = new HorseRig(kit, this.profile.coat, this.castShadow, {
+        map: this.profile.coatMap ? (kit.coatMaps?.[this.profile.coatMap] ?? null) : null,
+        tint: this.profile.coatTint,
+      });
     } catch {
       // A glb without the pivots: keep the placeholder for good.
       this.useKit = false;

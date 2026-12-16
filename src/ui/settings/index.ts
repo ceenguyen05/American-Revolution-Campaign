@@ -28,3 +28,13 @@ export type {
   SettingsViewHandle,
   SettingsViewOptions,
 } from './settings-view';
+export {
+  CAPTION_BACKDROPS,
+  CAPTION_BACKDROP_ALPHA,
+  COLOR_SAFE,
+  contrastRatio,
+  displayAttributes,
+  effectiveReduceMotion,
+} from './a11y-model';
+export type { CaptionBackdrop } from './a11y-model';
+export { applyDisplayPreferences } from './a11y-apply';

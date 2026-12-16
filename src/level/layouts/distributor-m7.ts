@@ -50,6 +50,9 @@ export const DISTRIBUTOR_SPOTS = {
   fortHill: v(345, 170),
 } as const;
 
+/** The coach house centre. The script marker `m-coach` stays at (34, -8), 3 m west of it. */
+export const COACH_HOUSE_X = 37;
+
 /** The house plan: x -11.6..11.6, z -54..-30, walls 3.2 m high, divider at z -42. */
 export const HOUSE = { x0: -11.6, x1: 11.6, z0: -54, z1: -30, divider: -42, wall: 3.2 } as const;
 /** Half the width of the front door and of the back door, metres. */
@@ -100,8 +103,9 @@ const BACK = ['bos_wood_gambrel', 'bldg_outbuilding_thatch', 'bos_townhouse_bric
 
 /** Buildings the script names or needs, before the street rows. */
 const FIXED: LandmarkPlacement[] = [
-  // The coach house (script: `m-coach`, where the timber falls on the night).
-  { id: 'bldg_outbuilding_thatch', x: 34, z: -8, rotY: -Math.PI / 2, pad: 6 },
+  // The coach house (script: `m-coach`, where the timber falls on the night). Stands 3 m east of
+  // the marker so the marker lies on its yard side, outside the collider, not inside it.
+  { id: 'bldg_outbuilding_thatch', x: COACH_HOUSE_X, z: -8, rotY: -Math.PI / 2, pad: 6 },
   // Oliver's dock: the pier runs south into the slip, a warehouse on the bank.
   {
     id: 'lm_wharf_pier_a',
@@ -123,7 +127,7 @@ const KEEP_OFF: { lines: ReadonlyArray<readonly Point[]>; circles: readonly Circ
     // Oliver's grounds: the yard, the house, the way to the lane.
     { x: 0, z: -4, r: 32 },
     { x: 0, z: -42, r: 28 },
-    { x: 34, z: -8, r: 10 },
+    { x: COACH_HOUSE_X, z: -8, r: 10 },
     // The elm and its corner.
     { x: DISTRIBUTOR_SPOTS.elm.x, z: DISTRIBUTOR_SPOTS.elm.z, r: 16 },
     // The dock and the zone round it.

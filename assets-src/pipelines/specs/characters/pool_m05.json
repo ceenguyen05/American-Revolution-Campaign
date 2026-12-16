@@ -187,7 +187,9 @@
       ]
     },
     "skin": {
-      "maxSize": 1024
+      "maxSize": 1024,
+      "maxSize2k": 2048,
+      "codec2k": "etc1s-hq"
     },
     "eyes": {
       "maxSize": 512

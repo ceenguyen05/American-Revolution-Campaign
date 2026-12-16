@@ -10,11 +10,13 @@ import {
   applyRun,
   campaignFromLegacy,
   inProgressFrom,
+  isQuotaError,
+  mergeCampaigns,
   newCampaignSave,
   withSexPick,
   type RunRecord,
 } from './save-model';
-import type { CampaignSave, InProgressRecord, SaveStore } from './save-store';
+import type { CampaignSave, InProgressRecord, SaveHealth, SaveStore } from './save-store';
 import type { CheckpointData } from '../../missions/runtime-api';
 
 /** Narrow view of `Storage`, so tests can pass a fake. */
@@ -48,6 +50,8 @@ export interface SaveService {
   reset(): void;
   /** Called after every change; returns the remover. */
   onChange(listener: () => void): () => void;
+  /** How writing is going: the latest failure's cause, and how many writes have failed. */
+  health(): SaveHealth;
   /** Resolves once every queued write has been tried. */
   flush(): Promise<void>;
   readonly storeKind: SaveStore['kind'];
@@ -67,15 +71,51 @@ export function createSaveService(options: SaveServiceOptions): SaveService {
   let inProgress: InProgressRecord | null = null;
   const listeners = new Set<() => void>();
   let queue: Promise<void> = Promise.resolve();
+  let health: SaveHealth = { problem: null, failedWrites: 0 };
+  /** True when the stored campaign could not be read at start: the page plays on a fresh one. */
+  let loadFailed = false;
 
   const notify = (): void => {
     for (const l of [...listeners]) l();
   };
-  /** Runs a write after the earlier ones; a failure is logged, not thrown. */
+  const setHealth = (next: SaveHealth): void => {
+    if (next.problem === health.problem && next.failedWrites === health.failedWrites) return;
+    health = next;
+    notify();
+  };
+  /**
+   * Runs a write after the earlier ones. A failure is logged and counted, never thrown: the game
+   * goes on from memory and the title can say the progress is not being kept.
+   */
   const enqueue = (what: string, job: () => Promise<void>): void => {
-    queue = queue.then(job).catch((err: unknown) => {
-      log.warn(`save: ${what} failed`, err);
-    });
+    queue = queue
+      .then(job)
+      .then(() => {
+        if (health.problem !== null) setHealth({ ...health, problem: null });
+      })
+      .catch((err: unknown) => {
+        log.warn(`save: ${what} failed`, err);
+        setHealth({
+          problem: isQuotaError(err) ? 'quota' : 'failed',
+          failedWrites: health.failedWrites + 1,
+        });
+      });
+  };
+  /**
+   * Writes the campaign as it is now. If the stored one could not be read at start, it is read
+   * again first and joined with what this page recorded, so a store that was only slow or briefly
+   * blocked at launch is not overwritten by a fresh profile.
+   */
+  const writeCampaign = async (): Promise<void> => {
+    if (loadFailed) {
+      const stored = await store.loadCampaign();
+      if (stored) {
+        campaign = mergeCampaigns(stored, campaign);
+        notify();
+      }
+      loadFailed = false;
+    }
+    await store.saveCampaign(campaign);
   };
   const withTimeout = <T>(p: Promise<T>): Promise<T> =>
     new Promise<T>((resolve, reject) => {
@@ -121,7 +161,7 @@ export function createSaveService(options: SaveServiceOptions): SaveService {
           const migrated = readLegacy();
           if (migrated) {
             campaign = migrated;
-            enqueue('migration', () => store.saveCampaign(migrated));
+            enqueue('migration', writeCampaign);
           }
         }
         dropLegacy();
@@ -129,6 +169,7 @@ export function createSaveService(options: SaveServiceOptions): SaveService {
         log.warn('save: could not read the saved game, starting fresh', err);
         campaign = readLegacy() ?? newCampaignSave();
         inProgress = null;
+        loadFailed = true;
       }
       notify();
     },
@@ -136,14 +177,12 @@ export function createSaveService(options: SaveServiceOptions): SaveService {
     inProgress: () => inProgress,
     recordRun(run) {
       campaign = applyRun(campaign, run, now());
-      const snapshot = campaign;
-      enqueue('progress', () => store.saveCampaign(snapshot));
+      enqueue('progress', writeCampaign);
       notify();
     },
     setSexPick(missionIds, sex) {
       campaign = withSexPick(campaign, missionIds, sex);
-      const snapshot = campaign;
-      enqueue('character pick', () => store.saveCampaign(snapshot));
+      enqueue('character pick', writeCampaign);
       notify();
     },
     saveCheckpoint(cp) {
@@ -166,6 +205,8 @@ export function createSaveService(options: SaveServiceOptions): SaveService {
     reset() {
       campaign = newCampaignSave();
       inProgress = null;
+      // The player asked to forget everything: nothing stored is worth merging back in.
+      loadFailed = false;
       enqueue('reset', () => store.reset());
       notify();
     },
@@ -173,6 +214,7 @@ export function createSaveService(options: SaveServiceOptions): SaveService {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
+    health: () => health,
     flush: () => queue,
     storeKind: store.kind,
   };

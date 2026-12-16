@@ -235,6 +235,27 @@ interface Piece {
   color: [number, number, number];
   /** True when the colourway tints this part (its material colour is the garment's colour). */
   tinted: boolean;
+  /** A finer LOD's mesh standing in at this one; only ever drawn joined into the cloth. */
+  borrowed?: boolean;
+}
+
+/**
+ * The uniform outfits ship stockings at LOD0 and LOD1 only (the civilian ones at every LOD), so
+ * from LOD2 a soldier had no shins. Each far LOD without them takes the coarsest finer ones into
+ * its cloth mesh: no extra draw call, about 1 to 2k triangles a man.
+ */
+/** A stockings mesh; two materials make the loader split it into `..._stockings_1` and `_2`. */
+const STOCKINGS_RE = /_stockings(_\d+)?$/;
+
+export function addFarStockings<T extends { source: { name: string }; borrowed?: boolean }>(
+  cloth: ReadonlyMap<number, T[]>,
+): void {
+  let finer: T[] = [];
+  for (const [lod, pieces] of [...cloth].sort((x, y) => x[0] - y[0])) {
+    const own = pieces.filter((p) => STOCKINGS_RE.test(p.source.name));
+    if (own.length > 0) finer = own;
+    else if (lod >= 2) pieces.push(...finer.map((p) => ({ ...p, borrowed: true })));
+  }
 }
 
 /** The geometry of `source` with `color` as its vertex colour (attributes shared, not copied). */
@@ -480,7 +501,11 @@ export function composeMember(
       add(s, material);
     } else if (isBody) {
       push(skinPieces, lod, { source: s, material, color: [1, 1, 1], tinted: false });
-    } else if ((partOf(s.name) !== 'buttons' || (globalThis as { __buttons?: boolean }).__buttons === true) && (lod < 2 || farTrimKeeps(partOf(s.name), lod))) {
+    } else if (
+      (partOf(s.name) !== 'buttons' ||
+        (globalThis as { __buttons?: boolean }).__buttons === true) &&
+      (lod < 2 || farTrimKeeps(partOf(s.name), lod))
+    ) {
       const tinted = material !== original;
       const c = (material as MeshStandardMaterial).color;
       const k = tinted ? 1 : UNTINTED_TINT;
@@ -515,6 +540,7 @@ export function composeMember(
   }
   base ??= [...clothPieces.values()].flat()[0];
   const cloth = base ? materials.cloth(base.material) : null;
+  addFarStockings(clothPieces);
   for (const [lod, pieces] of [...clothPieces].sort((x, y) => x[0] - y[0])) {
     const joined = cloth ? joinPieces(pieces, rig, tag, true, materials) : null;
     if (joined && cloth) {
@@ -522,7 +548,7 @@ export function composeMember(
       const stem = /^(.*_LOD\d)_/.exec(first.source.name)?.[1] ?? `cloth_LOD${lod}`;
       add(rig, cloth, joined, `${stem}_cloth`);
       materials.mergedAway += pieces.length - 1;
-    } else for (const p of pieces) add(p.source, p.material);
+    } else for (const p of pieces) if (!p.borrowed) add(p.source, p.material);
   }
   return { template: root, unbound, meshes: [...skinnedMeshes(root).map((m) => m.name)] };
 }

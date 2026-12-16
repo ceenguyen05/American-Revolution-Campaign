@@ -731,6 +731,64 @@ class Ship:
             if lod == 0:
                 ribbon(mb, V(L["x"], L["y"], L["z"] + L["tall"]), V(L["x"] - 0.8, L["y"], L["z"] + L["tall"] + 2.4), 0.04)
 
+    # ---- art pass 2026-12-15: hull trim and rigging detail (LOD0 full, LOD1 rail only)
+    def detail_pass(self):
+        mb, lod, h = self.mb, self.lod, self.h
+        if lod >= 2 or not self.spec.get("detail", True):
+            return
+        step = 1.9 if lod == 0 else 5.0
+        x = -19.5
+        xs = []
+        while x < 21.0:
+            xs.append(x)
+            x += step
+        # cap rail along the planksheer, both sides (a square-section rail standing on the bulwark top)
+        for s in (-1, 1):
+            pts = []
+            for xx in xs:
+                u = (xx - h.xs(6.0)) / (h.xb(6.0) - h.xs(6.0))
+                pts.append(Vector((xx, s * (h.half(u, h.top(xx), 0.06) + 0.02), h.top(xx) + 0.06)))
+            for a, b in zip(pts, pts[1:]):
+                tube(mb, a, b, [0.075, 0.075], 4, "boards__black", False, mode="box")
+        if lod >= 1:
+            return
+        # chain wales under each mast's channel, deadeyes with their shrouds, footropes under the yards
+        for name, mi in self.mast_info.items():
+            x0, xz, lw = mi["x"], mi["xz"], mi["lw"]
+            xc = x0 - 0.6
+            ch_z = 4.7 if name != "mizzen" else 6.4
+            half_bot = 2.1 if name == "main" else (1.8 if name == "fore" else 1.4)
+            n = 7 if name != "mizzen" else 5
+            xm = xz(lw["top"] - 0.9)
+            zt = lw["top"] - 0.9
+            for s in (-1, 1):
+                pbase, _ = self.hull_point(xc, s, 4.6 if name != "mizzen" else 5.2)
+                y_out = abs(pbase.y) + (1.05 if name != "mizzen" else 0.9)
+                tube(mb, V(xc - half_bot, s * (abs(pbase.y) + 0.12), ch_z - 0.55), V(xc + half_bot, s * (abs(pbase.y) + 0.12), ch_z - 0.55), [0.07, 0.07], 4, "boards__black", False, mode="box")
+                for i in range(n):
+                    f = i / (n - 1)
+                    base = V(xc - half_bot + 0.2 + f * (2 * half_bot - 0.4), s * (y_out - 0.1), ch_z + 0.02)
+                    top = V(xm - 0.42 + f * 0.84, s * 1.2, zt)
+                    mb.prism(base + V(0, 0, 0.0), base + V(0, 0, 0.16), 0.14, 7, "boards__black", True, 1.0)
+                    ribbon(mb, base + V(0, 0, 0.16), top, 0.045)
+                    # the lanyard: two short turns back to the channel
+                    ribbon(mb, base + V(0, 0, 0.0), base + V(0.0, -s * 0.12, -0.5), 0.03)
+        for mn in self.spec["masts"]:
+            for yd in mn["yards"]:
+                cz = yd["z"]
+                half = yd["len"] / 2
+                xz = self.mast_info[mn["name"]]["xz"]
+                base = V(xz(cz) + 0.38, 0.0, cz)
+                prev = None
+                for k in range(5):
+                    t = -0.92 + k * 0.46
+                    p = base + V(0.0, t * half, -0.85 - 0.18 * (1 - abs(t / 0.92) ** 2))
+                    if prev is not None:
+                        ribbon(mb, prev, p, 0.05)
+                    if k in (1, 3):
+                        ribbon(mb, p, base + V(0.0, t * half, -0.12), 0.03)
+                    prev = p
+
     # ---- deck furniture (LOD0 and a few LOD1)
     def furniture(self):
         mb, lod = self.mb, self.lod
@@ -810,6 +868,7 @@ class Ship:
         self.spanker()
         self.rigging()
         self.furniture()
+        self.detail_pass()
         self.finish()
         return self.mb, self.info
 

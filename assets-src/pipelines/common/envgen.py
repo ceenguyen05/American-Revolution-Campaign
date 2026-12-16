@@ -196,7 +196,7 @@ def wall_rect(mb, P0, ud, vd, n, w, h, openings, mat, rot=False, off=None):
             mb.face([pt(us[i], vs[j]), pt(us[i + 1], vs[j]), pt(us[i + 1], vs[j + 1]), pt(us[i], vs[j + 1])], n, mat, rot=rot, off=off)
 
 
-def opening_unit(mb, P0, ud, vd, n, u0, v0, u1, v1, kind, trim, sash="6x6", recess=0.14, cut=True, door_mat=None, sill=True, lod=0):
+def opening_unit(mb, P0, ud, vd, n, u0, v0, u1, v1, kind, trim, sash="6x6", recess=0.14, cut=True, door_mat=None, sill=True, lod=0, shutter=None):
     """Frame, reveals, sash or door for one opening. cut=False applies the unit on a solid wall (gable ends, LOD1)."""
     P0, ud, vd, n = Vector(P0), Vector(ud), Vector(vd), Vector(n)
     pt = lambda u, v, d=0.0: P0 + ud * u + vd * v - n * d
@@ -233,6 +233,11 @@ def opening_unit(mb, P0, ud, vd, n, u0, v0, u1, v1, kind, trim, sash="6x6", rece
     mb.box(cc(u0 + w / 2, v1 + cw / 2, cp / 2 + 0.01), (w + 2 * cw + 0.06, cp + 0.02, cw * 1.1), trim, rotz=ang)
     if kind == "win" and sill:
         mb.box(cc(u0 + w / 2, v0 - 0.025, 0.05), (w + 2 * cw + 0.04, 0.1, 0.05), trim, rotz=ang)
+    if kind == "win" and shutter and lod == 0:
+        # board shutters folded back against the wall beside the opening (one leaf each side, half the window wide)
+        sw = max(0.3, w / 2 - 0.02)
+        for u in (u0 - cw - sw / 2 - 0.02, u1 + cw + sw / 2 + 0.02):
+            mb.box(cc(u, v0 + h / 2, 0.02), (sw, 0.03, h + 0.02), shutter, rotz=ang, skip=("+y", "+x", "-x", "+z", "-z"), mode="box")
     if kind == "barndoor":
         # Z brace on the leaf: two horizontal battens and a diagonal
         base = P0 + ud * (u0 + w / 2) + vd * (v0 + h / 2) - n * (d + 0.03) + n * 0.04

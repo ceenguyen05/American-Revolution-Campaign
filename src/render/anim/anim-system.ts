@@ -44,7 +44,9 @@ export function lodSettingsFor(preset: QualityPreset): AnimLodSettings {
   switch (preset.id) {
     case 'low':
       return {
-        lodDistances: [6, 22, 40],
+        // E-12 (2026-12-15): 5 and 16 m, was 6 and 22. M11's start has 12 men between 4.8 and 5.4 m: LOD2 there cut its
+        // shadow-frame triangles from 894k to 773k; the face reads fine at LOD2 from 5 m (about 135 px tall).
+        lodDistances: [5, 16, 40],
         fullRateDistance: 25,
         quarterRateDistance: 40,
         ikDistance: 10,
@@ -142,6 +144,8 @@ export class AnimSystem {
     paused: false,
     /** E-11c: hide off-screen NPCs past their shadow range (no draw calls for them). */
     hideCulled: true,
+    /** Held men (rate-skipped frames, pause) skip their bone matrix work; off to compare the cost. */
+    holdPoses: true,
   };
 
   constructor(
@@ -177,6 +181,8 @@ export class AnimSystem {
     return () => {
       const i = this.entries.indexOf(e);
       if (i >= 0) this.entries.splice(i, 1);
+      // Whoever reuses the character gets it live again.
+      ch.setPoseHeld(false);
     };
   }
 
@@ -225,10 +231,18 @@ export class AnimSystem {
       }),
       e.addStateSection('anim', () => this.view()),
       e.addCommand('anim', (key, value) => {
+        // `anim 'lodDistances' [near, far, unused]`: try a band set live (tuning and probes).
+        if (key === 'lodDistances') {
+          if (!Array.isArray(value) || value.length !== 3 || value.some((v) => !(v > 0)))
+            throw new RangeError('anim: lodDistances wants three positive metres');
+          this.lod.lodDistances = [value[0], value[1], value[2]] as [number, number, number];
+          return { lodDistances: this.lod.lodDistances };
+        }
         const d = this.debug as Record<string, unknown>;
         if (typeof key !== 'string' || !(key in d))
           throw new RangeError(`anim: unknown ${String(key)}`);
         d[key] = value;
+        if (key === 'holdPoses' && !value) for (const m of this.entries) m.ch.setPoseHeld(false);
         return { ...this.debug };
       }),
       e.debug.register('Animation', (ui) => this.buildPanel(ui)),
@@ -281,14 +295,23 @@ export class AnimSystem {
         ch.footIkEnabled = dbg.npcIk && ch.footIk !== null && d < L.ikDistance;
         // Off screen: hold the pose. Far: every other frame.
         if (e.culled) {
+          ch.setPoseHeld(false);
           // A seated root lives in its socket's space and moves with it.
           if (!ch.seat) ch.root.position.set(place.x, place.y, place.z);
           continue;
         }
         const every = d > L.quarterRateDistance ? 4 : d > L.fullRateDistance ? 2 : 1;
-        if ((this.frameNo + e.frame) % every !== 0) continue;
+        if ((this.frameNo + e.frame) % every !== 0) {
+          // The pose stands until his next turn: no matrix work for his bones meanwhile.
+          if (dbg.holdPoses && !ch.seat) ch.setPoseHeld(true);
+          continue;
+        }
       }
-      if (dt === 0 && e.pendingDt === 0 && ch.animTime > 0) continue;
+      if (dt === 0 && e.pendingDt === 0 && ch.animTime > 0) {
+        if (dbg.holdPoses && !e.focus && !ch.seat) ch.setPoseHeld(true);
+        continue;
+      }
+      ch.setPoseHeld(false);
       ch.update(e.pendingDt, place);
       e.pendingDt = 0;
       updated++;
@@ -314,13 +337,19 @@ export class AnimSystem {
     const f = this.focused;
     const lods = [0, 0, 0, 0];
     let draws = 0;
+    // Men by camera distance, m: how many sit inside each LOD band (the number a tri budget needs).
+    const [d1, d2] = this.lod.lodDistances;
+    const bands = { near: 0, mid: 0, far: 0 };
     for (const e of this.entries) {
       lods[e.ch.lod] = (lods[e.ch.lod] ?? 0) + 1;
       draws += e.culled ? 0 : e.ch.drawCalls();
+      if (!e.focus) bands[e.distance < d1 ? 'near' : e.distance < d2 ? 'mid' : 'far']++;
     }
     return {
+      distanceBands: bands,
       characters: this.entries.length,
       updatedLastFrame: this.updatedLastFrame,
+      held: this.entries.reduce((n, e) => n + (e.ch.poseHeld ? 1 : 0), 0),
       frameMs: r3(this.lastMs),
       avgMs: r3(this.avgMs),
       perCharacterUs:
@@ -455,6 +484,14 @@ export class AnimSystem {
       'hide off-screen',
       () => this.debug.hideCulled,
       (v) => (this.debug.hideCulled = v),
+    );
+    npc.toggle(
+      'hold poses between updates',
+      () => this.debug.holdPoses,
+      (v) => {
+        this.debug.holdPoses = v;
+        if (!v) for (const e of this.entries) e.ch.setPoseHeld(false);
+      },
     );
     npc.toggle(
       'procedural life',

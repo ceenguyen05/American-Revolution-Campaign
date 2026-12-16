@@ -1,7 +1,7 @@
 /**
  * Post pipeline per preset (ADR 0005 §2, §4).
  *
- *   scene pass -> [condition blur] -> [GTAO] -> [particles] -> [bloom] -> [TRAA]
+ *   scene pass -> [condition blur] -> [GTAO] -> [particles] -> [bloom] -> [TRAA | TAAU]
  *              -> AgX + sRGB -> [mood grade] -> condition grade (desaturation, vignette)
  *              -> [FXAA | SMAA]
  *              -> screen
@@ -27,6 +27,7 @@ import {
 import {
   Fn,
   If,
+  convertToTexture,
   colorToDirection,
   directionToColor,
   luminance,
@@ -49,7 +50,9 @@ import {
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { sharpen } from 'three/addons/tsl/display/SharpenNode.js';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
+import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import type { QualityPreset } from '../core/presets';
 import type { GradeParams } from './grade-params';
@@ -72,6 +75,10 @@ export interface PostPipeline {
   /** Post steps actually built, e.g. ['agx', 'condition', 'fxaa']. */
   readonly features: readonly string[];
   setCondition(state: Partial<ConditionState>): void;
+  /** True when the scene pass renders below the output size and TAAU resolves it (High, Ultra). */
+  readonly upscaling: boolean;
+  /** Scene resolution as a fraction of the output; only does anything while `upscaling`. */
+  setRenderScale(scale: number): void;
   /** The mood colour grade (E-22), or null for none. A uniform write; no rebuild. */
   setGrade(grade: GradeParams | null): void;
   readonly condition: Readonly<ConditionState>;
@@ -92,7 +99,31 @@ export interface PipelineOverrides {
   /** Turn individual steps off from the debug panel. */
   fxaa?: boolean;
   condition?: boolean;
+  /** The sharpen pass after temporal AA (Medium and up). */
+  sharpen?: boolean;
+  /** Temporal upscaling for presets that ask for it (High, Ultra); false falls back to TRAA at full scale. */
+  taau?: boolean;
+  /** Starting scene resolution as a fraction of the output (TAAU only). */
+  renderScale?: number;
 }
+
+/** Linear scene value above which light blooms. */
+const BLOOM_KNEE = 2;
+/**
+ * Most energy one pixel feeds the bloom: a sun disc is thousands, and a few hot pixels must not
+ * light the screen. Was 4: facing a morning sun (M9's wharf) its blur laid a blue veil over the
+ * backlit houses, so their brick read as flat silhouettes. Night windows look the same at 1.
+ */
+const BLOOM_CAP = 1;
+/** The bloom input window and strength, live for `render diag bloom`. */
+export const bloomTune = {
+  knee: uniform(BLOOM_KNEE),
+  cap: uniform(BLOOM_CAP),
+  strength: null as { value: number } | null,
+};
+
+/** Sharpen strength by temporal mode: 0 is the strongest, 2 none (SharpenNode). TRAA is softer than the TAAU path will be. */
+const SHARPEN_AMOUNT = { traa: 0.5, taau: 0.7 } as const;
 
 export function buildPipeline(
   renderer: WebGPURenderer,
@@ -111,7 +142,10 @@ export function buildPipeline(
   const needsAo = preset.post.gtao;
   const temporal = preset.antiAliasing === 'traa' || preset.antiAliasing === 'taau';
 
+  const upscaling = preset.antiAliasing === 'taau' && overrides.taau !== false;
   const scenePass = pass(scene, camera);
+  if (upscaling) scenePass.setResolutionScale(clampScale(overrides.renderScale ?? 1));
+  let beauty: { setResolutionScale(s: number): unknown } | null = null;
   if (needsAo || temporal) {
     scenePass.setMRT(mrt({ output, normal: directionToColor(normalView), velocity }));
   }
@@ -156,13 +190,30 @@ export function buildPipeline(
   }
 
   if (preset.post.bloom) {
-    // High threshold: only the sun, flashes and lanterns bloom, not the whole bright sky.
-    hdr = hdr.add(bloom(hdr, 0.12, 0.3, 2.0));
+    // Only the energy above the knee blooms (the sun disc, flashes, lanterns). The old high-pass let a whole
+    // pixel through once it crossed 2.0, so a bright sky or a hazy sun lit a wide veil over every ground
+    // pixel: it washed the colour to grey and by a different amount at each render size (Medium against High).
+    const glow = vec4(hdr.rgb.sub(bloomTune.knee).clamp(0, bloomTune.cap), 0);
+    const bloomNode = bloom(glow, 0.12, 0.3, 0);
+    bloomTune.strength = (bloomNode as unknown as { strength: { value: number } }).strength;
+    hdr = hdr.add(bloomNode);
     features.push('bloom');
   }
 
-  if (temporal) {
-    // TAAU (High/Ultra) lands with the upscaling work; until then they use TRAA too.
+  if (upscaling) {
+    // The chain above renders into a texture at the scene pass size (not the output size), and the
+    // resolve rebuilds the output-size picture from that jittered low-resolution input.
+    const input = convertToTexture(hdr);
+    input.setResolutionScale(clampScale(overrides.renderScale ?? 1));
+    beauty = input;
+    hdr = taau(
+      input,
+      scenePass.getTextureNode('depth'),
+      scenePass.getTextureNode('velocity'),
+      camera,
+    );
+    features.push('taau');
+  } else if (temporal) {
     hdr = traa(
       hdr,
       scenePass.getTextureNode('depth'),
@@ -200,6 +251,13 @@ export function buildPipeline(
     final = smaa(graded);
     features.push('smaa');
   }
+  // Temporal AA softens the picture (history blend, a Catmull-Rom resolve) and an internal scale
+  // below 1 stretches it. One contrast-adaptive sharpen pass after the grade gives the edges back.
+  // Low (FXAA) never runs it: it is a full-screen pass the baseline cannot spare.
+  if (temporal && overrides.sharpen !== false) {
+    final = sharpen(final as Node<'vec4'>, SHARPEN_AMOUNT[upscaling ? 'taau' : 'traa']);
+    features.push('sharpen');
+  }
 
   const pipeline = new RenderPipeline(renderer);
   pipeline.outputColorTransform = false; // renderOutput above already did it
@@ -211,6 +269,13 @@ export function buildPipeline(
     particlePass,
     features,
     condition: state,
+    upscaling,
+    setRenderScale(scale) {
+      if (!upscaling) return;
+      const k = clampScale(scale);
+      scenePass.setResolutionScale(k);
+      beauty?.setResolutionScale(k);
+    },
     setGrade(g) {
       gradeU.set(g);
     },
@@ -229,6 +294,10 @@ export function buildPipeline(
       pipeline.dispose();
     },
   };
+}
+
+function clampScale(v: number): number {
+  return v < 0.25 ? 0.25 : v > 1 ? 1 : v;
 }
 
 function clamp01(v: number): number {

@@ -251,6 +251,14 @@ def build_hut(spec, tiles, lod, seed):
             for sy in (-1, 1):
                 mb.prism((x1 - 0.1, sy * Wh / 2, 0.0), (x1 - 0.1, sy * Wh / 2 + sy * 0.2, 0.0), 0.02, 4, "timber", True, 1.0)
     if lod == 0:
+        # art pass 2026-12-15: tie-down lines and pegs along the free canvas edges, stones holding the hem
+        edge = (-Wh / 2 - 0.3) if lean else (-Wh / 2)
+        for sy, yy, zz in ((-1, edge, 0.06), (1, (Wh / 2 - 0.2) if lean else Wh / 2, 0.9 if lean else 0.06)):
+            for xx in (x0 + 0.5, (x0 + x1) / 2, x1 - 0.2):
+                peg = (xx, yy + sy * 0.9, 0.0)
+                mb.prism((xx, yy, zz), peg, 0.013, 3, "timber", False, 1.0)
+                mb.prism(peg, (peg[0], peg[1], 0.28), 0.025, 4, "timber", True, 0.5)
+    if lod == 0:
         for _ in range(3):
             mb.box((rnd.random() * (Lh - 1) - Lh / 2 + 0.6, (rnd.random() - 0.5) * (Wh - 1), 0.12), (0.5 + rnd.random() * 0.4, 0.34, 0.24), "boards__weathered_brown", rotz=rnd.random() * 3.14, mode="box")  # crates and bedding
     info = {"colliders": [{"c": (-Lh / 2 - 0.1, 0, wall_h / 2), "h": (0.25, Wh / 2 + 0.6, wall_h / 2), "rotz": 0}], "tris": mb.tris(), "extra": {"size": [Lh, Wh, Hh], "note": "open at +X; the wall stub is the only collider"}}

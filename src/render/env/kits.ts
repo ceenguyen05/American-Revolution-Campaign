@@ -234,6 +234,39 @@ export class KitModels {
     }
     return pending;
   }
+
+  /**
+   * Frees the GPU side of every glb this cache loaded: geometries, materials and their textures.
+   * Each load makes its own textures (nothing is shared between two caches), and the renderer
+   * lets go of a texture only on `dispose()`: a stage swap used to strand about 30 per swap.
+   */
+  dispose(): void {
+    const loaded = [...this.cache.values()];
+    this.cache.clear();
+    for (const pending of loaded) {
+      void pending.then(
+        (root) => disposeLoaded(root),
+        () => undefined,
+      );
+    }
+  }
+}
+
+/** Disposes the geometries, materials and material textures under a loaded glb scene. */
+export function disposeLoaded(root: Object3D): void {
+  const seen = new Set<{ dispose(): void }>();
+  root.traverse((o) => {
+    const m = o as { geometry?: { dispose(): void }; material?: unknown };
+    if (m.geometry) seen.add(m.geometry);
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+      if (!mat || typeof (mat as { dispose?: unknown }).dispose !== 'function') continue;
+      seen.add(mat as { dispose(): void });
+      for (const v of Object.values(mat as Record<string, unknown>)) {
+        if (v && (v as { isTexture?: boolean }).isTexture) seen.add(v as { dispose(): void });
+      }
+    }
+  });
+  for (const d of seen) d.dispose();
 }
 
 /** The LOD level of a node name (`..._LOD2` is 2), or null. */

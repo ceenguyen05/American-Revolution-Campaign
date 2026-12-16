@@ -54,6 +54,12 @@ export interface TitleScreenOptions {
     bindings?: () => BindingTable | null;
     noticeFlag?: string | null;
   };
+  /**
+   * The cause of the latest failed save, read each time progress changes: null while saving works.
+   * A non-null value shows a one-line warning at the foot of the title, so a full or blocked
+   * browser store is never a silent loss.
+   */
+  saveProblem?: () => 'quota' | 'failed' | null;
   /** The first press or click on the gate: start the title music here. */
   onBegin(): void;
   /**
@@ -99,6 +105,9 @@ function make<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+const TAB_STOPS =
+  'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+
 export function createTitleScreen(
   root: HTMLElement,
   options: TitleScreenOptions,
@@ -129,7 +138,22 @@ export function createTitleScreen(
 
   const version = make(doc, 'footer', 'arc-title__version', options.version);
   version.dataset['testid'] = 'version';
-  element.append(backdrop, veil, selectHost, version);
+  const saveWarn = make(doc, 'p', 'arc-title__savewarn');
+  saveWarn.dataset['testid'] = 'title-save-problem';
+  saveWarn.setAttribute('role', 'status');
+  saveWarn.hidden = true;
+  const drawSaveWarn = (): void => {
+    const problem = options.saveProblem?.() ?? null;
+    saveWarn.hidden = problem === null;
+    saveWarn.textContent =
+      problem === 'quota'
+        ? 'Progress is not being saved: this browser has no storage space left. Free some space and play on.'
+        : problem === 'failed'
+          ? 'Progress could not be saved on this device. The game keeps it until you close the page.'
+          : '';
+  };
+  drawSaveWarn();
+  element.append(backdrop, veil, selectHost, saveWarn, version);
   root.replaceChildren(element);
 
   let phase: TitlePhase = 'gate';
@@ -315,8 +339,38 @@ export function createTitleScreen(
   };
   begin.addEventListener('click', startFromGate);
 
+  /**
+   * Tab stays inside the open Campaign or Settings/info panel: from the last stop it wraps to the
+   * first, and back. Without this focus runs off the end onto the page and then to the menu
+   * behind. An overlay on top (a front screen, a History card) keeps its own focus and its own
+   * trap, so a press is left alone while focus is inside one.
+   */
+  const trapTab = (e: KeyboardEvent): void => {
+    const host = phase === 'select' ? selectHost : panelHost;
+    const stops = [...host.querySelectorAll<HTMLElement>(TAB_STOPS)].filter(
+      (n) => n.getClientRects().length > 0,
+    );
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    if (!first || !last) return;
+    const at = doc.activeElement;
+    const inside = at !== null && host.contains(at);
+    if (!inside && at !== null && at !== doc.body) return;
+    if (e.shiftKey && (!inside || at === first)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (!inside || at === last)) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
   const onKey = (e: KeyboardEvent): void => {
     if (disposed) return;
+    if (e.key === 'Tab' && (phase === 'select' || phase === 'panel')) {
+      trapTab(e);
+      return;
+    }
     if (phase === 'gate') {
       if (['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) return;
       e.preventDefault();
@@ -344,6 +398,7 @@ export function createTitleScreen(
   });
 
   const unsubscribe = options.progress.onChange(() => {
+    drawSaveWarn();
     if (phase === 'menu') drawMenu();
     select?.refresh();
   });

@@ -5,6 +5,7 @@
  * this module imports no engine, gameplay or renderer (ADR 0005 s7). Strings go in through
  * textContent only.
  */
+import { CAPTION_BACKDROPS, type CaptionBackdrop } from './a11y-model';
 import {
   CAPTION_SIZES,
   CAPTION_SPEEDS,
@@ -94,6 +95,12 @@ const SIZE_LABELS: Record<CaptionSize, string> = {
   small: 'Small',
   medium: 'Medium',
   large: 'Large',
+  xlarge: 'Extra large',
+};
+const BACKDROP_LABELS: Record<CaptionBackdrop, string> = {
+  light: 'Light',
+  normal: 'Normal',
+  solid: 'Solid',
 };
 const SPEED_LABELS: Record<CaptionSpeedMode, string> = {
   slow: 'Slower',
@@ -357,6 +364,15 @@ export function createSettingsView(options: SettingsViewOptions): SettingsViewHa
     () => get().captionSize,
     (v) => settings.set({ captionSize: v }),
   );
+  segmented<CaptionBackdrop>(
+    caps,
+    'captionbg',
+    'Background',
+    CAPTION_BACKDROPS.map((v) => ({ value: v, label: BACKDROP_LABELS[v] })),
+    () => get().captionBackdrop,
+    (v) => settings.set({ captionBackdrop: v }),
+    'The dark panel behind each line. Solid is easiest to read.',
+  );
   segmented<CaptionSpeedMode>(
     caps,
     'captionspeed',
@@ -365,6 +381,25 @@ export function createSettingsView(options: SettingsViewOptions): SettingsViewHa
     () => get().captionSpeed,
     (v) => settings.set({ captionSpeed: v }),
     'Spoken lines only. Cutscene captions keep their timing.',
+  );
+
+  // ---- display ----
+  const display = section('Display');
+  toggle(
+    display,
+    'colorsafe',
+    'Colour-safe palette',
+    () => get().colorSafe,
+    (v) => settings.set({ colorSafe: v }),
+    'Blue and orange in place of red and green. Labels say the same thing.',
+  );
+  toggle(
+    display,
+    'reducemotion',
+    'Reduce motion',
+    () => get().reduceMotion,
+    (v) => settings.set({ reduceMotion: v }),
+    'No head bob, no fades or pulses. Follows your system setting too.',
   );
 
   // ---- on-screen display ----

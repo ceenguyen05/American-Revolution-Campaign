@@ -101,8 +101,12 @@ export interface HorseProfile {
   mountReach: number;
   /** Fastest speed the rider can step off at, m/s. */
   dismountSpeed: number;
-  /** Placeholder coat colour (sRGB hex). */
+  /** Placeholder coat colour (sRGB hex); the glb's vertex-colour coat is turned to it. */
   coat: number;
+  /** A coat variant of the horse glb (`horse.kit.json` `coatMaps` id); absent or unknown: the glb's own coat. */
+  coatMap?: string;
+  /** Multiplier on the coat (sRGB hex), e.g. a grey makes a textured coat greyer; absent: none. */
+  coatTint?: number;
 }
 
 const BASE: Omit<HorseProfile, 'id' | 'label' | 'coat'> = {
@@ -152,6 +156,7 @@ const PROFILE_TABLE: Readonly<Record<HorseProfileId, HorseProfile>> = {
     speed: { ...BASE.speed, gallop: 11.5 },
     gallopSeconds: 50,
     coat: 0x4a2f1e,
+    coatMap: 'bay',
   },
   /** An ordinary saddle horse (Dawes, Prescott, the countrymen). */
   'horse-saddle': {
@@ -161,6 +166,7 @@ const PROFILE_TABLE: Readonly<Record<HorseProfileId, HorseProfile>> = {
     speed: { ...BASE.speed, canter: 5.6, gallop: 10.4 },
     gallopSeconds: 40,
     coat: 0x6b4a2e,
+    coatMap: 'chestnut',
   },
   /** A British officer's horse (the Neck officers, Mitchell's patrol). */
   'horse-officer': {
@@ -169,6 +175,7 @@ const PROFILE_TABLE: Readonly<Record<HorseProfileId, HorseProfile>> = {
     label: "Officer's horse",
     gallopSeconds: 42,
     coat: 0x2a211c,
+    coatMap: 'black',
   },
 };
 

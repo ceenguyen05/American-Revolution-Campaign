@@ -1,8 +1,8 @@
 # Deploying American Revolution: Campaign
 
-Owner: level-ui-qa-engineer. Task V-01, revised in L-26 (2026-12-11). Limits read from Vercel's and GitHub's own docs on **2026-12-03**. The user runs every deploy and every `vercel` or `git` write command; agents never do. Commands in this file are for the user only.
+Owner: level-ui-qa-engineer. Task V-01, revised in L-26 (2026-12-11) and L-45 (2026-12-15). Limits read from Vercel's and GitHub's own docs on **2026-12-03**. The user runs every deploy and every `vercel` or `git` write command; agents never do. Commands in this file are for the user only.
 
-**State on 2026-12-11 (measured, section 5a has the commands).** 13 packs are built: `common` (the ART-26 starter), `cast` (every other shared character, requires `common`), the nine location sets `set-03-frontier` to `set-11-props`, and the two empty M2 manifests `set-01-atlantic` and `set-02-philadelphia` (no assets yet). `public/packs` holds 879 files, 60.31 MB (the Low tier, in git). The Blob-bound tiers (1k and 2k) are staged in `assets-src/blob-packs` (gitignored): 820 files, 226.38 MB. Campaign total stored: 286.69 MB of the 600 MB budget. A production build (`VERCEL=1 npm run build`) gives a `dist` of 922 files and 68 MB: 61 MB of packs, 6.5 MB of app (entry chunk 29.27 kB, three.js 0.89 MB, Rapier WebAssembly 3.29 MB as its own file, Basis transcoder 0.53 MB). Nothing in `dist` names a tool or an AI product (searched).
+**State on 2026-12-15 (measured with `80_pack.mjs --report` and a local production build; section 5a has the commands).** 14 packs are built: `common` (the starter), `cast-m10` (the people of the first mission, ADR 0028), `cast` (every other shared character, requires `common`), the nine location sets `set-03-frontier` to `set-11-props`, and the two empty M2 manifests `set-01-atlantic` and `set-02-philadelphia` (no assets yet). `public/packs` holds 892 files, 63.56 MB (the Low tier, in git). The Blob-bound tiers (1k and 2k) are staged in `assets-src/blob-packs` (gitignored): 832 files, 227.99 MB. Campaign total stored: 291.54 MB of the 600 MB budget (48.6 %). A local production build gives a `dist` of 999 files and 70.35 MB: 63.56 MB of packs, 6.76 MB of app in `dist/assets` (entry chunk 29.40 kB, three.js 0.89 MB, Rapier WebAssembly 3.29 MB as its own file, Basis transcoder 0.53 MB). The numbers move whenever the art worker rebuilds a pack, so re-run the 5a commands before every deploy instead of trusting this paragraph. The bundle was searched for tool and AI names on 2026-12-11; the 5a search repeats it.
 
 Hosting rule (ADR 0007): **Vercel only**. Static deploy first, Vercel Blob for overflow (at most 700 MB stored). When a limit gets close, cut or compress content. Never add another host.
 
@@ -34,7 +34,7 @@ Confidence tags: **confirmed** = stated on the cited page; **inferred** = my rea
 Terms of Service section 4: "You shall only use the Services under a Hobby plan for your personal or non-commercial use." (<https://vercel.com/legal/terms>, last updated 2026-10-19). The terms do not define "commercial". The game is free, with no ads, purchases or accounts, so Hobby fits. **Adding ads, a paid tier, sponsorship or a donation button would likely move it to commercial use** and would need a Pro plan, which BRIEF forbids. Keep it that way.
 
 ### What Hobby overage means for us
-A bandwidth overrun does not cost money. It **pauses the project for up to 30 days**, which takes the whole game offline. With the ADR 0007 budgets, 100 GB is roughly 3,000 cold first loads (about 32.6 MB compressed each since ADR 0028, 2,800 if counted at the 36 MB raw size; 4,000 at the old 25 MB target) or roughly 680 full Low playthroughs (150 MB each) per month. Return visits cost nothing because packs and the app shell are cached on the device. See section 6 for the tighter Blob limit.
+A bandwidth overrun does not cost money. It **pauses the project for up to 30 days**, which takes the whole game offline. With the ADR 0007 budgets, 100 GB is roughly 2,600 cold first loads (the first mission pulls 33.7 MB of Low packs plus a shell of about 4.5 MB, measured 2026-12-15; 4,000 at the old 25 MB target) or roughly 680 full Low playthroughs per month (counted at the 150 MB planning figure; the measured Low download is 63.56 MB plus the app). Return visits cost nothing because packs and the app shell are cached on the device. See section 6 for the tighter Blob limit.
 
 ## 2. Vercel Blob on Hobby (overflow packs only)
 
@@ -121,8 +121,8 @@ LFS is a trap for this project. Every production build and every preview build w
 | Asset | Home | Why |
 |---|---|---|
 | App code, `index.html`, Vite chunks, the service worker `sw.js`, Rapier (its 3.29 MB WebAssembly ships as a separate file `dist/assets/rapier_wasm3d_bg-<hash>.wasm`, served `application/wasm`, immutable, precached by the service worker; the `rapierWasmFile()` plugin in `vite.config.ts` does this and checks the file against the inline copy on every build) | Git, built into `dist/` | App shell about 6.5 MB; the title screen needs the 29.27 kB entry chunk, and a mission adds three.js, Rapier and the packs it names. First interactive load stays under the 25 MB of ADR 0007 |
-| **Low-tier packs**: `common` (the starter: Low download 12.55 MB of its 15 MB cap), `cast` (24.44 MB of its 40 MB cap), nine location sets (1.8 to 5.3 MB each, cap 10 MB), and later the mission packs (5 MB cap each) | Git, under `public/packs/<packId>/<contentHash>/` | Measured today: **60.31 MB** for the thirteen packs (planning ceiling 250 MB), the largest file 1.1 MB, and static traffic draws on the 100 GB allowance instead of Blob's 10 GB |
-| **High-tier textures** (1k and 2k maps, marked `blobTiers` in each pack's manifest; caps 80 / 30 / 15 MB per pack with the Low tier included) | Vercel Blob, within the 700 MB cap, loaded only for players on Medium, High or Ultra when a Blob origin is set | Measured today: **226.38 MB** staged in 820 files (largest 2.9 MB). Keeps the git repo and history small; the pack loader falls back to the Low tier when a Blob file fails (`fallbacks` counter in the loader state), so a locked store degrades the picture, never the game |
+| **Low-tier packs**: `common` (the starter: Low download 13.34 MB of its 15 MB cap), `cast-m10` (11.08 MB) and `cast` (15.52 MB), both under the 40 MB cap, nine location sets (1.8 to 5.3 MB each, cap 10 MB), and later the mission packs (5 MB cap each) | Git, under `public/packs/<packId>/<contentHash>/` | Measured 2026-12-15: **63.56 MB** for the fourteen packs (planning ceiling 250 MB), the largest pack file about 1.1 MB, and static traffic draws on the 100 GB allowance instead of Blob's 10 GB |
+| **High-tier textures** (1k and 2k maps, marked `blobTiers` in each pack's manifest; caps 80 / 30 / 15 MB per pack with the Low tier included) | Vercel Blob, within the 700 MB cap, loaded only for players on Medium, High or Ultra when a Blob origin is set | Measured 2026-12-15: **227.99 MB** staged in 832 files (largest about 2.9 MB). Keeps the git repo and history small; the pack loader falls back to the Low tier when a Blob file fails (`fallbacks` counter in the loader state), so a locked store degrades the picture, never the game |
 | Raw art (`assets-src/**`, `.blend`, `.fbx`, `.wav`, 4K and EXR) | Never committed; already in `.gitignore` | Raw art never ships (BRIEF section 9) |
 
 Rules that follow:
@@ -133,7 +133,7 @@ Rules that follow:
 
 ## 4. `vercel.json` (current)
 
-The rules in the file now (nine header rules and one rewrite, so 10 of the 2,048 routes):
+The rules in the file now (nine header rules and one rewrite, so 10 of the 2,048 routes; `tests/unit/deploy-config.test.ts` checks them against this list, so a change to `vercel.json` that breaks one fails the unit run). Reviewed against the 2026-12-15 build: every file type the build emits is covered (`.js` and `.css` and the two `.wasm` under `/assets/`; `.glb`, `.ktx2` and the `.json` manifests under `/packs/`; `sw.js`, `index.html`, `licenses.txt` and `favicon.svg` at the root).
 
 | Rule | Purpose |
 |---|---|
@@ -149,6 +149,15 @@ Notes:
 - Same-origin static packs need no CORS headers.
 - Vercel documents `has` and `missing` matching but no precedence rule when two header rules set the **same key** on one path (unconfirmed). The file avoids overlap on `Cache-Control` and `Content-Type` for that reason.
 - Whether Vercel honours a `Content-Type` set in `vercel.json` over its own extension lookup for `.ktx2` and `.glb` is unconfirmed. Check after the first deploy (section 5, step 6).
+
+### Fallbacks, and how each is checked (L-45)
+
+| Fallback | Behaviour | Check |
+|---|---|---|
+| SPA fallback | The one rewrite sends any path without a file extension, outside `/assets/` and `/packs/`, to `/index.html`. Files Vercel finds on disk are served before rewrites run, so real files always win. A missing pack file or chunk is a real 404, never the shell (which a loader would try to parse as a model). | `tests/unit/deploy-config.test.ts` runs the rewrite pattern over page paths, files, chunks and pack paths |
+| Blob to static | With no `blobOrigin` the app makes no Blob request at all and Medium, High and Ultra play on the 512 maps. With an origin set, a failed or CORS-blocked Blob fetch falls back to the static Low file and counts in `fallbacks`; a run of failures marks Blob down for the session (`blobDown`). | `tests/unit/core-packs.test.ts` (E-13); after the first Blob upload, 5c step 5 reads the counters on the live site |
+| Packs and Content-Type | Every file the packs hold is `.glb`, `.ktx2` or `.json`, each served with an explicit type, `nosniff` is on, and each file sits at `packs/<id>/<hash>/<file>`, so the one-year immutable rule reaches all of them. | `tests/unit/deploy-config.test.ts` walks `public/packs`; a new file type fails it until a rule and a line here exist |
+| Offline | After one visit the service worker serves the shell and every pack it fetched, so the game opens with no network. | `tests/e2e/offline.spec.ts` |
 
 ## 4b. Offline service worker (`/sw.js`)
 
@@ -166,33 +175,42 @@ Prerequisites: the repo is on your **personal** GitHub account (private is fine)
 
 ### 5a. Before you push (local, nothing is written)
 
-Run these from the repo root in PowerShell. Expected output is the state on 2026-12-11; a different number means a pack changed and the commit must include it.
+Run these from the repo root in PowerShell. Expected output is the state on 2026-12-15; a different number means a pack changed and the commit must include it.
 
 ```powershell
-node assets-src/pipelines/80_pack.mjs --verify    # every pack re-hashed against its folder name: 13 lines ending "ok"
+node assets-src/pipelines/80_pack.mjs --verify    # every pack re-hashed against its folder name: 14 lines ending "ok"
 node assets-src/pipelines/80_pack.mjs --report    # size report, below
 $env:VERCEL = "1"; npm run build; Remove-Item Env:VERCEL   # tsc then vite build, as Vercel runs it (leaves the local dev pack out)
 ```
 
-`--report` should read: 13 packs; Low download 60.31 MB of 150 MB for a playthrough; stored in git 60.31 MB; staged for Blob 226.38 MB of 700 MB; campaign stored 286.69 MB of 600 MB (47.8 %). Per pack (Low download in git, then the staged Blob tiers):
+`--report` should read: 14 packs; Low download 63.56 MB of 150 MB for a playthrough; High download 207.48 MB of 400 MB; stored in git 63.56 MB; staged for Blob 227.99 MB of 700 MB; campaign stored 291.54 MB of 600 MB (48.6 %). Per pack (Low download in git, then the staged Blob tiers):
 
 | Pack | Files | In git (Low) | Blob tiers |
 |---|---|---|---|
-| `common` (starter) | 230 | 12.55 MB | 1k, 2k |
-| `cast` (requires `common`) | 258 | 24.44 MB | 1k, 2k |
+| `common` (starter) | 231 | 13.34 MB | 1k, 2k |
+| `cast-m10` (the first mission's people, requires `common`) | 118 | 11.08 MB | 1k, 2k |
+| `cast` (the other shared people, requires `common`) | 142 | 15.52 MB | 1k, 2k |
 | `set-01-atlantic` | 1 | 0.00 MB | none (empty kit manifest) |
 | `set-02-philadelphia` | 1 | 0.00 MB | none (empty kit manifest) |
-| `set-03-frontier` | 141 | 2.74 MB | 1k, 2k |
-| `set-04-boston` | 106 | 1.93 MB | 1k, 2k |
-| `set-05-lexington` | 254 | 5.32 MB | 1k, 2k |
-| `set-06-new-york` | 120 | 2.49 MB | 1k, 2k |
-| `set-07-delaware` | 101 | 1.82 MB | 1k, 2k |
-| `set-08-saratoga` | 146 | 2.75 MB | 1k, 2k |
-| `set-09-carolinas` | 104 | 1.97 MB | 1k, 2k |
-| `set-10-yorktown` | 133 | 2.41 MB | 1k, 2k |
-| `set-11-props` | 91 | 1.91 MB | 1k, 2k |
+| `set-03-frontier` | 141 | 2.71 MB | 1k, 2k |
+| `set-04-boston` | 106 | 1.95 MB | 1k, 2k |
+| `set-05-lexington` | 254 | 5.33 MB | 1k, 2k |
+| `set-06-new-york` | 131 | 2.70 MB | 1k, 2k |
+| `set-07-delaware` | 101 | 1.78 MB | 1k, 2k |
+| `set-08-saratoga` | 146 | 2.73 MB | 1k, 2k |
+| `set-09-carolinas` | 104 | 1.88 MB | 1k, 2k |
+| `set-10-yorktown` | 142 | 2.50 MB | 1k, 2k |
+| `set-11-props` | 92 | 2.03 MB | 1k, 2k |
 
-The build should end with `dist` at about 68 MB and 922 files (`dist/assets` 6.5 MB, `dist/packs` 61 MB, `dist/sw.js`, `dist/licenses.txt`), the entry chunk at 29.27 kB, and no `dist/packs/dev`. The first mission (M10) opens the starter `common` (12.55 MB, then cached for good by the service worker) and its two location sets (`set-04-boston` 1.93 MB and `set-05-lexington` 5.32 MB), 19.8 MB of pack data on Low plus the app shell, which met the 25 MB first-load target of ADR 0007 before ADR 0028 (2026-12-11, user decision: M10 is dressed from the first frame, so `cast` loads with the first mission and the first download is about 33 MB compressed, 36 MB raw: shell 4.49, `common` 11.92, `set-05-lexington` 5.22, `set-04-boston` 1.89, `set-11-props` 1.88 and `cast-m10` 10.46 MB; the full `cast` and six other sets arrive after the reveal) (the shell is JavaScript and one WebAssembly file that the host compresses; the packs are already compressed). Since ADR 0028 the shared people are split in two: `cast-m10` (11.08 MB on Low, 16.38 MB on High) loads with the first mission and `cast` (13.47 MB on Low) is fetched in the background after the reveal and before a mission that needs a pool the first one does not hold; the pool shows its placeholder until then. Moving the woman pools (about 4.9 MB) from `cast-m10` back to `cast` would take the first load down by that much. A full Low playthrough is 60.31 MB of packs, well under the 150 MB planning figure.
+The build should end with `dist` at about 70 MB and 999 files (`dist/assets` 6.76 MB, `dist/packs` 63.56 MB, `dist/sw.js`, `dist/licenses.txt`), the entry chunk at 29.40 kB, and no `dist/packs/dev`. Check the output for names that must not ship (the command prints nothing when it is clean):
+
+```powershell
+Select-String -Path dist\index.html, dist\assets\*.js, dist\sw.js, dist\licenses.txt -Pattern 'OpenGame|Anthropic|Claude' -List
+```
+
+L-46 also scanned every file of the 2026-12-15 build (999 files, 70.6 MB: scripts, styles, manifests, pack JSON, `.glb`, `.ktx2`, `.wasm`, file names) for `opengame`, `anthropic`, `claude`, `openai`, `chatgpt`, `midjourney`, `copilot`, `gemini`, `AI generated|made|art`, `artificial intelligence` and `language model`, case-insensitive: no match (three `LLM` byte runs inside a `.ktx2` texture are noise, not text). `licenses.txt` carries nine notices: three.js, Rapier, bitECS, lil-gui, Vite and the decoders that ship (Basis Universal transcoder, meshoptimizer, ktx-parse, zstddec); `tests/unit/credits-complete.test.ts` and `ui-front.test.ts` keep it in step with the Libraries table of `CREDITS.md`.
+
+The first mission (M10) opens the starter `common` (13.34 MB, then cached for good by the service worker), `cast-m10` (11.08 MB), and its three location sets (`set-04-boston` 1.95 MB, `set-05-lexington` 5.33 MB and `set-11-props` 2.03 MB): 33.73 MB of pack data on Low plus a shell of about 4.5 MB, so about 38 MB raw on a cold first load (ADR 0028, user decision 2026-12-11: M10 is dressed from the first frame; the 25 MB target of ADR 0007 no longer applies to the first load). The shell is JavaScript and WebAssembly that the host compresses; the packs are already compressed, so the download is a little under the raw figure. The rest of `cast` (15.52 MB) and the other sets arrive after the reveal and before a mission that needs them; `src/app/mission-packs.ts` is the rule (the first mission of a browser does not wait for `cast`, later missions wait for it). Moving the woman pools (about 4.9 MB) from `cast-m10` back to `cast` would take the first load down by that much. A full Low playthrough is 63.56 MB of packs, well under the 150 MB planning figure.
 
 How the packs are served: each pack is a static folder `/packs/<packId>/<hash>/` (immutable, one year; the app knows each pack's hash from its build-time index). `common`, `cast` and the sets are one mechanism, there is no separate path for `common`. The Low (512) textures and every mesh are in that folder. The 1k and 2k texture maps are not in `public/packs`; they are `https://<store>.public.blob.vercel-storage.com/packs/<packId>/<hash>/<path>` once a Blob origin is configured (5b), and a missing origin or a failed fetch means the 512 maps are used.
 
@@ -200,7 +218,7 @@ Not yet built and not in this deploy: real assets for `set-01-atlantic` and `set
 
 ### 5b. First deploy (static only; this works on its own)
 
-1. Commit and push the repository yourself. The commit must hold `public/packs/**` (822 files, 62 MB), `vercel.json`, `package.json`, `package-lock.json` and the source. Do not commit `assets-src/blob-packs` (it is gitignored) or `dist`.
+1. Commit and push the repository yourself. The commit must hold `public/packs/**` (892 files, 63.56 MB), `vercel.json`, `package.json`, `package-lock.json` and the source. Do not commit `assets-src/blob-packs` (it is gitignored) or `dist`.
 2. Vercel dashboard, **Add New, Project**, import the GitHub repository.
 3. Settings on the import screen: **Framework Preset = Vite**, Build Command `npm run build`, Output Directory `dist`, Install Command default. These match `vercel.json`. Under General, set **Node.js Version** to 22.x (`package.json` asks for 22.18 or newer; confirm the version in the first build log, because I could not confirm which 22.x patch Vercel runs). No environment variables are needed for the static game.
 4. Leave **Git LFS off** (Settings, Git).
@@ -226,7 +244,7 @@ Not yet built and not in this deploy: real assets for `set-01-atlantic` and `set
 Do this only after 5b works. Until it is done, Medium, High and Ultra all play on the 512 maps, which is a complete, working game.
 
 1. `vercel login`, `vercel link`, `vercel blob create-store arc-packs --access public --yes` (section 2).
-2. Re-run `node assets-src/pipelines/80_pack.mjs` only if you changed a pack since 5a (it stages `assets-src/blob-packs`; unchanged packs are skipped). Then upload with the PowerShell loop in section 2: **804 files**, each one an advanced operation with `--no-multipart`, so about 40 % of the 2,000 monthly operations. A changed pack is a new hash folder, so a later refresh uploads only that pack's files (for example `common` alone is 424 files); never re-upload unchanged packs, and do not run the loop twice in one month.
+2. Re-run `node assets-src/pipelines/80_pack.mjs` only if you changed a pack since 5a (it stages `assets-src/blob-packs`; unchanged packs are skipped). Then upload with the PowerShell loop in section 2: **832 files**, each one an advanced operation with `--no-multipart`, so about 42 % of the 2,000 monthly operations. A changed pack is a new hash folder, so a later refresh uploads only that pack's files (for example `common` alone is 116 files, `set-05-lexington` 120); never re-upload unchanged packs, and do not run the loop twice in one month.
 3. Check CORS (step 7 above). If `access-control-allow-origin` is missing, stop and see section 2.
 4. Set `ARC_PACK_BLOB_ORIGIN` in Vercel (Project Settings, Environment Variables, Production) to `https://<store-id>.public.blob.vercel-storage.com` and redeploy. The origin is baked in at build time.
 5. Open the live site on a High preset with `?test=1` and read `__game.state().sections.packs` in the console: it should show Blob requests and `fallbacks: 0`. A `fallbacks` count above 0 means files fell back to 512, which is safe but means the store is unreachable or CORS-blocked.
@@ -237,13 +255,13 @@ If the first deploy fails with a size or file-size error, stop and send the exac
 
 | Vercel limit | ADR 0007 number that keeps us inside | Headroom | Status |
 |---|---|---|---|
-| Fast Data Transfer 100 GB per month | First load about 32.6 MB compressed, 35.9 MB raw (ADR 0028; the ADR 0007 target was 25 MB); one Low playthrough at most 150 MB | About 3,000 cold first loads (2,800 at the raw size) or about 680 full Low playthroughs per month, before return-visit caching | Safe |
+| Fast Data Transfer 100 GB per month | First load about 38 MB raw (ADR 0028; the ADR 0007 target was 25 MB); one Low playthrough at most 150 MB | About 2,600 cold first loads or about 680 full Low playthroughs per month, before return-visit caching | Safe |
 | CDN Requests 1,000,000 per month | Few, large pack files (about 3 to 15 per mission) instead of thousands of small ones | A first load of about 50 requests allows about 20,000 loads | Safe if file counts stay low |
 | Blob storage 1 GB | Overflow at most 700 MB | 30% | Safe |
-| **Blob Data Transfer 10 GB per month** | High-tier textures only. Measured today: a High playthrough of all ten packs downloads 203.24 MB, of which 141.46 MB is Blob (the rest is the Low tier from static). The cap is 400 MB for the whole campaign | **About 70 full High playthroughs a month at today's size, about 25 at the 400 MB cap**; a player who plays one mission pulls far less (one location set plus `common`: about 25 to 80 MB of Blob) | **Tight. Not safe for a public launch** (see section 7, risk 1) |
-| Blob advanced operations 2,000 per month | Measured: 804 files staged for Blob (`common` alone 424), one operation each with `--no-multipart` | A full first upload is about 40 %; a refresh of one changed pack is 87 to 424 operations | Safe if multipart is avoided, the dashboard is not browsed and the full loop is run once |
+| **Blob Data Transfer 10 GB per month** | High-tier textures only. Measured 2026-12-15: a High playthrough of all fourteen packs downloads 207.48 MB, of which about 143.9 MB is Blob (the rest is the Low tier from static). The cap is 400 MB for the whole campaign | **About 70 full High playthroughs a month at today's size, about 25 at the 400 MB cap**; a player who plays one mission pulls far less (one location set plus `common`: about 25 to 80 MB of Blob) | **Tight. Not safe for a public launch** (see section 7, risk 1) |
+| Blob advanced operations 2,000 per month | Measured 2026-12-15: 832 files staged for Blob (`common` alone 116), one operation each with `--no-multipart` | A full first upload is about 40 %; a refresh of one changed pack is 38 to 120 operations | Safe if multipart is avoided, the dashboard is not browsed and the full loop is run once |
 | Build time 45 min, 8 GB, 64 GB disk | `tsc` plus Vite takes under 2 seconds for the code today. Packs are prebuilt, never built on Vercel (raw art is not in git) | Large | Safe |
-| Static output size (unpublished) | Measured: `dist` is 68 MB in 922 files, the largest file 3.29 MB (Rapier), the largest pack file 1.1 MB | Unknown ceiling, but far under every published figure | **Verify with the first deploy** |
+| Static output size (unpublished) | Measured 2026-12-15: `dist` is 70.35 MB in 999 files, the largest file 3.29 MB (Rapier), the largest pack file about 1.1 MB | Unknown ceiling, but far under every published figure | **Verify with the first deploy** |
 | GitHub 50 MiB warn, 100 MiB block | Every tracked file under 50 MiB | n/a | Safe with Low-only static |
 | GitHub repo 1 GB ideal, 5 GB strong | 250 MB of Low packs, committed at act ends only | Depends on commit discipline | Safe with rule 2 in section 3 |
 | LFS 10 GiB bandwidth | LFS not used | n/a | Safe by avoidance |
@@ -253,9 +271,9 @@ If the first deploy fails with a size or file-size error, stop and send the exac
 ## 7. Risks for the architect
 
 1. **Blob Data Transfer (10 GB per month) is ten times tighter than Fast Data Transfer (100 GB).** ADR 0007 says "static deploy first", which is right, but the overflow tier is the weakest link: a modest burst of High-tier players exhausts it, and Blob then goes dark for 30 days. Mitigations: keep Blob to High-tier packs only; the pack loader falls back to Low when a Blob fetch fails (new requirement for `gameplay-engine-lead`); the client caches every pack (Cache API plus `storage.persist()`), so each player pays once.
-2. **Whole-project pause on Fast Data Transfer overrun.** Hobby is paused, not billed. A viral spike at 150 MB per player is about 680 players; at 32.6 MB per cold load (36 MB raw, ADR 0028) it is about 3,000 (2,800 raw). This is inherent to Hobby. Keeping the first load small is the best defence; the user accepted the larger first load on 2026-12-11.
+2. **Whole-project pause on Fast Data Transfer overrun.** Hobby is paused, not billed. A viral spike at 150 MB per player is about 680 players; at about 38 MB per cold load (ADR 0028) it is about 2,600. This is inherent to Hobby. Keeping the first load small is the best defence; the user accepted the larger first load on 2026-12-11.
 3. **The unpublished static size ceiling.** No document gives a total or single-file cap for Git-integration static output. Our 250 MB static share and 50 MiB per file stay far under any figure I found (the nearest published figures are the 100 MB CLI-upload cap and GitHub's 100 MiB file block), but the first deploy must confirm it.
-4. **Resolved (ADR 0010).** The pack report counts a High download as the Low files plus the Blob tiers, and the binding total counts every tier once: 285.43 MB of 600 MB today for ten packs. The planned 24 mission packs still have to fit in the remaining 314 MB (about 13 MB each, at or under their caps), so watch the report as they land.
+4. **Resolved (ADR 0010).** The pack report counts a High download as the Low files plus the Blob tiers, and the binding total counts every tier once: 291.54 MB of 600 MB today for fourteen packs. The planned 24 mission packs still have to fit in the remaining 314 MB (about 13 MB each, at or under their caps), so watch the report as they land.
 5. **Blob CORS is unconfirmed.** Until step 7 above passes, do not plan on any pack living on Blob.
 6. **Git history growth.** Rule 2 in section 3 needs the architect's COMMIT POINT discipline: packs are committed at act ends only.
 

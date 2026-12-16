@@ -59,6 +59,9 @@ export function createIdbBackend(
       tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
       tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'));
     });
+    // A request that fails (a full disk raises QuotaExceededError) also aborts the transaction.
+    // The request error is the one we report; this one must not surface as an unhandled rejection.
+    done.catch(() => undefined);
     const result = await request(use(tx.objectStore(STORE)));
     await done;
     return result;

@@ -8,11 +8,19 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Mesh } from 'three/webgpu';
+import { Texture } from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { parseHorseKit } from '../../src/gameplay/horse/horse-kit';
 import { HorseRig } from '../../src/gameplay/horse/horse-rig';
 import { LOW_ART_HORSES, MAX_ART_HORSES } from '../../src/gameplay/npc/npc-horse-view';
+
+// The glb's coat map is KTX2; node has no transcoder, so an empty texture stands in.
+// GLTFLoader reads `self.URL` for embedded images.
+(globalThis as { self?: unknown }).self ??= globalThis;
+const ktx2Stub = {
+  load: (_url: string, onLoad: (t: Texture) => void) => onLoad(new Texture()),
+} as unknown as Parameters<GLTFLoader['setKTX2Loader']>[0];
 
 const base = join(process.cwd(), 'public', 'packs', 'common');
 const hash = existsSync(base)
@@ -33,6 +41,7 @@ describe.runIf(dir !== null)('art horses on the Low preset', () => {
     for (let i = 0; i < n; i++) {
       const gltf = await new GLTFLoader()
         .setMeshoptDecoder(MeshoptDecoder)
+        .setKTX2Loader(ktx2Stub)
         .parseAsync(buf as ArrayBuffer, '');
       out.push(new HorseRig({ scene: gltf.scene, data: parseHorseKit(raw)! }, 0x4a2f1e, false));
     }

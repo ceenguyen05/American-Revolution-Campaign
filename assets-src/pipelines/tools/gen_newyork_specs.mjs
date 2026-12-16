@@ -14,7 +14,7 @@ const SPECS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'spe
 const SET = 'newyork';
 const bays = (n, a, b) => Array.from({ length: n }, (_, i) => +(a + ((b - a) * i) / (n - 1)).toFixed(3));
 const roof = (o = {}) => ({ mat: 'shingle', thick: 0.09, eave: 0.34, rake: 0.2, ...o });
-const house = (o) => ({ kind: 'house', budget: 'building', set: SET, lods: 3, trim: 'lime_white', cornerBoards: false, ...o });
+const house = (o) => ({ ...(o.budget === 'barn' && String(o.wall).startsWith('boards') ? { battens: { pitch: 0.55, w: 0.08 }, rafterTails: true } : {}), kind: 'house', budget: 'building', set: SET, lods: 3, trim: 'lime_white', cornerBoards: false, ...o });
 const stoop = (x, D) => ({ t: 'box', c: [x, -D / 2 - 0.55, 0.3], s: [1.7, 1.1, 0.6], mat: 'stone', maxLod: 1 });
 const row = (o) => house({
   zb: 0.7, profile: { kind: 'gable', zf: 9.0, zr: 11.4, ridgeY: 0 }, roof: roof({ eave: 0.3, rake: 0.15 }),

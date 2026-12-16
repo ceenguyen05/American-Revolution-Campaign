@@ -1230,6 +1230,11 @@
    }
   },
   "ny_warehouse_wood": {
+   "battens": {
+    "pitch": 0.55,
+    "w": 0.08
+   },
+   "rafterTails": true,
    "kind": "house",
    "budget": "barn",
    "set": "newyork",
@@ -1293,6 +1298,11 @@
    }
   },
   "ny_shipyard_shed": {
+   "battens": {
+    "pitch": 0.55,
+    "w": 0.08
+   },
+   "rafterTails": true,
    "kind": "house",
    "budget": "barn",
    "set": "newyork",
@@ -1348,6 +1358,11 @@
    }
   },
   "ny_market_shed": {
+   "battens": {
+    "pitch": 0.55,
+    "w": 0.08
+   },
+   "rafterTails": true,
    "kind": "house",
    "budget": "barn",
    "set": "newyork",
@@ -1391,6 +1406,11 @@
    }
   },
   "ny_outbuilding": {
+   "battens": {
+    "pitch": 0.55,
+    "w": 0.08
+   },
+   "rafterTails": true,
    "kind": "house",
    "budget": "barn",
    "set": "newyork",

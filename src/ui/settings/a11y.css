@@ -1,0 +1,58 @@
+/*
+ * Display and accessibility preferences (L-45). Everything here keys off attributes that
+ * `a11y-apply.ts` sets on the page root; the hex values match COLOR_SAFE and the alphas match
+ * CAPTION_BACKDROP_ALPHA in `a11y-model.ts` (a unit test keeps them in step).
+ */
+
+/* Caption backing: `normal` is the written look in mission-ui.css. */
+:root[data-arc-caption-bg='light'] .arc-cap {
+  background: rgba(14, 10, 6, 0.5);
+}
+:root[data-arc-caption-bg='solid'] .arc-cap {
+  background: rgba(14, 10, 6, 0.96);
+}
+
+/* Colour-safe palette: blue and orange stay apart under red-green colour blindness. */
+:root[data-arc-color-safe='true'] .arc-hud__ammo[data-tone='ready'] .arc-hud__status {
+  color: #8fd0f0;
+}
+:root[data-arc-color-safe='true'] .arc-hud__ammo[data-tone='warn'] .arc-hud__status,
+:root[data-arc-color-safe='true'] .arc-hud__meter[data-level='severe'] .arc-hud__metercue {
+  color: #ffb347;
+}
+:root[data-arc-color-safe='true'] .arc-hud__meter[data-level='rising'] .arc-hud__meterfill {
+  background: #8fd0f0;
+}
+:root[data-arc-color-safe='true'] .arc-choice__option[data-tone='dark'] {
+  --accent: #f2a1d0;
+}
+
+/* Reduced motion: nothing moves or fades slowly, and nothing loops. */
+:root[data-arc-reduce-motion='true'] *,
+:root[data-arc-reduce-motion='true'] *::before,
+:root[data-arc-reduce-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+:root[data-arc-reduce-motion='true'] .arc-choice__option:hover,
+:root[data-arc-reduce-motion='true'] .arc-choice__option:focus-visible {
+  transform: none;
+}
+
+/* The same, before the script has run, when the system asks for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

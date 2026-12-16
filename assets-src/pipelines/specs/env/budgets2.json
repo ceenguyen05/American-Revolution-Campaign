@@ -78,7 +78,7 @@
       "trisPerLod": [
         1800,
         600,
-        170
+        220
       ],
       "maxGlbBytes": 49152,
       "maxMaterials": 2
@@ -103,8 +103,8 @@
     },
     "lantern": {
       "trisPerLod": [
-        380,
-        110,
+        560,
+        200,
         0
       ],
       "maxGlbBytes": 24576,
@@ -220,7 +220,7 @@
     },
     "oar": {
       "trisPerLod": [
-        260,
+        340,
         110,
         40
       ],
@@ -229,7 +229,7 @@
     },
     "floe": {
       "trisPerLod": [
-        500,
+        640,
         220,
         70
       ],
@@ -418,11 +418,11 @@
     },
     "flourstack": {
       "trisPerLod": [
-        500,
-        320,
+        1900,
+        800,
         230
       ],
-      "maxGlbBytes": 49152,
+      "maxGlbBytes": 65536,
       "maxMaterials": 3
     },
     "litter": {
@@ -436,8 +436,8 @@
     },
     "flourpack": {
       "trisPerLod": [
-        300,
-        200,
+        460,
+        260,
         150
       ],
       "maxGlbBytes": 32768,

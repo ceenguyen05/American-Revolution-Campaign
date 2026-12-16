@@ -183,6 +183,21 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
   host.append(objectivesEl, toastEl, captionsEl, choiceEl, cardEl, outcomeEl);
   root.append(host);
 
+  // The HUD notices sit just above the caption stack. The stack grows with the size setting and
+  // with two long lines, so its top edge (distance from the bottom of the screen) is published
+  // as --arc-caps-top for the HUD to read. Resize-driven, so nothing is measured per frame.
+  const rootStyle = doc.documentElement.style;
+  const publishCapsTop = (): void => {
+    const r = captionsEl.getBoundingClientRect();
+    const view = win?.innerHeight ?? 0;
+    if (view > 0 && r.height > 0) rootStyle.setProperty('--arc-caps-top', `${view - r.top}px`);
+    else rootStyle.removeProperty('--arc-caps-top');
+  };
+  const capsObserver =
+    win && 'ResizeObserver' in win ? new win.ResizeObserver(publishCapsTop) : null;
+  capsObserver?.observe(captionsEl);
+  win?.addEventListener('resize', publishCapsTop);
+
   // ---- loop ----
   const busy = (): boolean =>
     captionsModel.busy ||
@@ -615,6 +630,9 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
     historyCard = null;
     clearHudMeters();
     win?.removeEventListener('keydown', onKeyDown, true);
+    win?.removeEventListener('resize', publishCapsTop);
+    capsObserver?.disconnect();
+    rootStyle.removeProperty('--arc-caps-top');
     captionsModel.clear();
     cardsModel.clear();
     host.parentElement?.classList.remove('arc-mission-ended');

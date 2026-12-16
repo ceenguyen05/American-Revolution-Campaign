@@ -22,6 +22,7 @@ import { Rng } from '../core/rng';
 import type { PlayerTestScene } from '../gameplay/player/test-scene';
 import type { MissionObservers } from '../gameplay/mission/mission-host';
 import type { MapDef, MissionDef } from '../missions/schema';
+import { disposeGraph } from '../render/dispose-graph';
 import { Water, attachWater } from '../render/water/water';
 import { Grass, attachGrass } from '../render/vegetation/grass';
 import { bakeGroundMask, type Footprint } from './ground-mask';
@@ -239,7 +240,9 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   const group = new Group();
   group.name = 'level';
   render.scene.add(group);
-  disposers.push(() => group.removeFromParent());
+  // The level's own parts (props, runs, boxes) go up under this group; taking it down frees their
+  // geometries too, so a stage swap does not strand them on the GPU.
+  disposers.push(() => disposeGraph(group));
   // E-34: boats float on the level's own water, not on a flat stand-in plane.
   if (layout.water) {
     const surface = layout.water.level;
@@ -289,6 +292,7 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
   mark('level-env');
   const kits = env.kits;
   const models = new KitModels(render.gpu, getPackLoader(), tierForSize(preset.textureTier));
+  disposers.push(() => models.dispose());
   const kit = (id: string): KitAsset | null => {
     const a = kits?.get(id) ?? null;
     if (!a && !stats.missingKitIds.includes(id)) stats.missingKitIds.push(id);

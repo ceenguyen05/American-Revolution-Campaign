@@ -1049,6 +1049,11 @@
    }
   },
   "de_outbuilding": {
+   "battens": {
+    "pitch": 0.55,
+    "w": 0.08
+   },
+   "rafterTails": true,
    "kind": "house",
    "budget": "barn",
    "set": "delaware",
@@ -1085,6 +1090,11 @@
    }
   },
   "de_stable": {
+   "battens": {
+    "pitch": 0.55,
+    "w": 0.08
+   },
+   "rafterTails": true,
    "kind": "house",
    "budget": "barn",
    "set": "delaware",

@@ -200,7 +200,8 @@
       ]
     },
     "skin": {
-      "maxSize": 1024
+      "maxSize": 1024,
+      "maxSize2k": 2048
     },
     "eyes": {
       "maxSize": 512

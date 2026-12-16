@@ -38,6 +38,7 @@ import {
 } from './common/state.mjs';
 import { readCharacterSpec } from './common/spec.mjs';
 import { findKtx, loadGltfSdk } from './common/tools.mjs';
+import { recolourBrownIris } from './common/eyefix.mjs';
 import { packGlb } from './common/env_glb.mjs';
 
 const STEP = '70_optimize';
@@ -99,11 +100,13 @@ function ktxArgs(codec, linear, hasAlpha, rdo = null) {
   const ch = hasAlpha ? 'R8G8B8A8' : 'R8G8B8';
   const args = ['create', '--format', `${ch}_${linear ? 'UNORM' : 'SRGB'}`, '--assign-tf', linear ? 'linear' : 'srgb', '--generate-mipmap'];
   if (codec === 'uastc') args.push('--encode', 'uastc', '--uastc-quality', '2', '--uastc-rdo', '--uastc-rdo-l', rdo ?? (linear ? '1.0' : '0.5'), '--zstd', '18');
+  // 'etc1s-hq': 2K skin maps (materials.skin.codec2k). About 45 dB against the source at the size of the old 1K UASTC map.
+  else if (codec === 'etc1s-hq') args.push('--encode', 'basis-lz', '--clevel', '4', '--qlevel', '255');
   else args.push('--encode', 'basis-lz', '--clevel', '2', '--qlevel', linear ? '224' : '192');
   return args;
 }
 
-async function encodeTier(sdk, srcBytes, px, info, mode, ktx, tmpDir, budgetTier) {
+async function encodeTier(sdk, srcBytes, px, info, mode, ktx, tmpDir, budgetTier, codecOverride = null) {
   const { sharp } = sdk;
   const linear = info.slot === 'normal' || info.slot === 'orm';
   const meta = await sharp(srcBytes).metadata();
@@ -114,7 +117,7 @@ async function encodeTier(sdk, srcBytes, px, info, mode, ktx, tmpDir, budgetTier
     const q = info.slot === 'normal' ? 95 : info.slot === 'orm' ? 90 : 88;
     return { bytes: await img.webp({ quality: q, alphaQuality: 95, effort: 5 }).toBuffer(), codec: 'webp', hasAlpha };
   }
-  const codec = codecFor(info, budgetTier);
+  const codec = codecOverride ?? codecFor(info, budgetTier);
   const base = `${info.name}_${px}`;
   const png = path.join(tmpDir, `${base}.png`);
   const out = path.join(tmpDir, `${base}.ktx2`);
@@ -123,7 +126,7 @@ async function encodeTier(sdk, srcBytes, px, info, mode, ktx, tmpDir, budgetTier
   const rdo = budgetTier === 'pool' && info.role === 'skin' && info.slot === 'basecolor' && px <= 512 ? '2.0' : null;
   const r = spawnSync(ktx.path, [...ktxArgs(codec, linear, hasAlpha, rdo), png, out], { encoding: 'utf8', windowsHide: true });
   if (r.status !== 0) throw new Error(`ktx create failed for ${base}: ${r.stderr || r.stdout}`);
-  return { bytes: readFileSync(out), codec, hasAlpha };
+  return { bytes: readFileSync(out), codec: codec === 'etc1s-hq' ? 'etc1s' : codec, hasAlpha };
 }
 
 // ---------- scene cleanup ----------
@@ -383,7 +386,11 @@ async function main() {
   const id = args.id;
   const spec = readCharacterSpec(id);
   const budgets = readJson(path.join(SPECS_DIR, 'budgets.json'));
-  const budget = budgets.characters[spec.budgetTier];
+  let budget = budgets.characters[spec.budgetTier];
+  // Art pass 2026-12-15: a spec can lift its own 2k tier (materials.<role>.maxSize2k, e.g. the skin map of the cast and cast-m10 heads;
+  // common keeps 1k so its High ceiling stays at 30 MB). Low and Medium tiers are untouched.
+  const lift2k = Math.max(0, ...Object.values(spec.materials ?? {}).map((m) => m?.maxSize2k ?? 0));
+  if (budget && lift2k > (budget.maxTextureSize?.['2k'] ?? 0)) budget = { ...budget, maxTextureSize: { ...budget.maxTextureSize, '2k': lift2k } };
   const contract = spec.face?.contract ? readJson(path.join(SPECS_DIR, spec.face.contract)) : null;
   if (!budget) throw new Error(`no budget tier "${spec.budgetTier}" in budgets.json`);
   const inGlb = path.join(ASSETS_SRC, 'work', 'characters', `${id}.export.glb`);
@@ -477,6 +484,7 @@ async function main() {
           .png()
           .toBuffer();
       }
+      if (info.role === 'eyes' && info.slot === 'basecolor' && spec.eyeColor === 'brown' && spec.irisRecolour !== false) src = await recolourBrownIris(sdk.sharp, src); // art pass: the MPFB brown iris reads red
       const shareFrom = pool?.shareTextures?.[`${info.role}_${info.slot}`] ?? null;
       if (shareFrom) {
         // Shared map ("<role>_<slot>": character): point at the other character's tier files (same UV
@@ -498,8 +506,10 @@ async function main() {
       const entry = { name, role: info.role, slot: info.slot, source: `${meta.width}x${meta.height}`, tiers: {} };
       let canonical = null;
       for (const tier of TIERS) {
-        const px = Math.min(tier.px, cfg.maxSize ?? Infinity, meta.width);
-        const enc = await encodeTier(sdk, src, px, job, mode, ktx, tmpDir, spec.budgetTier);
+        const capPx = tier.name === '2k' && cfg.maxSize2k ? cfg.maxSize2k : (cfg.maxSize ?? Infinity);
+        const px = Math.min(tier.px, capPx, meta.width);
+        const codec2k = tier.name === '2k' && info.slot === 'basecolor' ? (cfg.codec2k ?? null) : null;
+        const enc = await encodeTier(sdk, src, px, job, mode, ktx, tmpDir, spec.budgetTier, codec2k);
         const file = path.join(outDir, 'tex', tier.name, `${name}.${ext}`);
         mkdirSync(path.dirname(file), { recursive: true });
         writeFileSync(file, enc.bytes);

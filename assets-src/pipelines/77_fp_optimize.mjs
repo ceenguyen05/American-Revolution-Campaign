@@ -18,6 +18,8 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileS
 import path from 'node:path';
 import { ASSETS_SRC, SPECS_DIR, log, readJson, rel } from './common/state.mjs';
 import { loadGltfSdk } from './common/tools.mjs';
+import { sleeveDetail } from './common/fp_sleeve.mjs';
+import { handDetail } from './common/fp_hand.mjs';
 import { packGlb } from './common/env_glb.mjs';
 
 const STEP = '77_fp_optimize';
@@ -435,6 +437,7 @@ async function arms(sdk, outfits) {
         const tp = cutToArms(prim, n.getName().endsWith('_body') ? bodyJoint : garmentJoint, n.getName().endsWith('_body') ? armSpec.keepWeight : (armSpec.garmentKeepWeight ?? armSpec.keepWeight));
         t += tp;
         if (tp > 0 && !n.getName().endsWith('_body')) t += capOpenEnds(prim); // ART-28
+        if (tp > 0 && !n.getName().endsWith('_body') && armSpec.sleeveDetail !== false) sleeveDetail(prim, joints, skin); // art pass 2026-12-15
         // ART-25: a mesh with two materials (the leggings and their soft-shoe foot) can keep one primitive and lose the other; an empty one breaks the encoder
         if (tp === 0) { n.getMesh().removePrimitive(prim); prim.dispose(); }
       }
@@ -446,6 +449,14 @@ async function arms(sdk, outfits) {
     const skinMat = root.listMaterials().find((m) => /_skin$/.test(m.getName()));
     const bodyNode = root.listNodes().find((n) => n.getMesh() && n.getName().endsWith('_body'));
     if (skinMat && bodyNode && armSpec.skin) giveSkinTextures(doc, variant?.skin ? { ...armSpec.skin, ...variant.skin } : armSpec.skin, skinMat, bodyNode.getMesh().listPrimitives());
+    // art pass 2026-12-15: knuckles, creases and nail plates on the hands (geometry; the nails are one flat-colour primitive)
+    if (bodyNode && armSpec.handDetail !== false) {
+      const nailColour = variant?.nailColour ?? armSpec.nailColour;
+      for (const prim of bodyNode.getMesh().listPrimitives().slice()) {
+        const r = handDetail(doc, prim, joints, skin, { nailColour });
+        tris += r.nailTris; log(`  hands: ${r.moved} verts shaped, ${r.nailTris} nail tris`);
+      }
+    }
     // prop nodes next to the Root bone, then the mount
     const rig = root.listScenes()[0].listChildren().find((n) => n.getName().endsWith('_rig'));
     if (!rig) throw new Error(`${id}: rig node not found`);

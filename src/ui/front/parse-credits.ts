@@ -79,5 +79,6 @@ export function parseCredits(md: string): CreditsData {
     music: tableOf(find(/^Music$/i)?.lines ?? []),
     // Added by the Lead when the first mission with Native content is built (ADR 0011 D-25).
     native: tableOf(find(/native/i)?.lines ?? []),
+    soundEffects: tableOf(find(/^Sound effects$/i)?.lines ?? []),
   };
 }

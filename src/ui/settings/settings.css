@@ -56,9 +56,10 @@
   font-size: 1em;
 }
 .arc-set__note {
-  font-size: 0.78em;
+  /* The em size falls under 11 px on a 720 px screen; keep a floor so the hint stays readable. */
+  font-size: max(0.78em, 11.5px);
   font-style: italic;
-  color: rgba(243, 234, 211, 0.62);
+  color: rgba(243, 234, 211, 0.7);
 }
 .arc-set__control {
   display: flex;

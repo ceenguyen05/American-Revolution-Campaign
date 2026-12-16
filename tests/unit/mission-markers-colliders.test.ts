@@ -59,7 +59,7 @@ function depthInside(l: LandmarkPlacement, px: number, pz: number): number {
  * Look-at points that name the building itself (compass off, no interact): a point inside its
  * own box is the intent. Anything not listed here must stand outside every building.
  */
-const LOOK_AT = new Set(['m-store', 'm-coach', 'm-steeple', 'm-meetinghouse', 'm-gun-mud']);
+const LOOK_AT = new Set(['m-store', 'm-steeple', 'm-meetinghouse', 'm-gun-mud']);
 
 function zoneCentre(map: MapDef, id: string): { x: number; z: number } | undefined {
   const z = map.zones.find((q) => q.id === id);

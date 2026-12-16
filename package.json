@@ -19,7 +19,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "build:mission": "node tools/build-mission.mjs"
+    "build:mission": "node tools/build-mission.mjs",
+    "perf:guard": "node tools/perf/low-guard.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-simd-compat": "^0.21.0",

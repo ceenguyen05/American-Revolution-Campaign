@@ -122,11 +122,26 @@ test('terrain LOD view from above renders', async ({ page }, info) => {
 test('Medium builds GTAO, bloom and TRAA without errors', async ({ page }, info) => {
   const errors = watchErrors(page);
   const s = await openScene(page, 'preset=medium&renderer=webgl2');
-  expect(s.features).toEqual(['gtao', 'bloom', 'traa', 'agx', 'grade', 'condition']);
+  expect(s.features).toEqual(['gtao', 'bloom', 'traa', 'agx', 'grade', 'condition', 'sharpen']);
   expect(s.rendererErrors).toBe(0);
   await page.screenshot({ path: info.outputPath('medium-webgl2.png') });
   expect(errors).toEqual([]);
 });
+
+// High and Ultra: the same stack with temporal upscaling (TAAU) in place of TRAA.
+for (const preset of ['high', 'ultra'] as const) {
+  test(`${preset[0]!.toUpperCase()}${preset.slice(1)} builds GTAO, bloom and TAAU without errors`, async ({
+    page,
+  }, info) => {
+    const errors = watchErrors(page);
+    const s = await openScene(page, `preset=${preset}&renderer=webgl2`);
+    expect(s.preset).toBe(preset);
+    expect(s.features).toEqual(['gtao', 'bloom', 'taau', 'agx', 'grade', 'condition', 'sharpen']);
+    expect(s.rendererErrors).toBe(0);
+    await page.screenshot({ path: info.outputPath(`${preset}-webgl2.png`) });
+    expect(errors).toEqual([]);
+  });
+}
 
 // Real-GPU frame rate on the baseline laptop: PW_GPU=1 only (off-screen headed window).
 test.describe('Low frame rate (PW_GPU=1)', () => {

@@ -131,7 +131,7 @@
 }
 .arc-hud__wind {
   margin-top: 0.15em;
-  font-size: 0.72em;
+  font-size: max(0.72em, 11px);
   letter-spacing: 0.18em;
   color: var(--hud-parch);
   opacity: 0.8;
@@ -168,7 +168,7 @@
   color: var(--hud-gold);
 }
 .arc-hud__roundslabel {
-  font-size: 0.7em;
+  font-size: max(0.7em, 11px);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   opacity: 0.8;
@@ -185,7 +185,7 @@
   letter-spacing: 0.05em;
 }
 .arc-hud__step {
-  font-size: 0.7em;
+  font-size: max(0.7em, 11px);
   opacity: 0.75;
 }
 .arc-hud__step:empty {
@@ -223,8 +223,12 @@
 .arc-hud__prompts {
   position: absolute;
   left: 50%;
-  bottom: 24vh;
+  /* Above the caption stack: mission-ui publishes the stack's top edge as --arc-caps-top, so two
+     long lines at the largest size never cover a notice (L-47). */
+  bottom: max(27vh, calc(var(--arc-caps-top, 0px) + 0.8em));
   transform: translateX(-50%);
+  /* Stops short of the objectives panel (it starts near 65vw), so a raised notice never lands on it. */
+  max-width: 28vw;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -287,7 +291,8 @@
   position: absolute;
   left: 2.4vw;
   bottom: 1.6vh;
-  width: 11em;
+  /* The head text grows with the caption size, so the column does too. */
+  width: calc(11em * var(--hud-caption-scale, 1));
   display: flex;
   flex-direction: column;
   gap: 0.45em;
@@ -300,6 +305,8 @@
 }
 .arc-hud__meterhead {
   display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.6em;
   justify-content: space-between;
   align-items: baseline;
   font-size: calc(0.78em * var(--hud-caption-scale, 1));

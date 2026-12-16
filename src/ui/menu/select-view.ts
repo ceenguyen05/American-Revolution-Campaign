@@ -1,9 +1,11 @@
 /**
  * Mission select view (UI-02a): a timeline grouped by Act over `buildSelectModel`. It only
- * draws and reports clicks; the model decides what is playable. The illustrated period map of
- * the Polish phase replaces this view and reads the same model (ADR 0014 D-28).
+ * draws and reports clicks; the model decides what is playable. The period map (ADR 0014 D-28,
+ * `map-view.ts`) is the second view over the same model: a Timeline and Map switch in the header,
+ * the choice kept for next time.
  */
 import type { ActGroup, MissionRow, SelectModel } from './select-model';
+import { createMissionMap, type MissionMapHandle } from './map-view';
 import './menu.css';
 
 export interface MissionSelectOptions {
@@ -15,7 +17,14 @@ export interface MissionSelectOptions {
   /** The player pressed History Notes on a row that has notes (UI-05). Without it no button shows. */
   onNotes?(missionId: string): void;
   onBack(): void;
+  /** The view to open first; default is the one saved last time, else the timeline. */
+  view?: SelectViewId;
 }
+
+export type SelectViewId = 'timeline' | 'map';
+
+/** Where the chosen view is kept between visits. */
+export const SELECT_VIEW_KEY = 'arc.select.view';
 
 export interface MissionSelectHandle {
   readonly element: HTMLElement;
@@ -119,6 +128,23 @@ function actElement(
   return section;
 }
 
+/** The saved view; storage may be missing or blocked, so any failure means the timeline. */
+function readView(doc: Document): SelectViewId {
+  try {
+    return doc.defaultView?.localStorage.getItem(SELECT_VIEW_KEY) === 'map' ? 'map' : 'timeline';
+  } catch {
+    return 'timeline';
+  }
+}
+
+function writeView(doc: Document, id: SelectViewId): void {
+  try {
+    doc.defaultView?.localStorage.setItem(SELECT_VIEW_KEY, id);
+  } catch {
+    // Blocked storage: the choice lasts for this visit only.
+  }
+}
+
 export function createMissionSelect(options: MissionSelectOptions): MissionSelectHandle {
   const doc = options.doc ?? document;
   const element = make(doc, 'section', 'arc-sel');
@@ -133,24 +159,78 @@ export function createMissionSelect(options: MissionSelectOptions): MissionSelec
   head.append(make(doc, 'h1', 'arc-sel__heading', 'Campaign'), back);
   const scroller = make(doc, 'div', 'arc-sel__scroll');
   scroller.tabIndex = -1;
-  element.append(head, scroller);
+  const mapHost = make(doc, 'div', 'arc-sel__scroll arc-sel__map');
+  mapHost.hidden = true;
+  /** Only the view on show is in the page, so a test id (and a screen reader) meets each mission once. */
+  let map: MissionMapHandle | null = null;
+
+  // Timeline and Map: two buttons, one pressed.
+  const views = make(doc, 'div', 'arc-sel__views');
+  views.setAttribute('role', 'group');
+  views.setAttribute('aria-label', 'View');
+  const viewButtons = new Map<SelectViewId, HTMLButtonElement>();
+  for (const [id, label] of [
+    ['timeline', 'Timeline'],
+    ['map', 'Map'],
+  ] as const) {
+    const b = make(doc, 'button', 'arc-btn arc-btn--quiet arc-sel__view', label);
+    b.type = 'button';
+    b.dataset['testid'] = `select-view-${id}`;
+    b.addEventListener('click', () => show(id));
+    viewButtons.set(id, b);
+    views.append(b);
+  }
+  head.insertBefore(views, back);
+  element.append(head, scroller, mapHost);
+
+  let current: SelectViewId = options.view ?? readView(doc);
+  function show(id: SelectViewId): void {
+    current = id;
+    writeView(doc, id);
+    scroller.hidden = id !== 'timeline';
+    mapHost.hidden = id !== 'map';
+    if (id === 'map') {
+      scroller.replaceChildren();
+      map ??= createMissionMap({
+        doc,
+        model: options.model,
+        onPlay: options.onPlay,
+        ...(options.onNotes ? { onNotes: options.onNotes } : {}),
+      });
+      mapHost.replaceChildren(map.element);
+    } else {
+      map?.dispose();
+      map = null;
+    }
+    for (const [vid, b] of viewButtons) b.setAttribute('aria-pressed', String(vid === id));
+    element.dataset['view'] = id;
+    refresh();
+  }
 
   let disposed = false;
-  const refresh = (): void => {
+  function refresh(): void {
     if (disposed) return;
+    if (current === 'map') {
+      map?.refresh();
+      return;
+    }
     const model = options.model();
     const keep = scroller.scrollTop;
     scroller.replaceChildren(
       ...model.acts.map((g) => actElement(doc, g, options.onPlay, options.onNotes)),
     );
     scroller.scrollTop = keep;
-  };
-  refresh();
+  }
+  show(current);
 
   return {
     element,
     refresh,
     focusNext() {
+      if (current === 'map') {
+        map?.focusNext();
+        return;
+      }
       const next = options.model().next;
       const li = next ? scroller.querySelector<HTMLElement>(`[data-id="${next.id}"]`) : null;
       // Play is the main action; History Notes must not take the first focus.
@@ -162,6 +242,7 @@ export function createMissionSelect(options: MissionSelectOptions): MissionSelec
     },
     dispose() {
       disposed = true;
+      map?.dispose();
       element.remove();
     },
   };

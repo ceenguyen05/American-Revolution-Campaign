@@ -51,6 +51,20 @@ export function oarPivots(
   return out;
 }
 
+/**
+ * One glb cache per renderer and tier, so a stage swap or restore reuses the loaded boats. A new
+ * cache per load would read the glbs again and never dispose the earlier copies.
+ */
+const caches = new WeakMap<RenderSystem, Map<TierId, KitModels>>();
+function boatModels(ctx: { render: RenderSystem; tier: TierId }): KitModels {
+  let byTier = caches.get(ctx.render);
+  if (!byTier) caches.set(ctx.render, (byTier = new Map()));
+  let models = byTier.get(ctx.tier);
+  if (!models)
+    byTier.set(ctx.tier, (models = new KitModels(ctx.render.gpu, getPackLoader(), ctx.tier)));
+  return models;
+}
+
 /** The kit hull and oar for a profile, or null (no kit entry, kit not loaded, glb failed). */
 export async function loadBoatKit(
   profile: BoatProfile,
@@ -75,7 +89,7 @@ export async function loadBoatKitFactory(
   const oar: KitAsset | undefined = catalog.get(ids.oar);
   if (!hull || !oar) return null;
   try {
-    const models = new KitModels(ctx.render.gpu, getPackLoader(), ctx.tier);
+    const models = boatModels(ctx);
     const [hullScene, oarScene] = await Promise.all([
       models.scene(hull.glb),
       models.scene(oar.glb),

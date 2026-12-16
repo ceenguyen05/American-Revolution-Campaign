@@ -136,6 +136,9 @@ export class GunBattery {
   /** Touch-offs so far. */
   fires = 0;
   private steps = 0;
+  /** First man and head count last scanned: a restore or stage swap rebuilds the men. */
+  private firstMan: NpcAgent | undefined;
+  private manCount = -1;
   private readonly seen: string[] = [];
   private readonly crowd: GunPiece[] = [];
 
@@ -168,7 +171,14 @@ export class GunBattery {
 
   /** One fixed step after the NPC world's. `vx`, `vz`: where the viewer stands. */
   step(dt: number, vx: number, vz: number): void {
-    if (this.steps % REBIND_STEPS === 0) this.rebind();
+    const agents = this.world.agents;
+    // A rebuilt world (restore, stage swap) holds new men: take them up at once, not at the next scan.
+    const rebuilt = agents[0] !== this.firstMan || agents.length !== this.manCount;
+    if (rebuilt || this.steps % REBIND_STEPS === 0) {
+      this.firstMan = agents[0];
+      this.manCount = agents.length;
+      this.rebind();
+    }
     this.steps++;
     for (const p of this.pieces) {
       const dx = p.site.x - vx;
@@ -325,7 +335,9 @@ export class GunBattery {
       if (d < near) near = d;
     }
     const want: DrillVariant =
-      near <= CANISTER_RANGE || (v === 'canister' && near <= CANISTER_RELEASE) ? 'canister' : p.base;
+      near <= CANISTER_RANGE || (v === 'canister' && near <= CANISTER_RELEASE)
+        ? 'canister'
+        : p.base;
     if (want === v) return;
     p.drill.setVariant(want);
   }

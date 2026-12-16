@@ -129,8 +129,9 @@ export const PRESETS: Readonly<Record<PresetId, QualityPreset>> = {
     label: 'High',
     requiresWebGPU: false,
     outputHeight: 1080,
-    resolutionScale: 1,
-    dynamicResolution: { min: 0.67, max: 1, targetMs: 16.7 },
+    // TAAU (pipeline.ts): the scene renders at this fraction of the output and is reconstructed to full size.
+    resolutionScale: 0.75,
+    dynamicResolution: { min: 0.5, max: 1, targetMs: 16.7 },
     antiAliasing: 'taau',
     hdrTargets: true,
     shadows: { mapSize: 2048, cascades: 3, distance: 250, npcCastDistance: 60 },

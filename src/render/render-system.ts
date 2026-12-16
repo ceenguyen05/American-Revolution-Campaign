@@ -10,6 +10,10 @@ import {
   DepthTexture,
   PerspectiveCamera,
   Scene,
+  type BufferGeometry,
+  type Mesh,
+  type Object3D,
+  type Texture,
   type TextureNode,
   type WebGPURenderer,
 } from 'three/webgpu';
@@ -29,9 +33,15 @@ import {
   type ConditionState,
   type ParticleLayer,
   type PostPipeline,
+  bloomTune,
 } from './pipeline';
 import { createRenderer, type ActiveBackend } from './renderer';
 import { installAsyncPipelines, type AsyncPipelines } from './async-pipelines';
+import { tierForSize } from '../core/assets/pack-format';
+import { freezeStatic, thawStatic } from './freeze-static';
+import { setPackRenderer } from './pack-gltf';
+import { batchStatic, type StaticBatch } from './static-batch';
+import { setTextureAnisotropy } from './texture-filter';
 import { SkyRig } from './sky';
 import { DEFAULT_LATITUDE, sunPosition } from './sun';
 
@@ -102,6 +112,20 @@ const WARM_TIMEOUT_MS = 4000;
  */
 export const COMPILE_TIMEOUT_MS = 12_000;
 
+/**
+ * What the renderer's own tracking (textures, vertex and index buffers) may hold, MB, per preset.
+ * Measured at a mission start (M11, WebGL2): Low 82, Medium 139, High 169. A mission that passes it
+ * logs one warning (a leak across a stage swap, or a pack at the wrong tier shows here first).
+ */
+export const GPU_BUDGET_MB: Readonly<Record<string, number>> = {
+  low: 160,
+  medium: 260,
+  high: 420,
+  ultra: 640,
+};
+
+const mb = (bytes: number | undefined): number => Math.round(((bytes ?? 0) / 1048576) * 10) / 10;
+
 export class RenderSystem {
   readonly scene = new Scene();
   readonly camera: PerspectiveCamera;
@@ -137,9 +161,12 @@ export class RenderSystem {
   private lastDraws = 0;
   private lastTriangles = 0;
   private fxaaOn = true;
+  /** The sharpen pass after temporal AA (Medium and up); `xp=nosharpen` or the Post panel switches it off. */
+  private sharpenOn = !XP.includes('nosharpen');
   private gradeValue: GradeParams | null = null;
   private exposureEV = 0;
   private readonly disposers: Array<() => void> = [];
+  private overBudget = false;
   private readonly preRender = new Map<string, (camera: PerspectiveCamera) => void>();
   private readonly statSources = new Map<string, () => Record<string, unknown>>();
   private panelDisposer: (() => void) | null = null;
@@ -442,6 +469,11 @@ export class RenderSystem {
       features: this.post?.features ?? [],
       scale: this.dynres.scale,
       internal: c ? `${c.width}x${c.height}` : null,
+      // TAAU: the canvas is the output size; the scene pass renders at `scale` of it.
+      upscaling: this.post?.upscaling ?? false,
+      sceneInternal: c
+        ? `${Math.floor(c.width * (this.post?.upscaling ? this.dynres.scale : 1))}x${Math.floor(c.height * (this.post?.upscaling ? this.dynres.scale : 1))}`
+        : null,
       drawCalls: this.lastDraws,
       triangles: this.lastTriangles,
       // GPU resources the renderer holds now (a stage swap that leaks shows as growth here).
@@ -449,12 +481,21 @@ export class RenderSystem {
         ? {
             geometries: this.renderer.info.memory.geometries,
             textures: this.renderer.info.memory.textures,
+            // Bytes the renderer tracks (textures, vertex and index buffers), in MB.
+            texturesMB: mb(this.renderer.info.memory.texturesSize),
+            buffersMB: mb(
+              (this.renderer.info.memory.attributesSize ?? 0) +
+                (this.renderer.info.memory.indexAttributesSize ?? 0),
+            ),
+            totalMB: mb(this.renderer.info.memory.total),
           }
         : null,
       framesRendered: this.framesRendered,
       rendererErrors: log.errorCount('renderer'),
       deviceLosses: this.deviceLosses,
       gpuMs: this.gpuMs,
+      /** Smoothed CPU time of one engine frame (sim, render submit), ms. */
+      cpuMs: Math.round(this.engine.stats.cpuMs * 100) / 100,
       cameraOverride: this.cameras.state(),
       asyncCompile: this.asyncPipelines
         ? {
@@ -512,6 +553,14 @@ export class RenderSystem {
       this.handleDeviceLost({ api: info.api, message: info.message });
     this.renderer = renderer;
     this.backend = backend;
+    // Pack textures: Low keeps the default (1); Medium and up take the preset's level, within the device limit.
+    setTextureAnisotropy(
+      this.options.preset.id === 'low' || XP.includes('noaniso')
+        ? 1
+        : Math.min(this.options.preset.anisotropy, renderer.getMaxAnisotropy()),
+    );
+    // Background pack loads that have no renderer of their own (the horse kit) read KTX2 through this one.
+    setPackRenderer(renderer, tierForSize(Math.min(this.options.preset.textureTier, 1024)));
     this.asyncPipelines = installAsyncPipelines(renderer);
     this.syncFrames = 1;
     if (!this.asyncPipelines) log.info('async pipeline compile unavailable in this three build');
@@ -527,6 +576,7 @@ export class RenderSystem {
   }
 
   private teardownRenderer(): void {
+    setPackRenderer(null);
     try {
       this.post?.dispose();
     } catch (error) {
@@ -566,7 +616,11 @@ export class RenderSystem {
     if (!r) return;
     const h = Math.max(1, this.options.host.clientHeight || window.innerHeight);
     const base = Math.min(window.devicePixelRatio || 1, this.options.preset.outputHeight / h);
-    r.setPixelRatio(base * this.dynres.scale);
+    // TAAU (High, Ultra): the canvas stays at the output size and only the scene pass shrinks.
+    if (this.post?.upscaling) {
+      r.setPixelRatio(base);
+      this.post.setRenderScale(this.dynres.scale);
+    } else r.setPixelRatio(base * this.dynres.scale);
   }
 
   /**
@@ -607,6 +661,7 @@ export class RenderSystem {
     }
     if (this.syncFrames > 0) this.syncFrames--;
     this.framesRendered++;
+    if (this.framesRendered % 240 === 0) this.checkGpuBudget();
     const info = this.renderer.info.render;
     this.lastDraws = info.drawCalls;
     this.lastTriangles = info.triangles;
@@ -629,9 +684,142 @@ export class RenderSystem {
    * Profiling aid (`render diag`): `'list'` names the scene's top-level children, `'shadow', 0|1`
    * switches the shadow pass, `'hide', 'name:0|1'` shows or hides every child with that name or type.
    */
+  /**
+   * Dispose audit: what the scene still references against what the renderer holds. A renderer
+   * count far above the scene's means geometries or textures were dropped without dispose().
+   */
+  private auditResources(): Record<string, number> {
+    const geometries = new Set<unknown>();
+    const materials = new Set<unknown>();
+    const textures = new Set<unknown>();
+    this.scene.traverse((o) => {
+      const m = o as { geometry?: unknown; material?: unknown };
+      if (m.geometry) geometries.add(m.geometry);
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+        if (!mat) continue;
+        materials.add(mat);
+        for (const v of Object.values(mat as Record<string, unknown>))
+          if (v && (v as { isTexture?: boolean }).isTexture) textures.add(v);
+      }
+    });
+    const info = this.renderer?.info.memory;
+    return {
+      sceneGeometries: geometries.size,
+      sceneMaterials: materials.size,
+      sceneTextures: textures.size,
+      gpuGeometries: info?.geometries ?? 0,
+      gpuTextures: info?.textures ?? 0,
+    };
+  }
+
+  private watched: Map<BufferGeometry, { disposed: boolean }> | null = null;
+  private watchedTextures: Map<Texture, { disposed: boolean; from?: string[] }> | null = null;
+
+  /**
+   * Debug: `render diag watch` starts recording every geometry the renderer uploads from then on;
+   * `render diag watch report` (or `reap`, which also disposes them) lists the ones that were never disposed and are no longer in the
+   * scene (leaks), grouped by shape. It wraps a private renderer method, so it is a probe tool only.
+   */
+  private watchGeometries(report: boolean, reap = false): unknown {
+    const geoms = (
+      this.renderer as unknown as {
+        _geometries?: { initGeometry: (g: BufferGeometry) => void };
+      } | null
+    )?._geometries;
+    if (!geoms) return null;
+    if (!report) {
+      if (!this.watched) {
+        const seen = new Map<BufferGeometry, { disposed: boolean }>();
+        this.watched = seen;
+        const seenTex = new Map<Texture, { disposed: boolean; from?: string[] }>();
+        this.watchedTextures = seenTex;
+        const info = this.renderer?.info as unknown as { createTexture: (t: Texture) => void };
+        const createTexture = info.createTexture.bind(info);
+        info.createTexture = (tex: Texture): void => {
+          const entry = { disposed: false, from: new Error().stack?.split('\n').slice(2, 14) };
+          seenTex.set(tex, entry);
+          tex.addEventListener('dispose', () => (entry.disposed = true));
+          createTexture(tex);
+        };
+        const init = geoms.initGeometry.bind(geoms);
+        geoms.initGeometry = (g: BufferGeometry): void => {
+          const entry = { disposed: false };
+          seen.set(g, entry);
+          g.addEventListener('dispose', () => (entry.disposed = true));
+          init(g);
+        };
+      }
+      return this.watched.size;
+    }
+    const inScene = new Set<unknown>();
+    this.scene.traverse((o) => {
+      const g = (o as { geometry?: unknown }).geometry;
+      if (g) inScene.add(g);
+    });
+    const sceneTextures = new Set<unknown>();
+    this.scene.traverse((o) => {
+      const m = (o as { material?: unknown }).material;
+      for (const mat of Array.isArray(m) ? m : [m])
+        if (mat)
+          for (const v of Object.values(mat as Record<string, unknown>))
+            if (v && (v as { isTexture?: boolean }).isTexture) sceneTextures.add(v);
+    });
+    const texGroups = new Map<string, number>();
+    const texFrom = new Map<string, string[]>();
+    let texOrphans = 0;
+    for (const [tx, e] of this.watchedTextures ?? []) {
+      if (e.disposed || sceneTextures.has(tx)) continue;
+      texOrphans++;
+      const img = tx.image as { width?: number; height?: number } | null;
+      const key = `${tx.constructor.name} ${tx.name || '-'} ${img?.width ?? 0}x${img?.height ?? 0} ${tx.isRenderTargetTexture ? 'rt' : ''}`;
+      texGroups.set(key, (texGroups.get(key) ?? 0) + 1);
+      // One creation stack per group (readable in a `--minify false` build).
+      if (e.from && !texFrom.has(key))
+        texFrom.set(
+          key,
+          e.from.map((l) => l.trim()),
+        );
+    }
+    const groups = new Map<string, number>();
+    let orphans = 0;
+    for (const [g, e] of this.watched ?? []) {
+      if (e.disposed || inScene.has(g)) continue;
+      orphans++;
+      if (reap) g.dispose();
+      const key = `${g.type} ${g.name || '-'} ${g.getAttribute('position')?.count ?? 0}v ${g.index?.count ?? 0}i ${Object.keys(g.attributes).join('+')}`;
+      groups.set(key, (groups.get(key) ?? 0) + 1);
+    }
+    return {
+      watched: this.watched?.size ?? 0,
+      orphans,
+      textureOrphans: texOrphans,
+      textureTop: [...texGroups.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12),
+      textureFrom: Object.fromEntries(texFrom),
+      top: [...groups.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15),
+    };
+  }
+
+  /** One warning when the renderer holds more than the preset's budget (see GPU_BUDGET_MB). */
+  private checkGpuBudget(): void {
+    const total = mb(this.renderer?.info.memory.total);
+    const budget = GPU_BUDGET_MB[this.options.preset.id];
+    if (!this.overBudget && budget !== undefined && total > budget) {
+      this.overBudget = true;
+      log.warn(
+        `renderer memory ${total} MB is over the ${this.options.preset.label} budget of ${budget} MB`,
+      );
+    }
+  }
+
+  private diagBatch: StaticBatch | null = null;
+  private diagBatchHidden: Object3D[] = [];
+
   private diag(what: unknown, value: unknown): unknown {
     if (what === 'list')
       return this.scene.children.map((c) => `${c.name || c.type}:${c.children.length}`);
+    if (what === 'audit') return this.auditResources();
+    if (what === 'watch')
+      return this.watchGeometries(value === 'report' || value === 'reap', value === 'reap');
     if (what === 'shadow' && this.renderer) {
       this.renderer.shadowMap.enabled = value !== 0;
       return this.renderer.shadowMap.enabled;
@@ -650,6 +838,112 @@ export class RenderSystem {
         });
       }
       return n;
+    }
+    if (what === 'tree') {
+      // `render diag tree <group>`: the children of a top-level group (name, type, meshes under it).
+      const group = this.scene.children.find((c) => (c.name || c.type) === String(value));
+      return (group?.children ?? []).map((c, i) => {
+        let meshes = 0;
+        c.traverse((o) => {
+          if ((o as { isMesh?: boolean }).isMesh) meshes++;
+        });
+        return `${i} ${c.name || c.type} ${meshes}`;
+      });
+    }
+    if (what === 'matrixcost') {
+      // `render diag matrixcost`: ms for one `scene.updateMatrixWorld()` as the frame does it, and the node count.
+      let nodes = 0;
+      this.scene.traverse(() => nodes++);
+      const t0 = performance.now();
+      for (let i = 0; i < 100; i++) this.scene.updateMatrixWorld();
+      return { ms: Math.round(((performance.now() - t0) / 100) * 1000) / 1000, nodes };
+    }
+    if (what === 'batch') {
+      // `render diag batch <group>:<name prefix>` merges the visible children whose name starts with the
+      // prefix into per-material meshes (static-batch.ts) and hides them; `batch off` undoes it.
+      this.diagBatch?.dispose();
+      for (const o of this.diagBatchHidden) o.visible = true;
+      this.diagBatchHidden = [];
+      this.diagBatch = null;
+      if (value === 'off') return 'off';
+      const [name, prefix, cellM] = String(value).split(':');
+      const parent = this.scene.children.find((c) => (c.name || c.type) === name);
+      const roots = (parent?.children ?? []).filter(
+        (c) => c.visible && c.name.startsWith(prefix ?? ''),
+      );
+      const batch = batchStatic(roots, Number(cellM) || undefined);
+      for (const r of roots) r.visible = false;
+      this.diagBatchHidden = roots;
+      this.diagBatch = batch;
+      this.scene.add(batch.group);
+      return {
+        roots: roots.length,
+        sources: batch.sources,
+        merged: batch.merged,
+        skipped: batch.skipped,
+      };
+    }
+    if (what === 'meshes') {
+      // `render diag meshes <name prefix>`: the visible meshes (name, triangles) of each matching top-level group.
+      const out: string[] = [];
+      for (const c of this.scene.children) {
+        if (!(c.name || c.type).startsWith(String(value))) continue;
+        const parts: string[] = [];
+        c.traverseVisible((o) => {
+          const m = o as Mesh;
+          if (m.isMesh !== true) return;
+          const g = m.geometry;
+          const map = (m.material as { map?: Texture | null }).map?.name;
+          const tris = Math.round((g.index?.count ?? g.getAttribute('position').count) / 3);
+          parts.push(`${m.name}:${tris}${map ? `:${map}` : ''}`);
+        });
+        out.push(
+          `${c.name} @${c.position.x.toFixed(0)},${c.position.z.toFixed(0)} ${parts.join(' ')}`,
+        );
+      }
+      return out;
+    }
+    if (what === 'bloom') {
+      // `render diag bloom <knee>:<cap>:<strength>`: tries the bloom window live (Medium and up).
+      const [knee, cap, strength] = String(value).split(':').map(Number);
+      if (knee! >= 0) bloomTune.knee.value = knee!;
+      if (cap! >= 0) bloomTune.cap.value = cap!;
+      if (strength! >= 0 && bloomTune.strength) bloomTune.strength.value = strength!;
+      return {
+        knee: bloomTune.knee.value,
+        cap: bloomTune.cap.value,
+        strength: bloomTune.strength?.value,
+      };
+    }
+    if (what === 'edgehaze') {
+      // `render diag edgehaze <width>:<near>:<full>:<strength>`: tries the map-edge haze live.
+      const [width, near, full, strength] = String(value).split(':').map(Number);
+      const u = this.sky.edgeHaze;
+      if (width! > 0) u.width.value = width!;
+      if (near! >= 0) u.near.value = near!;
+      if (full! > 0) u.full.value = full!;
+      if (strength! >= 0) u.strength.value = strength!;
+      return {
+        width: u.width.value,
+        near: u.near.value,
+        full: u.full.value,
+        strength: u.strength.value,
+      };
+    }
+    if (what === 'freeze') {
+      // `render diag freeze <group>:<0|1>`: freezes (1) or thaws (0) every transform under a top-level group.
+      const [name, flag] = String(value).split(':');
+      const group = this.scene.children.find((c) => (c.name || c.type) === name);
+      if (!group) return 0;
+      return flag === '0' ? thawStatic(group) : freezeStatic(group);
+    }
+    if (what === 'hidechild') {
+      // `render diag hidechild <group>:<index>:<0|1>`: shows or hides one child of a top-level group.
+      const [name, index, flag] = String(value).split(':');
+      const group = this.scene.children.find((c) => (c.name || c.type) === name);
+      const child = group?.children[Number(index)];
+      if (child) child.visible = flag !== '0';
+      return child !== undefined;
     }
     if (what === 'hide') {
       const [name, flag] = String(value).split(':');
@@ -712,6 +1006,7 @@ export class RenderSystem {
     this.post?.dispose();
     this.post = this.makePipeline(this.renderer);
     this.post.setGrade(this.gradeValue);
+    this.applyScale();
     this.syncFrames = 1;
   }
 
@@ -735,7 +1030,19 @@ export class RenderSystem {
         antiAliasing: XP.includes('fxaaonly') ? 'fxaa' : preset.antiAliasing,
       };
     }
-    return buildPipeline(renderer, this.scene, this.camera, preset, { fxaa: this.fxaaOn }, layer);
+    return buildPipeline(
+      renderer,
+      this.scene,
+      this.camera,
+      preset,
+      {
+        fxaa: this.fxaaOn,
+        sharpen: this.sharpenOn,
+        taau: !XP.includes('notaau'),
+        renderScale: this.dynres.scale,
+      },
+      layer,
+    );
   }
 
   private timestampPending = false;
@@ -854,6 +1161,14 @@ export class RenderSystem {
         () => this.fxaaOn,
         (v) => {
           this.fxaaOn = v;
+          this.rebuildPipeline();
+        },
+      );
+      post.toggle(
+        'sharpen (traa)',
+        () => this.sharpenOn,
+        (v) => {
+          this.sharpenOn = v;
           this.rebuildPipeline();
         },
       );

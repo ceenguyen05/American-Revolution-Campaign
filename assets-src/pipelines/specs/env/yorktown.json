@@ -482,6 +482,11 @@
    }
   },
   "ys_tobacco_barn": {
+   "battens": {
+    "pitch": 0.55,
+    "w": 0.08
+   },
+   "rafterTails": true,
    "kind": "house",
    "budget": "barn",
    "set": "yorktown",
@@ -531,6 +536,11 @@
    }
   },
   "ys_barn": {
+   "battens": {
+    "pitch": 0.55,
+    "w": 0.08
+   },
+   "rafterTails": true,
    "kind": "house",
    "budget": "barn",
    "set": "yorktown",
@@ -580,6 +590,11 @@
    }
   },
   "ys_outbuilding": {
+   "battens": {
+    "pitch": 0.55,
+    "w": 0.08
+   },
+   "rafterTails": true,
    "kind": "house",
    "budget": "barn",
    "set": "yorktown",

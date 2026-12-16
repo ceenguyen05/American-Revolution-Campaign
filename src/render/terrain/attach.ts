@@ -10,7 +10,9 @@ import type { Terrain } from './terrain';
 export function attachTerrain(engine: Engine, render: RenderSystem, terrain: Terrain): () => void {
   render.scene.add(terrain.mesh);
   const disposers = [
-    render.addPreRender('terrain', (camera) => terrain.update(camera)),
+    render.addPreRender('terrain', (camera) =>
+      terrain.update(camera, render.sky.shadowFootprint()),
+    ),
     render.addStats('terrain', () => {
       const s = terrain.stats();
       return {
@@ -21,6 +23,7 @@ export function attachTerrain(engine: Engine, render: RenderSystem, terrain: Ter
         gridQuads: s.gridQuads,
         pixelError: s.pixelError,
         selectMs: s.selectMs,
+        shadowTriangles: terrain.shadowTriangles,
       };
     }),
     engine.debug.register('Terrain', (ui) => {

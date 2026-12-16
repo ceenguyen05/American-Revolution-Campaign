@@ -93,6 +93,7 @@ async function main() {
   const outputs = [];
   try {
     for (const [id, f] of Object.entries(spec.fabrics)) {
+      if (f.procedural) continue; // built by its own step (71b_tartan_texture.mjs)
       const src = (m) => path.join(RAW_DIR, 'polyhaven', f.source, `${f.source}_${m}_2k.jpg`);
       const albedo = await neutralAlbedo(sharp, src('diff'), f.albedo ?? {});
       const maps = {

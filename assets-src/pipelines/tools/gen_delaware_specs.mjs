@@ -12,7 +12,7 @@ const SPECS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'spe
 const SET = 'delaware';
 const snowRoof = (o = {}) => ({ mat: 'snow', thick: 0.1, eave: 0.38, rake: 0.28, ...o });
 const bays = (n, a, b) => Array.from({ length: n }, (_, i) => +(a + ((b - a) * i) / (n - 1)).toFixed(3));
-const house = (o) => ({ kind: 'house', budget: 'building', set: SET, lods: 3, trim: 'lime_white', cornerBoards: false, ...o });
+const house = (o) => ({ ...(o.budget === 'barn' && String(o.wall).startsWith('boards') ? { battens: { pitch: 0.55, w: 0.08 }, rafterTails: true } : {}), kind: 'house', budget: 'building', set: SET, lods: 3, trim: 'lime_white', cornerBoards: false, ...o });
 const assets = {
   de_stone_house_a: house({
     title: 'Georgian stone house, five bays, two and a half storeys, snow on the roof (Trenton town house, design estimate)',

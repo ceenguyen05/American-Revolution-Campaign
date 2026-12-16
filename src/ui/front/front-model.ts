@@ -351,6 +351,16 @@ export function creditsTree(
     );
   }
 
+  if (credits.soundEffects.rows.length > 0) {
+    const t = columns(credits.soundEffects, credits.soundEffects.headers);
+    out.push(
+      section('credits-sound', 'Sound effects', [
+        ...introNodes(credits.soundEffects),
+        table(t.headers, cellRows(t.rows), 'Sound effects'),
+      ]),
+    );
+  }
+
   if (credits.native.rows.length > 0) {
     const t = columns(credits.native, credits.native.headers);
     out.push(

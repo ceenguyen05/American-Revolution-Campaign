@@ -270,6 +270,7 @@
    "seed": 439
   },
   "pr_flour_stack_a": {
+   "buildScript": "69_props_detail_build.py",
    "kind": "flourstack",
    "budget": "flourstack",
    "set": "props",
@@ -279,6 +280,7 @@
    "seed": 441
   },
   "pr_flour_stack_b": {
+   "buildScript": "69_props_detail_build.py",
    "kind": "flourstack",
    "budget": "flourstack",
    "set": "props",
@@ -296,6 +298,7 @@
    "seed": 449
   },
   "pr_flour_pack": {
+   "buildScript": "69_props_detail_build.py",
    "kind": "flourpack",
    "budget": "flourpack",
    "set": "props",

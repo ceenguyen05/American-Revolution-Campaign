@@ -285,6 +285,7 @@ export async function bootMission(options: MissionBootOptions): Promise<MissionP
   // Settings that act on the running mission: captions, crouch, HUD switches, then the pause menu.
   const wire = await import('./settings-wire');
   wire.wireHudSettings(settings);
+  wire.wireDisplaySettings(settings);
   wire.wireMissionSettings(settings, {
     ui,
     player: scene.player,

@@ -19,7 +19,7 @@
 //
 // Usage: node assets-src/pipelines/72_optimize_outfit.mjs --id male-civilian-farmer
 
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ASSETS_SRC, SPECS_DIR, describeOutput, log, markDone, readJson, rel } from './common/state.mjs';
 import { loadGltfSdk } from './common/tools.mjs';
@@ -147,6 +147,9 @@ async function main() {
   const budget = { ...budgets.outfits[outfit.budgetTier], ...budgetOverride };
   const charBudget = budgets.characters[outfit.budgetTier];
   const fabricLib = readJson(path.join(ASSETS_SRC, 'out', 'shared', 'fabric', 'fabric.json'));
+  // procedural fabrics with their own asset key (wool_tartan in shared/fabric_tartan: base colour only, normal and orm reused from `slots`)
+  const tartanLib = path.join(ASSETS_SRC, 'out', 'shared', 'fabric_tartan', 'fabric.json');
+  if (existsSync(tartanLib)) Object.assign(fabricLib.fabrics, readJson(tartanLib).fabrics);
   const charReport = readJson(path.join(ASSETS_SRC, 'out', 'characters', cid, `${cid}.budget.json`));
   const inGlb = path.join(ASSETS_SRC, 'work', 'outfits', id, `${cid}.export.glb`);
   const outDir = path.join(ASSETS_SRC, 'out', 'outfits', id, cid);
@@ -181,6 +184,31 @@ async function main() {
   }
   const mergedSkins = mergeSkins(root);
   const reparented = reparentSkinnedMeshes(root);
+  // Art pass 2026-12-16: `mergeParts` {"wings": "coat"}: a small overlay part is appended to the mesh of a part that shares its material
+  // (same skin), so it adds no draw call of its own. The part's nodes vanish from the glb; the pool manifest is read from the result.
+  for (const [srcPart, dstPart] of Object.entries(outfit.mergeParts ?? {})) {
+    for (const srcNode of root.listNodes().filter((n) => n.getName().endsWith(`_${srcPart}`) && n.getMesh())) {
+      const lod = /_(LOD\d+)_/.exec(srcNode.getName())?.[1];
+      const dstNode = root.listNodes().find((n) => n.getName() === srcNode.getName().replace(new RegExp(`_${srcPart}$`), `_${dstPart}`) && n.getMesh());
+      if (!lod || !dstNode) throw new Error(`mergeParts ${srcPart} -> ${dstPart}: no target for ${srcNode.getName()}`);
+      const sp = srcNode.getMesh().listPrimitives()[0], dp = dstNode.getMesh().listPrimitives().find((p) => p.getMaterial() === sp.getMaterial());
+      if (!dp) throw new Error(`mergeParts ${srcPart} -> ${dstPart}: no primitive with the same material in ${dstNode.getName()}`);
+      const base = dp.getAttribute('POSITION').getCount();
+      for (const sem of dp.listSemantics()) {
+        const a = dp.getAttribute(sem), b = sp.getAttribute(sem);
+        if (!b) throw new Error(`mergeParts: ${srcNode.getName()} lacks ${sem}`);
+        const arr = new (a.getArray().constructor)(a.getArray().length + b.getArray().length);
+        arr.set(a.getArray(), 0); arr.set(b.getArray(), a.getArray().length);
+        a.setArray(arr);
+      }
+      const ia = dp.getIndices(), ib = sp.getIndices();
+      const idx = new Uint32Array(ia.getCount() + ib.getCount());
+      idx.set(ia.getArray(), 0);
+      for (let i = 0; i < ib.getCount(); i++) idx[ia.getCount() + i] = ib.getArray()[i] + base;
+      ia.setArray(idx);
+      srcNode.dispose();
+    }
+  }
 
   // Bodies: drop head triangles, strip morphs, placeholder skin material.
   const heads = [];
@@ -213,10 +241,14 @@ async function main() {
   }
   const texCache = new Map();
   const texture = (fabric, slot) => {
-    const key = `${fabric}_${slot}`;
+    const own = fabricLib.fabrics[fabric];
+    const reuse = own?.slots?.[slot];  // a fabric may borrow a slot from another one (wool_tartan: normal, orm)
+    const key = `${reuse ?? fabric}_${slot}`;
     if (!texCache.has(key)) {
-      const file = path.join(fabricDir, 'tex', '1k', `${key}.ktx2`);
-      texCache.set(key, doc.createTexture(key).setImage(readFileSync(file)).setMimeType('image/ktx2').setURI(`${relFabric}/tex/1k/${key}.ktx2`));
+      const dir = reuse ? fabricDir : path.join(ASSETS_SRC, 'out', 'shared', own?.dir ?? 'fabric');
+      const file = path.join(dir, 'tex', '1k', `${key}.ktx2`);
+      const rdir = path.relative(outDir, dir).split(path.sep).join('/');
+      texCache.set(key, doc.createTexture(key).setImage(readFileSync(file)).setMimeType('image/ktx2').setURI(`${rdir}/tex/1k/${key}.ktx2`));
     }
     return texCache.get(key);
   };

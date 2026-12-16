@@ -374,11 +374,19 @@ describe('credits', () => {
       'bitECS',
       'lil-gui',
       'Vite',
+      'Basis',
+      'meshoptimizer',
+      'ktx-parse',
+      'zstddec',
     ]);
     expect(credits.libraries.rows.map((r) => r[2])).toEqual([
       'MIT',
       'Apache-2.0',
       'MPL-2.0',
+      'MIT',
+      'MIT',
+      'Apache-2.0',
+      'MIT',
       'MIT',
       'MIT',
     ]);
@@ -404,6 +412,7 @@ describe('credits', () => {
     expect(idsOf(tree)).toEqual([
       'credits-music',
       'credits-assets',
+      'credits-sound',
       'credits-native-sources',
       'credits-libraries',
       'credits-history',
@@ -441,6 +450,7 @@ describe('credits', () => {
     expect(idsOf(tree)).toEqual([
       'credits-music',
       'credits-assets',
+      'credits-sound',
       'credits-native-sources',
       'credits-libraries',
       'credits-history',
@@ -517,6 +527,15 @@ describe('licence texts', () => {
     expect(vite.text).toContain('VoidZero');
     expect(vite.text.length).toBeLessThan(3000);
     expect(vite.text).not.toContain('Licenses of bundled dependencies');
+  });
+
+  it('carries the decoders that ship in the build, each under its own notice', () => {
+    const basis = entries.find((e) => e.id === 'basis')!;
+    expect(basis.text).toContain('Copyright Binomial LLC');
+    expect(basis.text).not.toContain('Dimforge');
+    expect(entries.find((e) => e.id === 'meshopt')!.text).toContain('Arseny Kapoulkine');
+    expect(entries.find((e) => e.id === 'ktx-parse')!.text).toContain('Don McCurdy');
+    expect(entries.find((e) => e.id === 'zstddec')!.text).not.toContain('three.js authors');
   });
 
   it('has an entry, with the same licence, for every row of the Libraries table', () => {

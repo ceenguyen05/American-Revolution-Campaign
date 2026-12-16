@@ -32,6 +32,10 @@ function fakeMan() {
     setLod(l: number) {
       ch.lod = l;
     },
+    poseHeld: false,
+    setPoseHeld(h: boolean) {
+      ch.poseHeld = h;
+    },
     update: () => undefined,
   };
   return ch as unknown as AnimatedCharacter & { lod: number };
@@ -96,9 +100,63 @@ describe('pickLod hysteresis (E-26)', () => {
     }
     expect(swaps).toBe(0);
   });
-  it('the shipped far swap is 22 m on Low, 30 on Medium, 45 on High (was 15, 20, 30)', () => {
+  it('the shipped far swap is 16 m on Low, 30 on Medium, 45 on High (Low was 22 until E-12)', () => {
     expect(
       ['low', 'medium', 'high'].map((p) => lodSettingsFor(PRESETS[p as 'low']).lodDistances[1]),
-    ).toEqual([22, 30, 45]);
+    ).toEqual([16, 30, 45]);
+  });
+  it('the shipped near swap is 5 m on Low (was 6), so a dense line of men stays under the triangle budget', () => {
+    expect(lodSettingsFor(PRESETS.low).lodDistances[0]).toBe(5);
+    expect(lodSettingsFor(PRESETS.medium).lodDistances[0]).toBe(8);
+  });
+  it('the anim command retunes the bands live and rejects nonsense', () => {
+    const cmds = new Map<string, (...a: unknown[]) => unknown>();
+    const engine = {
+      loop: { totalSteps: 0 },
+      addStateSection: () => () => undefined,
+      addCommand: (n: string, f: (...a: unknown[]) => unknown) => (cmds.set(n, f), () => undefined),
+      debug: { register: () => () => undefined },
+    } as never;
+    const sys = new AnimSystem(engine, new PerspectiveCamera(70, 16 / 9, 0.1, 500), PRESETS.low);
+    sys.attach({ addPreRender: () => () => undefined });
+    expect(cmds.get('anim')!('lodDistances', [4, 14, 30])).toEqual({ lodDistances: [4, 14, 30] });
+    expect(sys.lod.lodDistances).toEqual([4, 14, 30]);
+    expect(() => cmds.get('anim')!('lodDistances', [4, 14])).toThrow(RangeError);
+  });
+});
+
+describe('AnimSystem held poses', () => {
+  const camera = new PerspectiveCamera(70, 16 / 9, 0.1, 500);
+  camera.position.set(0, 1.7, 0);
+  camera.lookAt(0, 1.7, -1);
+
+  it('holds a far man between his turns and releases him before he updates', () => {
+    const sys = new AnimSystem(fakeEngine(), camera, PRESETS.low);
+    const far = fakeMan();
+    const near = fakeMan();
+    let updatedWhileHeld = 0;
+    far.update = () => {
+      if (far.poseHeld) updatedWhileHeld++;
+    };
+    sys.add(far, () => ({ x: 0, y: 0, z: -60, heading: 0 }) as never);
+    sys.add(near, () => ({ x: 0, y: 0, z: -4, heading: 0 }) as never);
+    const heldFrames: boolean[] = [];
+    for (let i = 0; i < 8; i++) {
+      sys.update(1 / 60);
+      heldFrames.push(far.poseHeld);
+    }
+    // Quarter rate: three held frames out of four; the man in front is never held.
+    expect(heldFrames.filter(Boolean).length).toBeGreaterThanOrEqual(5);
+    expect(near.poseHeld).toBe(false);
+    expect(updatedWhileHeld).toBe(0);
+  });
+
+  it('keeps everyone live when the debug switch is off', () => {
+    const sys = new AnimSystem(fakeEngine(), camera, PRESETS.low);
+    sys.debug.holdPoses = false;
+    const far = fakeMan();
+    sys.add(far, () => ({ x: 0, y: 0, z: -60, heading: 0 }) as never);
+    for (let i = 0; i < 8; i++) sys.update(1 / 60);
+    expect(far.poseHeld).toBe(false);
   });
 });

@@ -73,13 +73,16 @@ export class GroundState {
   readonly waterLevel = uniform(-1e6);
   private readonly maskOrigin = uniform(new Vector2(0, 0), 'vec2');
   private readonly maskScale = uniform(new Vector2(0, 0), 'vec2');
-  private readonly maskNode = texture(emptyMask());
+  /** Stands in until a level paints a mask; owned here so it is freed with the terrain. */
+  private readonly blank = emptyMask();
+  private readonly maskNode = texture(this.blank);
   private mask: DataTexture | null = null;
 
   setMask(m: GroundMaskData | null): void {
     this.mask?.dispose();
     this.mask = null;
     if (!m) {
+      this.maskNode.value = this.blank;
       this.maskScale.value.set(0, 0);
       return;
     }
@@ -103,6 +106,7 @@ export class GroundState {
   dispose(): void {
     this.mask?.dispose();
     this.mask = null;
+    this.blank.dispose();
   }
 }
 

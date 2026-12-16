@@ -14,6 +14,8 @@ export {
   hasSave,
   inProgressFrom,
   isCheckpointData,
+  isQuotaError,
+  mergeCampaigns,
   newCampaignSave,
   parseCampaign,
   parseInProgress,
@@ -21,4 +23,11 @@ export {
 } from './save-model';
 export type { ContinueInput, ContinueTarget, RunRecord } from './save-model';
 export { CAMPAIGN_SAVE_VERSION, IN_PROGRESS_VERSION } from './save-store';
-export type { CampaignSave, InProgressRecord, MissionProgress, SaveStore } from './save-store';
+export type {
+  CampaignSave,
+  InProgressRecord,
+  MissionProgress,
+  SaveHealth,
+  SaveProblem,
+  SaveStore,
+} from './save-store';

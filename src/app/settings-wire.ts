@@ -7,6 +7,9 @@
  *   hud                 `setHudElements` (and the HUD's own changes are saved back)
  *   captions size/speed `MissionUiHandle.setCaptionScale / setCaptionSpeed`
  *   crouch              `Player.applySettings({ crouchToggle })`
+ *   reduce motion       head bob off in the player (`applySettings({ headBob })`), plus the page
+ *                       attributes for the CSS (`wireDisplaySettings`)
+ *   caption background, colour-safe palette: page attributes (`wireDisplaySettings`)
  *   choice timer        read by the mission UI when a card opens (see boot options)
  *   preset              the graphics service (its own store; applies when a mission starts)
  *   blood and gore      `engine.command('gore', 'blood', on)` once the engine's gore flag exists
@@ -25,8 +28,10 @@ import {
 } from '../gameplay/player/keybinds';
 import { onHudElementsChange, setHudCaptions, setHudElements } from '../ui/hud/api';
 import {
+  applyDisplayPreferences,
   CAPTION_SCALE,
   CAPTION_SPEED,
+  effectiveReduceMotion,
   type PlayerSettings,
   type SettingsController,
 } from '../ui/settings';
@@ -150,16 +155,31 @@ export function wireHudSettings(settings: SettingsController): void {
   });
 }
 
+let displayWired = false;
+
+/**
+ * Caption backing, colour-safe palette and reduced motion: sets the page attributes the CSS keys
+ * off, now and on every change (also when the system asks for reduced motion). Once per page.
+ */
+export function wireDisplaySettings(settings: SettingsController): void {
+  if (displayWired) return;
+  displayWired = true;
+  applyDisplayPreferences(settings);
+}
+
 export interface MissionSettingsTargets {
   /** The mission UI (null with `?stubUi=1`). */
   ui: { setCaptionScale(s: number): void; setCaptionSpeed(s: number): void } | null;
   /** The player (crouch mode). */
-  player: { applySettings(patch: { crouchToggle: boolean }): void } | null;
+  player: { applySettings(patch: { crouchToggle?: boolean; headBob?: boolean }): void } | null;
   /** True when the page's query fixed the caption speed (a playtest switch); settings leave it alone. */
   captionSpeedFixed: boolean;
 }
 
-/** Applies caption size and speed and crouch mode to the running mission, now and on change. */
+const systemPrefersReducedMotion = (): boolean =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Applies caption size and speed, crouch mode and head bob to the running mission, now and on change. */
 export function wireMissionSettings(
   settings: SettingsController,
   targets: MissionSettingsTargets,
@@ -171,7 +191,10 @@ export function wireMissionSettings(
     });
     targets.ui?.setCaptionScale(CAPTION_SCALE[s.captionSize]);
     if (!targets.captionSpeedFixed) targets.ui?.setCaptionSpeed(CAPTION_SPEED[s.captionSpeed]);
-    targets.player?.applySettings({ crouchToggle: s.crouch === 'toggle' });
+    targets.player?.applySettings({
+      crouchToggle: s.crouch === 'toggle',
+      headBob: !effectiveReduceMotion(s, systemPrefersReducedMotion()),
+    });
   };
   apply(settings.get());
   return settings.subscribe(apply);

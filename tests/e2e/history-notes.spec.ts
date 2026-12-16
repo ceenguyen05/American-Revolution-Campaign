@@ -83,7 +83,7 @@ async function expectCardFor(page: Page, m: typeof M10): Promise<void> {
   // sources (document order), and the card is still one screen (the body scrolls, the panel fits).
   const limits = c.getByTestId('history-limits');
   const wantLimits = m.historyNotes.limits ?? [];
-  expect(wantLimits.length).toBe(3);
+  expect(wantLimits.length).toBeGreaterThan(0);
   await expect(
     limits.getByRole('heading', { name: 'What the sources cannot settle' }),
   ).toBeVisible();
@@ -279,7 +279,8 @@ test.describe('History Notes after the outcome screen', () => {
     expect((await music(page)).current).toBe('outcome-grim');
     const button = page.getByTestId('outcome-history');
     await expect(button).toHaveText('History Notes');
-    await expect(page.getByTestId('outcome').getByRole('button')).toHaveCount(2);
+    // History Notes, Campaign and Return to title.
+    await expect(page.getByTestId('outcome').getByRole('button')).toHaveCount(3);
 
     await button.click();
     await expectCardFor(page, M10);

@@ -21,12 +21,9 @@
 .arc-mui [hidden] {
   display: none !important;
 }
-.arc-mui p,
-.arc-mui h1,
-.arc-mui h2,
-.arc-mui ul,
-.arc-mui dl,
-.arc-mui dd {
+/* :where() keeps this reset at zero specificity, so a class that sets its own margin (the outcome
+   summary, the choice hint) is not overridden by it. */
+:where(.arc-mui) :is(p, h1, h2, ul, dl, dd) {
   margin: 0;
 }
 
@@ -34,7 +31,9 @@
 .arc-caps {
   position: absolute;
   left: 50%;
-  bottom: 6vh;
+  /* clear of the ammo panel (bottom right) when a line runs wide, and of the meter column (bottom
+     left), which grows with the size setting */
+  bottom: calc(8.4vh + (var(--arc-caption-scale, 1) - 1) * 2.5vh);
   transform: translateX(-50%);
   width: min(62em, 90vw);
   display: flex;
@@ -128,6 +127,11 @@
   background: var(--arc-panel);
   border: 1px solid rgba(217, 182, 101, 0.35);
   border-radius: 0.25em;
+  transition: opacity 0.2s ease;
+}
+/* While a choice card is open the tracker steps back (BT-L30-01). */
+.arc-mui--choosing .arc-obj {
+  opacity: 0.3;
 }
 .arc-obj__title {
   font-size: 0.72em;
@@ -164,7 +168,7 @@
 }
 .arc-obj__tag {
   grid-column: 2;
-  font-size: 0.68em;
+  font-size: max(0.68em, 11px);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #bfae85;
@@ -286,7 +290,7 @@
   --accent: var(--arc-gold);
 }
 .arc-choice__option[data-tone='dark'] {
-  --accent: #b9473a;
+  --accent: #d4685a;
 }
 .arc-choice__option:hover,
 .arc-choice__option:focus-visible {

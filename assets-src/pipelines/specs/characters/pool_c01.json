@@ -1,5 +1,5 @@
 {
-  "$comment": "ART-25 child pool head (civilian-boy); see pool_m01.json for how pool heads inherit hero_m. Cloned from pool_m04, age macro lowered, worn on the adult rig scaled by pool.scale.",
+  "$comment": "ART-25 child pool head (civilian-boy); see pool_m01.json for how pool heads inherit hero_m. Cloned from pool_m04, age macro lowered, worn on the adult rig scaled by pool.scale. Art pass 2026-12-16: head-scale targets (+0.7 on all three axes) give the child proportions a large head on the 0.74-scaled adult rig.",
   "extends": "hero_m",
   "id": "pool_c01",
   "budgetTier": "pool",
@@ -21,7 +21,10 @@
     "nose-point-up": 0.3,
     "l-cheek-volume-incr": 0.3,
     "r-cheek-volume-incr": 0.3,
-    "chin-prominent-decr": 0.3
+    "chin-prominent-decr": 0.3,
+    "head-scale-vert-incr": 0.7,
+    "head-scale-horiz-incr": 0.7,
+    "head-scale-depth-incr": 0.7
   },
   "bodyFrom": {
     "character": "hero_m",
@@ -173,7 +176,8 @@
       ]
     },
     "skin": {
-      "maxSize": 1024
+      "maxSize": 1024,
+      "maxSize2k": 2048
     },
     "eyes": {
       "maxSize": 512

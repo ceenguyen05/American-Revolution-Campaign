@@ -159,9 +159,12 @@ export const CREW_TURN = 6;
 /** He sets off for the next stage's station when this many seconds of a stage are left. */
 export const LEAD_SECONDS = 1.4;
 
-/** Crew visible per gun by quality preset id (Low keeps the two men who show the drill). */
-export function crewCap(presetId: string): number {
-  return presetId === 'low' ? 2 : 3;
+/**
+ * Crew visible per gun: commander, muzzle man and vent man (spec section 4) on every preset. Low still
+ * runs one full-drill gun at a time (`fullCap`), so the third man costs it about 8 draws.
+ */
+export function crewCap(_presetId: string): number {
+  return 3;
 }
 
 /** Guns that may fire at once with the full effects (flash and smoke) by preset. */

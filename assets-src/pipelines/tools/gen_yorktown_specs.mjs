@@ -13,7 +13,7 @@ const SPECS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'spe
 const SET = 'yorktown';
 const bays = (n, a, b) => Array.from({ length: n }, (_, i) => +(a + ((b - a) * i) / (n - 1)).toFixed(3));
 const roof = (o = {}) => ({ mat: 'shingle', thick: 0.09, eave: 0.4, rake: 0.3, ...o });
-const house = (o) => ({ kind: 'house', budget: 'building', set: SET, lods: 3, trim: 'lime_white', cornerBoards: true, ...o });
+const house = (o) => ({ ...(o.budget === 'barn' && String(o.wall).startsWith('boards') ? { battens: { pitch: 0.55, w: 0.08 }, rafterTails: true } : {}), kind: 'house', budget: 'building', set: SET, lods: 3, trim: 'lime_white', cornerBoards: true, ...o });
 const assets = {
   // ---- siege works
   ys_parapet_a: { kind: 'earthwork', budget: 'earthwork', set: SET, lods: 3, title: 'Earth parapet section, 6 m along +X: 2.2 m high, steep brush-fascine facing on the outside (-Y), flat top, banquette inside (+Y) (a siege redoubt or battery wall; type from the sources, not a survey; tiles along +X, ground is terrain)', L: 6, H: 2.2, facing: 'fascine', seed: 301 },

@@ -28,6 +28,20 @@ export interface CampaignSave {
   sexPick: Record<string, 'male' | 'female'>;
 }
 
+/**
+ * Why a write failed: the browser's storage is full (`quota`), or anything else (`failed`: blocked
+ * storage, a private window, a closed database). The game keeps going from memory either way.
+ */
+export type SaveProblem = 'quota' | 'failed';
+
+/** How writing is going, for the title's one-line warning and for tests. */
+export interface SaveHealth {
+  /** The cause of the latest failed write, or null when the latest write worked (or none yet). */
+  problem: SaveProblem | null;
+  /** Writes that failed since the page opened. */
+  failedWrites: number;
+}
+
 /** The in-progress record version. */
 export const IN_PROGRESS_VERSION = 1;
 

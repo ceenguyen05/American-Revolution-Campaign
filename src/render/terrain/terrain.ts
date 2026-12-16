@@ -49,6 +49,7 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import type { QualityPreset } from '../../core/presets';
+import type { ShadowFootprint } from '../sky';
 import { bakeNormalsRG8, type Heightmap } from '../../core/terrain/heightmap';
 import {
   GroundState,
@@ -104,14 +105,23 @@ export class Terrain {
   private readonly planes = new Float32Array(24);
   private readonly showLevels = uniform(0);
   private readonly cameraPos = uniform(new Vector3(), 'vec3');
+  private readonly shadowBounds = new Float64Array(6);
   private selectMs = 0;
   private fovY: number;
+  /** Nodes (the first n of the selection) the shadow pass draws; -1 = all of them. */
+  private shadowNodes = -1;
+  /** Skip nodes outside the sun's shadow box in the shadow pass (one cascade, Low). */
+  private readonly shadowCull: boolean;
+  /** Triangles the last shadow redraw drew, for the stats. */
+  shadowTriangles = 0;
 
   constructor(
     readonly map: Heightmap,
     private readonly preset: QualityPreset,
-    options: { fovY?: number } = {},
+    options: { fovY?: number; shadowCull?: boolean } = {},
   ) {
+    this.shadowCull =
+      options.shadowCull ?? (preset.shadows.mapSize > 0 && preset.shadows.cascades === 1);
     const q = gridQuadsFor(preset);
     this.quadtree = new TerrainQuadtree(map, q);
     this.pixelError = preset.terrainErrorPx;
@@ -151,10 +161,21 @@ export class Terrain {
     this.mesh.frustumCulled = false; // the quadtree culls per node
     this.mesh.receiveShadow = true;
     this.mesh.castShadow = true;
+    // The shadow pass redraws the same instanced mesh: with the selection ordered so the nodes that
+    // reach the shadow box come first, it draws only those (the rest would be clipped anyway).
+    this.mesh.onBeforeShadow = () => {
+      if (this.shadowNodes >= 0) {
+        geometry.instanceCount = this.shadowNodes;
+        this.shadowTriangles = this.shadowNodes * q * q * 2;
+      }
+    };
+    this.mesh.onAfterShadow = () => {
+      geometry.instanceCount = this.selection.count;
+    };
   }
 
   /** Selects nodes for this camera and uploads them. Call once per frame before rendering. */
-  update(camera: PerspectiveCamera): void {
+  update(camera: PerspectiveCamera, footprint?: Readonly<ShadowFootprint> | null): void {
     if (this.frozen) return;
     const t0 = performance.now();
     const fov = (camera.fov * Math.PI) / 180;
@@ -184,7 +205,73 @@ export class Terrain {
     this.morphAttr.clearUpdateRanges();
     this.morphAttr.addUpdateRange(0, sel.count * 2);
     this.morphAttr.needsUpdate = true;
+    this.shadowNodes =
+      this.shadowCull && footprint && footprint.half > 0 ? this.orderForShadow(footprint) : -1;
     this.selectMs = performance.now() - t0;
+  }
+
+  /**
+   * Moves the nodes whose box can fall inside the shadow square (in the light's axes) to the front
+   * of the selection, keeping their morph values with them; returns how many there are. The test
+   * is exact for a box, so nothing a shadow map could show is dropped (3 m of slack for the
+   * vertex displacement at the seams).
+   */
+  private orderForShadow(fp: Readonly<ShadowFootprint>): number {
+    const sel = this.selection;
+    const nodes = sel.nodes;
+    const morph = sel.morph;
+    const map = this.map;
+    const slack = 3;
+    const lo = this.quadtree;
+    const bounds = this.shadowBounds;
+    let w = 0;
+    for (let i = 0; i < sel.count; i++) {
+      const n = i * 4;
+      const x0 = nodes[n]!;
+      const z0 = nodes[n + 1]!;
+      const size = nodes[n + 2]!;
+      const level = nodes[n + 3]!;
+      const ix = Math.round((x0 - map.originX) / size);
+      const iz = Math.round((z0 - map.originZ) / size);
+      // A node that is not a real quadtree node (a child drawn at its parent's detail) still has
+      // bounds at its own level.
+      const b = lo.nodeBounds(level, ix, iz, bounds);
+      let rMin = Infinity;
+      let rMax = -Infinity;
+      let uMin = Infinity;
+      let uMax = -Infinity;
+      for (let c = 0; c < 8; c++) {
+        const x = c & 1 ? b[3]! : b[0]!;
+        const y = c & 2 ? b[4]! : b[1]!;
+        const z = c & 4 ? b[5]! : b[2]!;
+        const r = fp.rx * x + fp.rz * z;
+        const u = fp.ux * x + fp.uy * y + fp.uz * z;
+        if (r < rMin) rMin = r;
+        if (r > rMax) rMax = r;
+        if (u < uMin) uMin = u;
+        if (u > uMax) uMax = u;
+      }
+      const h = fp.half + slack;
+      const inside =
+        rMax >= fp.cr - h && rMin <= fp.cr + h && uMax >= fp.cu - h && uMin <= fp.cu + h;
+      if (!inside) continue;
+      if (w !== i) {
+        const m = w * 4;
+        for (let k = 0; k < 4; k++) {
+          const t = nodes[m + k]!;
+          nodes[m + k] = nodes[n + k]!;
+          nodes[n + k] = t;
+        }
+        const t0 = morph[w * 2]!;
+        const t1 = morph[w * 2 + 1]!;
+        morph[w * 2] = morph[i * 2]!;
+        morph[w * 2 + 1] = morph[i * 2 + 1]!;
+        morph[i * 2] = t0;
+        morph[i * 2 + 1] = t1;
+      }
+      w++;
+    }
+    return w;
   }
 
   /** The Float32 height texture (metres), for the grass and the water. */

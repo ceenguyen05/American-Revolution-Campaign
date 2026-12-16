@@ -55,13 +55,13 @@
    "budget": "tavern",
    "title": "Buckman Tavern: two and a half storeys, yellow clapboard, rear ell, sign, forecourt (hitching rail, bench, mounting block, brazier); layout from the type, not measured",
    "W": 12.6,
-   "D": 9.0,
+   "D": 9,
    "zb": 0.5,
    "profile": {
     "kind": "gable",
-    "zf": 6.0,
+    "zf": 6,
     "zr": 9.2,
-    "ridgeY": 0.0
+    "ridgeY": 0
    },
    "wall": "clapboard__yellow_ochre",
    "trim": "lime_white",
@@ -72,11 +72,11 @@
     "rake": 0.3
    },
    "chimney": {
-    "x": 0.0,
-    "y": 0.0,
-    "w": 3.0,
+    "x": 0,
+    "y": 0,
+    "w": 3,
     "d": 2.2,
-    "top": 1.0
+    "top": 1
    },
    "front": {
     "cols": [
@@ -89,7 +89,7 @@
     "door": 2,
     "doorW": 1.25,
     "doorH": 2.15,
-    "winW": 1.0,
+    "winW": 1,
     "sash": "12x12",
     "storeys": [
      {
@@ -102,7 +102,8 @@
       "h": 1.45,
       "sash": "9x6"
      }
-    ]
+    ],
+    "shutters": "boards__door_green"
    },
    "back": {
     "cols": [
@@ -122,7 +123,8 @@
       "z": 3.45,
       "h": 1.4
      }
-    ]
+    ],
+    "shutters": "boards__door_green"
    },
    "left": {
     "cols": [
@@ -167,14 +169,14 @@
       7.4
      ],
      "rot": 90,
-     "W": 6.0,
-     "D": 5.0,
+     "W": 6,
+     "D": 5,
      "zf": 4.2,
      "profile": {
       "kind": "gable",
       "zf": 4.2,
-      "zr": 6.0,
-      "ridgeY": 0.0
+      "zr": 6,
+      "ridgeY": 0
      },
      "front": {
       "cols": [
@@ -274,7 +276,7 @@
     "mat": "shingle",
     "thick": 0.1,
     "eave": 0.45,
-    "rake": 0.0
+    "rake": 0
    },
    "foundation": true,
    "front": {
@@ -379,8 +381,8 @@
     ]
    },
    "cupola": {
-    "x": 0.0,
-    "y": 0.0,
+    "x": 0,
+    "y": 0,
     "z": 10.1,
     "s": [
      2.6,
@@ -462,7 +464,8 @@
     ],
     "door": 2,
     "doorW": 1.15,
-    "doorH": 2.2
+    "doorH": 2.2,
+    "shutters": "boards__door_green"
    },
    "back": {
     "cols": [
@@ -482,7 +485,8 @@
       "z": 3.55,
       "h": 1.4
      }
-    ]
+    ],
+    "shutters": "boards__door_green"
    },
    "left": {
     "cols": [
@@ -638,7 +642,8 @@
     ],
     "door": 2,
     "doorW": 1.15,
-    "doorH": 2.2
+    "doorH": 2.2,
+    "shutters": "boards__door_green"
    },
    "back": {
     "cols": [
@@ -658,7 +663,8 @@
       "z": 3.35,
       "h": 1.4
      }
-    ]
+    ],
+    "shutters": "boards__door_green"
    },
    "left": {
     "cols": [
@@ -727,7 +733,7 @@
      0.9
     ],
     "door": 2,
-    "doorW": 1.0,
+    "doorW": 1,
     "doorH": 2.05,
     "winW": 0.95,
     "sash": "9x6",
@@ -742,7 +748,8 @@
       "h": 1.3,
       "sash": "6x6"
      }
-    ]
+    ],
+    "shutters": "boards__door_green"
    },
    "back": {
     "cols": [
@@ -756,7 +763,8 @@
       "z": 0.5,
       "h": 1.2
      }
-    ]
+    ],
+    "shutters": "boards__door_green"
    },
    "left": {
     "cols": [
@@ -862,6 +870,7 @@
    "lods": 3
   },
   "lm_headstones_lex_a": {
+   "buildScript": "69_props_detail_build.py",
    "kind": "headstones",
    "budget": "headstones",
    "set": "lexington",
@@ -872,6 +881,7 @@
    "lods": 3
   },
   "lm_headstones_lex_b": {
+   "buildScript": "69_props_detail_build.py",
    "kind": "headstones",
    "budget": "headstones",
    "set": "lexington",
@@ -883,6 +893,7 @@
    "lods": 3
   },
   "lm_milestone": {
+   "buildScript": "69_props_detail_build.py",
    "kind": "milestone",
    "budget": "milestone",
    "set": "lexington",
@@ -890,6 +901,7 @@
    "lods": 2
   },
   "lm_lantern_hand_lex": {
+   "buildScript": "69_props_detail_build.py",
    "kind": "lantern",
    "budget": "lantern",
    "set": "lexington",
@@ -1097,8 +1109,8 @@
    "profile": {
     "kind": "gable",
     "zf": 7.3,
-    "zr": 10.0,
-    "ridgeY": 0.0
+    "zr": 10,
+    "ridgeY": 0
    },
    "wall": "brick",
    "trim": "lime_white",
@@ -1112,17 +1124,17 @@
    "chimneys": [
     {
      "x": -4.1,
-     "y": 0.0,
+     "y": 0,
      "w": 1.7,
      "d": 1.3,
-     "top": 1.0
+     "top": 1
     },
     {
      "x": 4.1,
-     "y": 0.0,
+     "y": 0,
      "w": 1.7,
      "d": 1.3,
-     "top": 1.0
+     "top": 1
     }
    ],
    "belts": [
@@ -1144,12 +1156,12 @@
     "door": 2,
     "doorW": 1.1,
     "doorH": 2.3,
-    "winW": 1.0,
+    "winW": 1,
     "sash": "12x12",
     "storeys": [
      {
       "z": 1.05,
-      "h": 2.0,
+      "h": 2,
       "sash": "12x12"
      },
      {
@@ -1157,7 +1169,8 @@
       "h": 1.9,
       "sash": "9x6"
      }
-    ]
+    ],
+    "shutters": "boards__door_green"
    },
    "back": {
     "cols": [
@@ -1167,18 +1180,19 @@
      0.7,
      0.9
     ],
-    "winW": 1.0,
+    "winW": 1,
     "sash": "12x12",
     "storeys": [
      {
       "z": 1.05,
-      "h": 2.0
+      "h": 2
      },
      {
       "z": 4.1,
       "h": 1.9
      }
-    ]
+    ],
+    "shutters": "boards__door_green"
    },
    "left": {
     "cols": [
@@ -1284,7 +1298,8 @@
     ],
     "door": 1,
     "doorW": 1.05,
-    "doorH": 2.2
+    "doorH": 2.2,
+    "shutters": "boards__door_green"
    },
    "back": {
     "cols": [
@@ -1307,7 +1322,8 @@
       "z": 6.4,
       "h": 1.3
      }
-    ]
+    ],
+    "shutters": "boards__door_green"
    },
    "left": {
     "cols": [
@@ -1400,7 +1416,8 @@
     ],
     "door": 1,
     "doorW": 1.0,
-    "doorH": 2.0
+    "doorH": 2.0,
+    "shutters": "boards__door_green"
    },
    "back": {
     "cols": [
@@ -1419,7 +1436,8 @@
       "z": 3.2,
       "h": 1.3
      }
-    ]
+    ],
+    "shutters": "boards__door_green"
    },
    "left": {
     "cols": [
@@ -1575,7 +1593,8 @@
     ],
     "door": 1,
     "doorW": 1.0,
-    "doorH": 2.05
+    "doorH": 2.05,
+    "shutters": "boards__door_green"
    },
    "back": {
     "cols": [
@@ -1593,7 +1612,8 @@
       "z": 3.2,
       "h": 1.3
      }
-    ]
+    ],
+    "shutters": "boards__door_green"
    },
    "left": {
     "cols": [
@@ -1677,7 +1697,8 @@
     ],
     "door": 1,
     "doorW": 1.0,
-    "doorH": 2.05
+    "doorH": 2.05,
+    "shutters": "boards__door_green"
    },
    "back": {
     "cols": [
@@ -1696,7 +1717,8 @@
       "z": 3.2,
       "h": 1.3
      }
-    ]
+    ],
+    "shutters": "boards__door_green"
    },
    "left": {
     "cols": [
@@ -1798,6 +1820,11 @@
     "recess": 0.1
    },
    "lods": 3,
+   "battens": {
+    "pitch": 0.55,
+    "w": 0.08
+   },
+   "rafterTails": true,
    "set": "boston"
   },
   "lm_wharf_pier_a": {
@@ -1821,6 +1848,7 @@
    "lods": 3
   },
   "lm_headstones_copps_a": {
+   "buildScript": "69_props_detail_build.py",
    "kind": "headstones",
    "budget": "headstones",
    "set": "boston",
@@ -1831,6 +1859,7 @@
    "lods": 3
   },
   "lm_headstones_copps_b": {
+   "buildScript": "69_props_detail_build.py",
    "kind": "headstones",
    "budget": "headstones",
    "set": "boston",
@@ -1850,6 +1879,7 @@
    "lods": 2
   },
   "lm_lantern_hand": {
+   "buildScript": "69_props_detail_build.py",
    "kind": "lantern",
    "budget": "lantern",
    "set": "boston",

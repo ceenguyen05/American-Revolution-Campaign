@@ -19,6 +19,7 @@ import { log } from '../../core/log';
 import type { QualityPreset } from '../../core/presets';
 import type { RenderSystem } from '../render-system';
 import type { SkyLook } from '../sky';
+import { freezeStatic } from '../freeze-static';
 import { EnvironmentRig, type EnvironmentChange, type EnvTargets } from './environment';
 import {
   KitCatalog,
@@ -167,6 +168,9 @@ export function ringTint(look: Look): [number, number, number] {
   return out;
 }
 
+/** Kit classes whose placed models are moved by a system after placement (never frozen). */
+const MOVING_CLASSES: ReadonlySet<string> = new Set(['durham', 'oar', 'fieldgun']);
+
 export async function attachEnvironment(
   engine: Engine,
   render: RenderSystem,
@@ -185,6 +189,7 @@ export async function attachEnvironment(
   // --- kits (small JSON tables; the glbs load when something is placed) ---------------
   const kits = options.kits === false ? null : await loadKits(packs);
   const models = new KitModels(render.gpu, packs, tier);
+  disposers.push(() => models.dispose());
   let trees: TreeField | null = null;
   const speciesCache = new Map<string, TreeSpecies | null>();
   const placed: Object3D[] = [];
@@ -400,6 +405,9 @@ export async function attachEnvironment(
       );
       lod.position.set(x, y, z);
       lod.rotation.y = rotY;
+      // A building, bridge, floe or drift stays put: no per-frame matrix work (freeze-static.ts).
+      // Boats, oars and field guns are re-aimed or carried by their systems and stay live.
+      if (!MOVING_CLASSES.has(asset.cls)) freezeStatic(lod);
       group.add(lod);
       placed.push(lod);
       void render.compile();

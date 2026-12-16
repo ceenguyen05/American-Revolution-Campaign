@@ -3,7 +3,7 @@
 .arc-interact {
   position: fixed;
   left: 50%;
-  bottom: 31vh;
+  bottom: 34vh;
   transform: translateX(-50%);
   z-index: 34;
   display: flex;

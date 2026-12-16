@@ -79,6 +79,26 @@
         0.25,
         0.23
       ]
+    },
+    "wool_tartan": {
+      "title": "Tartan twill, simplified Government sett (kilts)",
+      "procedural": "tartan",
+      "tileCm": 18,
+      "normalScale": 0.6,
+      "sheen": {
+        "colorFromTint": 0.2,
+        "roughness": 0.8
+      },
+      "previewRgb": [
+        0.03,
+        0.05,
+        0.05
+      ],
+      "albedo": {
+        "saturation": 0,
+        "meanLuminance": 0.3,
+        "contrast": 1
+      }
     }
   }
 }

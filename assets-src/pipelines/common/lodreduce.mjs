@@ -5,6 +5,10 @@
 // LOD0 is not touched. COLOR_0 is linear and multiplies the host texture, so a folded material lands on about its own mean
 // colour (the host's mean is the divisor; a brighter target than the host clamps at the host colour). Means of the natural
 // textures come from specs/env/lod_colours.json (hand-set sRGB estimates, G); painted (neutral) materials use their paint.
+// BT-L40-01: the colour a folded material is written with is the LOD0 average of that material as it was just built (its
+// base-colour factor times the mean of its texture), not a table estimate. When a folded material is brighter than the host
+// texture allows (a snow or limewashed roof on a dark stone wall: COLOR_0 cannot go above 1), the LOD1 host is a flat white
+// material and every surface carries its own LOD0 average in COLOR_0, so roofs and chimneys keep their LOD0 colour.
 // Called by 74_env2_optimize.mjs after the materials are set and before the budget count.
 import { hexToLinear } from './env_glb.mjs';
 
@@ -34,6 +38,12 @@ export function lodReduce(doc, root, ctx) {
     if (L && L.mode === 'neutral') return [L.meanAlbedoLinear, L.meanAlbedoLinear, L.meanAlbedoLinear];
     if (tex && colours[tex]) return hexToLinear(colours[tex]);
     return [0.18, 0.18, 0.18];
+  };
+  // the LOD0 average colour of a built material: factor x texture mean (a material without a base texture is its factor)
+  const lod0Mean = (mat) => {
+    const f = mat.getBaseColorFactor();
+    const tm = mat.getBaseColorTexture() ? textureMean(mat.getName()) : [1, 1, 1];
+    return [f[0] * tm[0], f[1] * tm[1], f[2] * tm[2]];
   };
   const nodeOf = (lod) => root.listNodes().find((n) => n.getMesh() && new RegExp(`_LOD${lod}$`).test(n.getName()));
   const flatMat = (() => { let m = null; return () => (m ??= doc.createMaterial('env_lodflat').setBaseColorFactor([1, 1, 1, 1]).setMetallicFactor(0).setRoughnessFactor(1).setDoubleSided(false).setAlphaMode('OPAQUE')); })();
@@ -102,20 +112,29 @@ export function lodReduce(doc, root, ctx) {
       const hf = host.getBaseColorFactor().slice(0, 3);
       const hl = textureMean(host.getName());
       const doorMat = prims.find((x) => isDoor(x.mat.getName()))?.mat ?? null;
+      // does any folded surface need more than the host texture's mean (COLOR_0 cannot go above 1)?
+      const tooBright = prims.some((x) => {
+        const nm = x.mat.getName();
+        if (x.mat === host || isWindow(nm) || isLamp(nm) || isDoor(nm)) return false;
+        const tl = lod0Mean(x.mat);
+        return tl.some((c, i) => c > hl[i] * 1.08 + 0.01);
+      });
+      report.flatHost = tooBright;
       const groups = new Map();
       for (const x of prims) {
         const nm = x.mat.getName();
         let target = x.mat;
         if (!isWindow(nm) && !isLamp(nm)) {
           if (isDoor(nm)) target = doorMat;
-          else if (x.mat !== host) { const tl = meanLinear(nm); x.color = tl.map((c, i) => clamp01(c / hl[i])); target = host; }
-          else x.color = hf;
+          else if (x.mat !== host) { const tl = lod0Mean(x.mat); x.color = tooBright ? tl.map(clamp01) : tl.map((c, i) => clamp01(c / hl[i])); target = host; }
+          else x.color = tooBright ? lod0Mean(host).map(clamp01) : hf;
         }
         if (!groups.has(target)) groups.set(target, []);
         groups.get(target).push(x);
       }
       // LOD0 shares the host material: LOD1 gets its own white-factor copy (named *_lod1, not counted against the cap)
-      const host1 = host.clone().setName(`${host.getName()}_lod1`).setBaseColorFactor([1, 1, 1, hf.length > 3 ? 1 : 1]);
+      const host1 = host.clone().setName(`${host.getName()}_lod1`).setBaseColorFactor([1, 1, 1, 1]);
+      if (tooBright) host1.setBaseColorTexture(null).setNormalTexture(null).setOcclusionTexture(null).setMetallicRoughnessTexture(null).setMetallicFactor(0).setRoughnessFactor(1);
       for (const items of groups.values()) for (const it of items) if (it.mat === host) it.mat = host1;
       const g1 = new Map();
       for (const [m, items] of groups) { const k = m === host ? host1 : m; g1.set(k, [...(g1.get(k) ?? []), ...items]); }

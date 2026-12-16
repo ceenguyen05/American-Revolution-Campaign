@@ -108,3 +108,7 @@ transfer/
 .npm-cache/
 .nvm/
 .pnpm-store/
+
+# QA screenshots and contact sheets stay on the machine that made them
+docs/qa/**/*.png
+docs/qa/**/*.jpg

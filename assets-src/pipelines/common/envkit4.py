@@ -120,6 +120,33 @@ def build_oar(spec, tiles, lod, seed):
     r = spec.get("r", 0.04)
     sides = (8, 5, 4)[min(lod, 2)]
     bl = spec.get("blade", 1.05)
+    if lod == 0:
+        # art pass 2026-12-16: hand grip, loom swelling to a leathered button at the thole, tapering neck, lens-section blade with a rounded tip
+        w = spec.get("bladeW", 0.17)
+        xb = L - inb - bl
+        mb.prism((-inb - 0.12, 0, 0), (-inb + 0.2, 0, 0), r * 0.9, 8, "timber", True, 1.0)
+        mb.prism((-inb + 0.2, 0, 0), (-0.1, 0, 0), r * 0.9, 8, "timber", False, 1.15)
+        mb.prism((-0.1, 0, 0), (0.1, 0, 0), r * 1.55, 8, "timber", True, 1.0)  # leather button
+        mb.prism((0.1, 0, 0), (xb, 0, 0), r * 1.1, 8, "timber", False, 0.72)
+        st = [(0.0, 0.46, 0.028), (0.3, 0.8, 0.034), (0.62, 1.0, 0.03), (0.88, 0.94, 0.02), (1.0, 0.7, 0.008)]
+        rings = []
+        for fx, fw, th in st:
+            x = xb + (L - inb - xb) * fx
+            hw = w * fw / 2
+            rings.append([(x, -hw, 0.0), (x, 0.0, th), (x, hw, 0.0), (x, 0.0, -th)])
+        for i in range(len(rings) - 1):
+            for k in range(4):
+                a0, a1, b0, b1 = rings[i][k], rings[i][(k + 1) % 4], rings[i + 1][(k + 1) % 4], rings[i + 1][k]
+                cy = (a0[1] + a1[1] + b0[1] + b1[1]) / 4
+                cz = (a0[2] + a1[2] + b0[2] + b1[2]) / 4
+                mb.face([a0, a1, b0, b1], n=(0, cy, cz), mat="boards__weathered_grey", mode="box")
+        tip = (L - inb + 0.03, 0.0, 0.0)
+        for k in range(4):
+            a0, a1 = rings[-1][k], rings[-1][(k + 1) % 4]
+            mb.face([a0, a1, tip], n=(1, (a0[1] + a1[1]) / 2, (a0[2] + a1[2]) / 2), mat="boards__weathered_grey", mode="box")
+        mb.prism((xb - 0.05, 0, 0), (xb + 0.04, 0, 0), r * 0.95, 8, "timber", True, 1.0)  # whipping at the throat
+        info = {"colliders": [], "tris": mb.tris(), "anchors": {"pivots": [{"p": (0, 0, 0)}]}, "extra": {"length": L, "inboard": inb}}
+        return mb, info
     mb.prism((-inb, 0, 0), (L - inb - bl, 0, 0), r, sides, "timber", True, 0.82)
     # blade: a flat paddle, slightly thicker at the loom
     x0, x1 = L - inb - bl, L - inb
@@ -167,6 +194,19 @@ def build_floe(spec, tiles, lod, seed):
             faces.append((i, j, 3 * seg))
         faces.append((seg + i, seg + j, 3 * seg + 1))  # underside
     mesh_solid(mb, verts, faces, (0, 0, -thick / 2), mat, smooth=False, mode="box")
+    if lod == 0:
+        # art pass 2026-12-16: pressure-ridge rubble, a few tilted broken blocks on the top and a lip of slush ice at the waterline
+        rr = random.Random(spec.get("seed", 501) + 3)
+        for _ in range(int(3 + sx)):
+            ang = rr.random() * 6.283
+            d = rr.uniform(0.15, 0.62)
+            cx, cy = sx * d * math.cos(ang), sy * d * math.sin(ang)
+            s = rr.uniform(0.22, 0.5) * min(1.0, sx / 2.5)
+            mb.box((cx, cy, rise + 0.03 + s * 0.18), (s * 1.25, s, s * 0.5), mat, rotz=rr.random() * 3.0, rotx=(rr.random() - 0.5) * 0.5, mode="box")
+        for i in range(seg):
+            if i % 2 == 0:
+                x, y, _z = top[i]
+                mb.box((x * 1.02, y * 1.02, rise - 0.1), (0.34, 0.2 + 0.1 * rr.random(), 0.12), mat, rotz=math.atan2(y, x), mode="box")
     info = {"colliders": [{"c": (0, 0, -0.1), "h": (sx * 0.9, sy * 0.9, (thick + rise) / 2), "rotz": 0}], "tris": mb.tris(),
             "extra": {"size": [round(sx * 2, 2), round(sy * 2, 2), round(rise + thick, 2)], "waterline": "z 0 is the water surface; the plate floats with its top about rise above it"}}
     return mb, info

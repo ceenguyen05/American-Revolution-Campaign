@@ -191,7 +191,26 @@ describe('gun crews', () => {
     expect(world.agents.some((a) => isGunAction(a.st.drill))).toBe(false);
   });
 
-  it('shows two men on Low, and serves a second gun with a second full crew', () => {
+  it('takes up the rebuilt men at once after a checkpoint restore', () => {
+    const world = new NpcWorld(crewMission(6));
+    world.setBehavior('g-guns', GUN_BEHAVIOR);
+    const battery = new GunBattery(world, [site('a', 0, 0)], { presetId: 'high' });
+    const p = battery.pieces[0] as GunPiece;
+    serve(world, battery, 6);
+    const rounds = p.drill.rounds;
+    const before = p.men[0];
+    const save = world.capture();
+    world.restore(save);
+    expect(world.agents).not.toContain(before);
+    battery.step(DT, 10, 10);
+    expect(p.group).toBe('g-guns');
+    expect(p.men.every((m) => m !== null && world.agents.includes(m))).toBe(true);
+    expect(p.extras.every((m) => m === null || world.agents.includes(m))).toBe(true);
+    // The clock is the gun's, not the men's: it runs on across the restore.
+    expect(p.drill.rounds).toBeGreaterThanOrEqual(rounds);
+  });
+
+  it('shows three men on every preset, and serves a second gun with a second full crew', () => {
     const world = new NpcWorld(crewMission(6, 'hessian'));
     world.setBehavior('g-guns', GUN_BEHAVIOR);
     const sites = [site('a', -4, 0), site('b', 4, 0)];
@@ -202,7 +221,7 @@ describe('gun crews', () => {
     battery.release();
     const low = new GunBattery(world, [site('a', 0, 0)], { presetId: 'low' });
     serve(world, low, 2);
-    expect(low.pieces[0]!.crewCount).toBe(2);
+    expect(low.pieces[0]!.crewCount).toBe(3);
   });
 
   it('loads canister while an enemy stands close, and goes back to ball when he is gone', () => {

@@ -98,6 +98,23 @@ describe('deleted program guard', () => {
     expect(gl.getProgramParameter(gone, 1)).toBe(true);
   });
 
+  it('answers null for no program at all', () => {
+    const asked: unknown[] = [];
+    const gl = {
+      deleteProgram() {},
+      getProgramParameter(p: unknown, _pname?: number) {
+        asked.push(p);
+        return true;
+      },
+    };
+    guardDeletedPrograms({ backend: { gl } });
+    const live = {};
+    expect(gl.getProgramParameter(live, 1)).toBe(true);
+    expect(gl.getProgramParameter(undefined, 1)).toBeNull();
+    expect(gl.getProgramParameter(null, 1)).toBeNull();
+    expect(asked).toEqual([live]);
+  });
+
   it('does nothing without a WebGL2 context', () => {
     expect(guardDeletedPrograms({ backend: {} })).toBeNull();
     expect(guardDeletedPrograms(null)).toBeNull();

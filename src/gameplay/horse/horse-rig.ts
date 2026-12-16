@@ -10,7 +10,7 @@
  *
  * Allocation-free after construction.
  */
-import { Color, Mesh, type Material, type Object3D } from 'three/webgpu';
+import { Color, Mesh, type Material, type Object3D, type Texture } from 'three/webgpu';
 import {
   LEG_IDS,
   horseLodFor,
@@ -36,13 +36,22 @@ interface LegNodes {
 
 export interface TinyMaterial extends Material {
   color?: Color;
+  map?: Texture | null;
+}
+
+/** What a horse wears over the glb's own coat. */
+export interface CoatOptions {
+  /** A coat variant texture (the kit's `coatMaps`), replacing the base coat map. */
+  map?: Texture | null;
+  /** Multiplies the coat (sRGB hex): 0xffffff leaves it, a grey makes a textured coat greyer or darker. */
+  tint?: number;
 }
 
 /** Tint that turns the glb's baked bay into `coat` (sRGB hex), per linear channel. */
 export function coatTint(coat: number, out: Color = new Color()): Color {
   const want = new Color().setHex(coat);
   const ref = new Color().setHex(BAY_REFERENCE);
-  const k = (a: number, b: number): number => Math.min(2.5, Math.max(0.35, a / Math.max(1e-3, b)));
+  const k = (a: number, b: number): number => Math.min(8, Math.max(0.2, a / Math.max(1e-3, b)));
   return out.setRGB(k(want.r, ref.r), k(want.g, ref.g), k(want.b, ref.b));
 }
 
@@ -62,11 +71,12 @@ export class HorseRig {
   private readonly pair: [number, number] = [0, 0];
   readonly stats = { gait: 'halt' as HorseGait, blend: 1, lod: 0, bob: 0 };
 
-  constructor(kit: HorseKit, coat: number, castShadow: boolean) {
+  constructor(kit: HorseKit, coat: number, castShadow: boolean, coatOptions: CoatOptions = {}) {
     this.root = kit.scene.clone(true);
     this.tables = kit.data.gaits;
     this.lodDistances = kit.data.lodDistances;
     const tint = coatTint(coat);
+    const extra = new Color().setHex(coatOptions.tint ?? 0xffffff);
     // ART-10b: the tack (`horse_tack_LOD<n>`) shares the coat material but keeps its own colours,
     // so it gets an untinted copy: a grey or black coat must not dye the saddle.
     const swapped = new Map<Material, Material>();
@@ -81,7 +91,17 @@ export class HorseRig {
         let own = cache.get(src);
         if (!own) {
           own = src.clone();
-          if (!isTack) (own as TinyMaterial).color?.multiply(tint);
+          if (!isTack) {
+            const mat = own as TinyMaterial;
+            if (mat.map) {
+              // A textured coat carries its own colour: no bay-to-coat ratio, only the variant map and the tint.
+              if (coatOptions.map) mat.map = coatOptions.map;
+              mat.color?.copy(extra);
+            } else {
+              // Vertex-colour coat (the shipped glb): the bay in COLOR_0, turned to the profile coat.
+              mat.color?.multiply(tint).multiply(extra);
+            }
+          }
           cache.set(src, own);
           this.materials.push(own);
         }

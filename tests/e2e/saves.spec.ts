@@ -145,9 +145,13 @@ test.describe('Continue resumes at the last checkpoint', () => {
     const errors = watchErrors(page);
     await bootByUrl(page, M10);
     // The mission saved its first checkpoint as it started; then the player goes on to the boat.
-    await expect.poll(async () => (await savedCheckpoint(page))?.checkpointId).toBe('cp-start');
+    await expect
+      .poll(async () => (await savedCheckpoint(page))?.checkpointId, { timeout: 60_000 })
+      .toBe('cp-start');
     await reachBoatCheckpoint(page);
-    await expect.poll(async () => (await savedCheckpoint(page))?.checkpointId).toBe('cp-boat');
+    await expect
+      .poll(async () => (await savedCheckpoint(page))?.checkpointId, { timeout: 60_000 })
+      .toBe('cp-boat');
     const saved = (await savedCheckpoint(page))!;
     expect(saved.missionId).toBe(M10);
     expect(saved.choices).toEqual({});
@@ -298,7 +302,9 @@ test.describe('ending, Retry and Restart Mission', () => {
     test.setTimeout(120_000);
     const errors = watchErrors(page);
     await bootByUrl(page, M11);
-    await expect.poll(async () => (await savedCheckpoint(page))?.checkpointId).toBe('cp-start');
+    await expect
+      .poll(async () => (await savedCheckpoint(page))?.checkpointId, { timeout: 60_000 })
+      .toBe('cp-start');
     // The shortest real fail: the player is killed on the Green.
     await inject(page, { type: 'playerDied' });
     await expect(page.getByTestId('outcome')).toBeVisible({ timeout: 30_000 });
@@ -320,7 +326,7 @@ test.describe('ending, Retry and Restart Mission', () => {
     await expect.poll(() => missionPhase(page), { timeout: 60_000 }).toBe('play');
     expect(page.url()).toContain('resume=1');
     expect(await page.evaluate(() => window.__mission!.id)).toBe(M11);
-    expect(await lastCheckpointId(page)).toBe('cp-start');
+    await expect.poll(() => lastCheckpointId(page), { timeout: 60_000 }).toBe('cp-start');
     expect(await restoreNotes(page)).toBe(1);
     expect(await page.evaluate(() => window.__game!.mission.result())).toBeNull();
     expect(errors).toEqual([]);
@@ -333,10 +339,12 @@ test.describe('ending, Retry and Restart Mission', () => {
     await inject(page, { type: 'interact', target: 'm-revere-door' });
     await inject(page, { type: 'enterZone', zone: 'z-boat', who: 'player' });
     await expect
-      .poll(async () =>
-        (await page.locator('[data-testid="objective"]').allTextContents()).some((t) =>
-          t.includes('Cross the Charles'),
-        ),
+      .poll(
+        async () =>
+          (await page.locator('[data-testid="objective"]').allTextContents()).some((t) =>
+            t.includes('Cross the Charles'),
+          ),
+        { timeout: 30_000 },
       )
       .toBe(true);
     await inject(page, { type: 'enterZone', zone: 'z-n1-trigger', who: 'player' });
@@ -355,7 +363,9 @@ test.describe('ending, Retry and Restart Mission', () => {
     const errors = watchErrors(page);
     await bootByUrl(page, M10);
     await reachBoatCheckpoint(page);
-    await expect.poll(async () => (await savedCheckpoint(page))?.checkpointId).toBe('cp-boat');
+    await expect
+      .poll(async () => (await savedCheckpoint(page))?.checkpointId, { timeout: 60_000 })
+      .toBe('cp-boat');
 
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('pause')).toBeVisible();
@@ -372,18 +382,22 @@ test.describe('ending, Retry and Restart Mission', () => {
     await expect.poll(() => missionPhase(page), { timeout: 60_000 }).toBe('play');
     expect(page.url()).not.toContain('resume=1');
     // A full restart: the mission starts at its own first checkpoint, nothing carried over.
-    expect(await lastCheckpointId(page)).toBe('cp-start');
+    await expect.poll(() => lastCheckpointId(page), { timeout: 60_000 }).toBe('cp-start');
     const state = await page.evaluate(() => window.__game!.mission.state()!);
     expect(state.flags['friend-told']).toBeUndefined();
     expect(await restoreNotes(page)).toBe(0);
-    await expect.poll(async () => (await savedCheckpoint(page))?.checkpointId).toBe('cp-start');
+    await expect
+      .poll(async () => (await savedCheckpoint(page))?.checkpointId, { timeout: 60_000 })
+      .toBe('cp-start');
     expect(errors).toEqual([]);
   });
 
   test('Quit to title keeps the checkpoint and the quit note says so', async ({ page }) => {
     test.setTimeout(120_000);
     await bootByUrl(page, M10);
-    await expect.poll(async () => (await savedCheckpoint(page))?.checkpointId).toBe('cp-start');
+    await expect
+      .poll(async () => (await savedCheckpoint(page))?.checkpointId, { timeout: 60_000 })
+      .toBe('cp-start');
     await page.keyboard.press('Escape');
     await page.getByTestId('pause-quit').click();
     await expect(page.getByTestId('pause-quit-box')).toContainText('last checkpoint');

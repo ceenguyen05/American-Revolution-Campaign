@@ -18,9 +18,8 @@
 .arc-hist [hidden] {
   display: none !important;
 }
-.arc-hist p,
-.arc-hist h1,
-.arc-hist h2 {
+/* Zero specificity, so the classes below that set a margin (the sub-heading, the text) still win. */
+:where(.arc-hist p, .arc-hist h1, .arc-hist h2) {
   margin: 0;
 }
 .arc-hist__panel {

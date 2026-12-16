@@ -136,6 +136,12 @@ a.arc-front__link:focus-visible {
   vertical-align: top;
   border-bottom: 1px solid rgba(42, 31, 20, 0.2);
   overflow-wrap: anywhere;
+  /* "anywhere" lets a long address shrink its column to one letter; keep a short word whole. */
+  min-width: 5.4em;
+}
+.arc-front__table th:first-child,
+.arc-front__table td:first-child {
+  min-width: 0;
 }
 .arc-front__table th {
   font-weight: 400;

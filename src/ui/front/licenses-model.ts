@@ -18,6 +18,8 @@ interface Source {
   stopAt?: string;
   /** lil-gui ships no licence file inside three.js: its MIT text, with its own copyright line. */
   mitFrom?: { file: string; copyright: string };
+  /** The Apache-2.0 text of another package, with the notice line of the code that ships. */
+  apacheFrom?: { file: string; copyright: string };
 }
 
 export const LICENSE_SOURCES: readonly Source[] = [
@@ -42,6 +44,29 @@ export const LICENSE_SOURCES: readonly Source[] = [
     file: 'vite/LICENSE.md',
     stopAt: '# Licenses of bundled',
   },
+  // Decoders that ship in the build (three.js loads them for KTX2 textures and meshopt meshes).
+  {
+    id: 'basis',
+    name: 'Basis Universal',
+    spdx: 'Apache-2.0',
+    apacheFrom: {
+      file: '@dimforge/rapier3d-simd-compat/LICENSE',
+      copyright: 'Copyright Binomial LLC',
+    },
+  },
+  { id: 'meshopt', name: 'meshoptimizer', spdx: 'MIT', file: 'meshoptimizer/LICENSE.md' },
+  {
+    id: 'ktx-parse',
+    name: 'ktx-parse',
+    spdx: 'MIT',
+    mitFrom: { file: 'three/LICENSE', copyright: 'Copyright (c) 2020 Don McCurdy' },
+  },
+  {
+    id: 'zstddec',
+    name: 'zstddec',
+    spdx: 'MIT',
+    mitFrom: { file: 'three/LICENSE', copyright: 'Copyright (c) 2020 Don McCurdy' },
+  },
 ];
 
 const normalise = (text: string): string =>
@@ -55,7 +80,12 @@ const normalise = (text: string): string =>
 export function buildLicenseEntries(read: (path: string) => string): LicenseEntry[] {
   return LICENSE_SOURCES.map((s) => {
     let text: string;
-    if (s.mitFrom) {
+    if (s.apacheFrom) {
+      text = normalise(read(s.apacheFrom.file)).replace(
+        /^ *Copyright 20\d\d .*$/m,
+        s.apacheFrom.copyright,
+      );
+    } else if (s.mitFrom) {
       const base = normalise(read(s.mitFrom.file));
       text = base.replace(/^Copyright.*$/m, s.mitFrom.copyright);
     } else {

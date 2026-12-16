@@ -21,6 +21,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { PackLoader } from '../core/assets/pack-loader';
 import type { PackOrigin, TierId } from '../core/assets/pack-format';
 import { log } from '../core/log';
+import { applyTextureAnisotropy, currentTextureAnisotropy } from './texture-filter';
 
 type KtxLoad = KTX2Loader['load'];
 
@@ -50,6 +51,22 @@ export function ktx2View(
 }
 
 let sharedKtx2: KTX2Loader | null = null;
+
+/**
+ * The running renderer, registered by the render system, for loads that are asked for without one (the
+ * horse kit is requested by gameplay code that has no renderer). `tier` is the highest texture tier such
+ * background assets take (Low 512). Null when no renderer is up.
+ */
+let registered: { renderer: WebGPURenderer; tier: TierId } | null = null;
+
+export function setPackRenderer(renderer: WebGPURenderer | null, tier: TierId = '512'): void {
+  registered = renderer ? { renderer, tier } : null;
+}
+
+/** The registered renderer and the tier it asks background assets for, or null. */
+export function packRenderer(): { renderer: WebGPURenderer; tier: TierId } | null {
+  return registered;
+}
 
 function ktx2For(renderer: WebGPURenderer): KTX2Loader {
   if (!sharedKtx2) sharedKtx2 = new KTX2Loader().detectSupport(renderer);
@@ -83,7 +100,11 @@ export async function loadPackGltf(
 ): Promise<PackGltf> {
   const pack = packs.packFor(path);
   if (!pack) throw new Error(`no pack holds ${path}`);
-  const shared = deps.ktx2 ?? (renderer ? ktx2For(renderer) : null);
+  const shared =
+    deps.ktx2 ??
+    ((renderer ?? registered?.renderer)
+      ? ktx2For((renderer ?? registered?.renderer) as WebGPURenderer)
+      : null);
   if (!shared) throw new Error('KTX2 needs a renderer');
   const load = deps.load ?? ((loader, url) => loader.loadAsync(url));
 
@@ -96,6 +117,7 @@ export async function loadPackGltf(
       .setKTX2Loader(ktx2View(shared, modify, (url) => failed.push(url)))
       .setMeshoptDecoder(MeshoptDecoder);
     const gltf = await load(loader, packs.fileUrl(pack, path));
+    applyTextureAnisotropy(gltf.scene);
     return { gltf, failed };
   };
 
@@ -150,7 +172,11 @@ export async function loadPackTextures(
   if (!pack) throw new Error(`no pack holds ${first ?? '(no paths)'}`);
   for (const p of paths)
     if (packs.packFor(p) !== pack) throw new Error(`${p} is not in pack ${pack.id}`);
-  const shared = deps.ktx2 ?? (renderer ? ktx2For(renderer) : null);
+  const shared =
+    deps.ktx2 ??
+    ((renderer ?? registered?.renderer)
+      ? ktx2For((renderer ?? registered?.renderer) as WebGPURenderer)
+      : null);
   if (!shared) throw new Error('KTX2 needs a renderer');
 
   const loadOne = (url: string): Promise<Texture> =>
@@ -191,6 +217,8 @@ export async function loadPackTextures(
     for (const t of result.textures) t?.dispose();
     throw new Error(`textures failed: ${result.failed.join(', ')}`);
   }
+  const level = currentTextureAnisotropy();
+  if (level > 1) for (const t of result.textures) if (t) t.anisotropy = level;
   const origin = packs.originOf(pack, tier);
   packs.noteLoad({ pack: pack.id, asset: paths.join(' + '), tier, origin, fellBack });
   return { textures: result.textures as Texture[], pack: pack.id, tier, origin, fellBack };

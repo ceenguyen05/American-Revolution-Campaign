@@ -77,6 +77,62 @@ export function parseCampaign(raw: unknown): CampaignSave {
   return out;
 }
 
+const later = (a: string | undefined, b: string | undefined): string | undefined =>
+  a === undefined || (b !== undefined && b > a) ? b : a;
+
+/**
+ * Two saves of one profile joined, for the case where the page could not read the stored save at
+ * start, played on a fresh one in memory, and then reached the store again: `stored` is what was
+ * on disk, `fresh` is what this page recorded. Nothing is lost from either side: runs are added,
+ * discoveries joined, the best grade and score kept, the unlock mark is the higher one.
+ */
+export function mergeCampaigns(stored: CampaignSave, fresh: CampaignSave): CampaignSave {
+  const missions: Record<string, MissionProgress> = { ...stored.missions };
+  for (const [id, f] of Object.entries(fresh.missions)) {
+    const s = missions[id];
+    if (!s) {
+      missions[id] = f;
+      continue;
+    }
+    const bestGrade = betterGrade(s.bestGrade, f.bestGrade);
+    const bestScore =
+      s.bestScore === undefined || (f.bestScore !== undefined && f.bestScore > s.bestScore)
+        ? f.bestScore
+        : s.bestScore;
+    const lastPlayedIso = later(s.lastPlayedIso, f.lastPlayedIso);
+    missions[id] = {
+      missionId: id,
+      completed: s.completed || f.completed,
+      outcomesDiscovered: union(s.outcomesDiscovered, f.outcomesDiscovered),
+      choicesDiscovered: union(s.choicesDiscovered, f.choicesDiscovered),
+      plays: s.plays + f.plays,
+      ...(bestGrade ? { bestGrade } : {}),
+      ...(bestScore !== undefined ? { bestScore } : {}),
+      ...(lastPlayedIso !== undefined ? { lastPlayedIso } : {}),
+    };
+  }
+  const lastMissionId = fresh.lastMissionId ?? stored.lastMissionId;
+  return {
+    version: CAMPAIGN_SAVE_VERSION,
+    unlockedOrder: Math.max(stored.unlockedOrder, fresh.unlockedOrder),
+    ...(lastMissionId !== undefined ? { lastMissionId } : {}),
+    missions,
+    sexPick: { ...stored.sexPick, ...fresh.sexPick },
+  };
+}
+
+/** True for the browser's "storage is full" error, whatever its engine calls it. */
+export function isQuotaError(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) return false;
+  const e = err as { name?: unknown; code?: unknown };
+  return (
+    e.name === 'QuotaExceededError' ||
+    e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    e.code === 22 ||
+    e.code === 1014
+  );
+}
+
 /**
  * Migrates the interim progress (`arc.progress.v1` in sessionStorage, UI-02a): its missions
  * carry `completed`, `outcomesDiscovered` and `bestGrade`. Returns null if there is nothing usable.

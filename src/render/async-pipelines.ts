@@ -68,7 +68,10 @@ export function guardDeletedPrograms(renderer: unknown): (() => void) | null {
     del.call(gl, program);
   };
   gl.getProgramParameter = function (this: unknown, program: unknown, pname: number): unknown {
-    if (program && typeof program === 'object' && dead.has(program)) return null;
+    // No program at all (a failed createProgram leaves null): asking GL would throw a TypeError.
+    // `gl.isProgram` is not asked: it is a synchronous round trip, inside a compile poll.
+    if (!program || typeof program !== 'object') return null;
+    if (dead.has(program)) return null;
     return get.call(gl, program, pname);
   };
   return () => {

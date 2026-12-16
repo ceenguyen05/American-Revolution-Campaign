@@ -103,7 +103,13 @@ try {
     if (view === 'fp') { renderer.render(scene, cam); }
     else {
       const e = new THREE.Vector3(); // camera = origin; look at the rig from the right/left/top
-      if (view === 'side') { side.position.set(-1.7, 0.1, -0.55); side.lookAt(0, -0.25, -0.5); }
+      if (/^hand/.test(view)) { // art pass: close view of one hand (handL / handR from the thumb side, handLt / handRt from above)
+        const hn = arms.scene.getObjectByName(view[4] === 'L' ? 'LeftHand' : 'RightHand'); const hp = new THREE.Vector3(); hn.getWorldPosition(hp);
+        const sgn = view[4] === 'L' ? -1 : 1; const top = view.endsWith('t');
+        side.fov = 28; side.position.copy(hp).add(top ? new THREE.Vector3(0.0, 0.34, 0.1) : new THREE.Vector3(sgn * 0.3, 0.08, 0.18)); side.lookAt(hp.x, hp.y - 0.01, hp.z - 0.03);
+        side.updateProjectionMatrix(); renderer.render(scene, side); side.fov = 35; side.updateProjectionMatrix(); return true;
+      }
+      else if (view === 'side') { side.position.set(-1.7, 0.1, -0.55); side.lookAt(0, -0.25, -0.5); }
       else if (view === 'top') { side.position.set(0, 1.8, -0.55); side.lookAt(0, -0.3, -0.55); side.up.set(0, 0, -1); }
       else { side.position.set(1.7, 0.1, -0.55); side.lookAt(0, -0.25, -0.5); }
       side.updateProjectionMatrix(); renderer.render(scene, side);

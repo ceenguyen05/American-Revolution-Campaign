@@ -19,6 +19,7 @@ import type { Engine } from '../../core/engine';
 import type { HorseOrder, ZoneDef } from '../../missions/schema';
 import type { Player } from '../player/player';
 import { footingPatches } from './horse-ground';
+import { releaseHorseCoats } from './horse-kit';
 import type { HorsePose, HorseGround } from './horse-sim';
 import { HorseSystem } from './horse-system';
 import type { SabreStriker } from './sabre';
@@ -154,7 +155,7 @@ export function attachHorseView(
     if (prof) {
       visual = new HorseVisual(prof);
       scene.add(visual.root);
-    }
+    } else releaseHorseCoats();
   };
   const off = system.onChange(swap);
   swap(system);
@@ -187,6 +188,7 @@ export function attachHorseView(
     visual?.dispose();
     visual = null;
     sabre?.dispose();
+    releaseHorseCoats();
   };
 }
 

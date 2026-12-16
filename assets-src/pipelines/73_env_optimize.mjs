@@ -38,7 +38,7 @@ async function main() {
   const outGlb = path.join(outDir, `${id}.glb`);
   const relLib = path.relative(outDir, path.join(ASSETS_SRC, 'out', 'shared', 'env')).split(path.sep).join('/');
   const k = key('optimize', id);
-  const hash = await inputsHash([inGlb, path.join(ASSETS_SRC, 'out', 'shared', 'env', 'env-materials.json'), path.join(SPECS_DIR, 'env', 'budgets.json'), new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')], { id });
+  const hash = await inputsHash([inGlb, path.join(ASSETS_SRC, 'out', 'shared', 'env', 'env-materials.json'), path.join(SPECS_DIR, 'env', 'budgets.json'), path.join(SPECS_DIR, 'env', 'lod_colours.json'), path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'common', 'lodreduce.mjs'), new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')], { id });
   if (!argv.includes('--force') && (await entryIsFresh(getEntry(k), hash))) { log(`73_env_optimize: ${id} fresh`); return; }
   begin(k, hash);
   try {

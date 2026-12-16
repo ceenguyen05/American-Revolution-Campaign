@@ -5,6 +5,11 @@
 **Overall:** about 65% (estimate, weighted by phase). Current work and next steps: `docs/HANDOFF.md`.
 
 
+## Resumed 2026-12-15 (laptop, two-machine split)
+- Resume checks: `git ls-files assets-src` = 322 (repair done), tree clean, tsc clean, eslint clean after ignoring the stray scratch file `zz-viewer.ts` (`zz-*.ts` added to eslint ignores; the user may delete the tracked file). Laptop GPU: Intel UHD 620.
+- Started three Sonnet 5.5 workers: engine (gun drill, perf, crispness check, Low baseline), art (read-only art audit, then leftovers), level-ui (bug triage, M7 `m-coach`, M11 routes). The user is idle and asked for no commits or pushes.
+- Jetson requests: none pending (`docs/requests/to-laptop.md` empty, no reports in `docs/jetson/reports/`).
+
 ## Resumed / started 2026-12-02
 User said "go". Resume check: build green, 3/3 unit tests, git = c111630 + modified HANDOFF.md, git-lfs and ffmpeg on PATH, OpenGame MCP connected. Phase 2 started with 4 workers (cap: 2 Opus + 2 Sonnet).
 
@@ -435,3 +440,19 @@ COMMIT POINT: L-01, ART-15, ART-16, R-25, E-24, L-02, E-25, L-03, ART-13, MD-13b
 - Browser playthroughs: stopped at 19 of 237 (machine overloaded, tree being edited). Two failures seen, both `art-pack.spec.ts`. Full run owed.
 - Core fixes: an event handler that subscribes during delivery no longer receives that event; the pack streamer fetches a higher tier asked for while a lower one is in flight. Core tests 266/266.
 - In progress: gun drill, graphics, audio, M10 to M12 playtest.
+
+## 2026-12-15 (laptop) - engine and level/UI workers landed
+- Engine: gun drill verified live in M19 (crewCap 3 on all presets, restore re-bind fix); Low baseline recorded in `docs/qa/perf-baseline-low.md` (52-56 fps, draws under 400; M11 start 761k-882k tris is the only budget overrun); crispness fixes for Medium+ only (pack anisotropy, sharpen pass), shots in `docs/qa/crisp/`.
+- Level/UI: M7 m-coach fixed, M11 routes driven, BT-05 and BT-L30-* closed, e2e stale specs fixed.
+- Gate (after both landings): tsc clean, eslint clean, Vitest 3265/3265 (184 files). Build and `80_pack --verify` pending until the art worker lands.
+- Open for Lead/Art: High-tier ground reads grey (check set-07 albedo at 2048); BT-L40-01 roof colour in LOD1 (pipeline); optional shorter Low far-LOD swap for M11.
+- Art is now cleared to repack: the fresh Low baseline exists.
+
+- Jetson check 17:00: SSH to seattle@10.0.7.197 timed out (host asleep or off the network). Earlier check showed it at e764ea1 with an edited to-laptop.md and tests/e2e/jetson/. Laptop carries on alone.
+
+## 2026-12-16 COMMIT POINT: engine E-12/E-13, level/UI L-46/L-47, art round with 2K heads
+Landed: mission-select map, menu keyboard fixes, HUD/caption layout fixes, stage-swap geometry and texture leaks fixed, Low shadow cull, edge-haze and bloom fixes, far-soldier animation cost, opt-in perf guard (`npm run perf:guard`), horse coats, grenadier wings, 42nd tartan, prop detail, 2K head maps.
+Gate: typecheck green, lint green, 3411/3411 unit tests (200 files), build green, `80_pack --verify` 14/14. Full e2e not run.
+Open: Medium/High loads take about 60 s with "shader compile gave up" warnings (next engine task). civilian-boy body still adult-shaped. High-only hero geometry needs an engine path.
+
+COMMIT POINT: mission map, performance and leak fixes, art pass with 2K heads. Build: green. Suggested message: "feat: mission map, performance and leak fixes, horse coats and 2K head maps"

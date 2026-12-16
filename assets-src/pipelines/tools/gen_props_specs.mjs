@@ -35,10 +35,10 @@ Object.assign(assets, {
 });
 // ART-25: the M6 (Edge Hill, Bushy Run 1763) props: flour stacks, a litter, a packhorse flour load. Built by common/envkit7.py.
 Object.assign(assets, {
-  pr_flour_stack_a: { kind: 'flourstack', budget: 'flourstack', set: 'props', lods: 3, title: "Stack of flour bags, four courses (Bouquet's convoy, Bushy Run 1763: the wounded were covered with flour bags; design estimate)", rows: 4, seed: 441 },
-  pr_flour_stack_b: { kind: 'flourstack', budget: 'flourstack', set: 'props', lods: 3, title: 'Small stack of flour bags, three courses (design estimate)', rows: 3, seed: 443 },
+  pr_flour_stack_a: { buildScript: '69_props_detail_build.py', kind: 'flourstack', budget: 'flourstack', set: 'props', lods: 3, title: "Stack of flour bags, four courses (Bouquet's convoy, Bushy Run 1763: the wounded were covered with flour bags; design estimate)", rows: 4, seed: 441 },
+  pr_flour_stack_b: { buildScript: '69_props_detail_build.py', kind: 'flourstack', budget: 'flourstack', set: 'props', lods: 3, title: 'Small stack of flour bags, three courses (design estimate)', rows: 3, seed: 443 },
   pr_litter: { kind: 'litter', budget: 'litter', set: 'props', lods: 3, title: 'Hand litter for the wounded: two poles, a blanket bed, a rolled coat (design estimate)', seed: 449 },
-  pr_flour_pack: { kind: 'flourpack', budget: 'flourpack', set: 'props', lods: 3, title: 'Packhorse flour load: pack saddle with a sack slung on each side and one on top (design estimate; origin at the horse back)', seed: 457 },
+  pr_flour_pack: { buildScript: '69_props_detail_build.py', kind: 'flourpack', budget: 'flourpack', set: 'props', lods: 3, title: 'Packhorse flour load: pack saddle with a sack slung on each side and one on top (design estimate; origin at the horse back)', seed: 457 },
 });
 // ART-37: the split field gun of the gun drill (carriage, barrel and two wheels as separate nodes under each LOD node). Built by 68_fieldgun_build.py with common/envkit8.py.
 Object.assign(assets, {

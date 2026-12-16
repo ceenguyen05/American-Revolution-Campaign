@@ -175,6 +175,22 @@ def build_fascines(spec, tiles, lod, seed):
 
 
 # ---------------------------------------------------------------- tents
+def _rope(mb, a, b, r=0.014):
+    """A guy line: a three-sided thin prism from a to b (no caps)."""
+    mb.prism(a, b, r, 3, "timber", False, 1.0)
+
+
+def _scallops(mb, pts_a, pts_b, drop, mat, n):
+    """A valance of triangular tabs hanging from the line a-b (art pass 2026-12-15)."""
+    a, b = Vector(pts_a), Vector(pts_b)
+    for i in range(n):
+        t0, t1 = i / n, (i + 1) / n
+        p0, p1 = a.lerp(b, t0), a.lerp(b, t1)
+        tip = a.lerp(b, (t0 + t1) / 2) - Vector((0, 0, drop))
+        nrm = (p1 - p0).cross(tip - p0)
+        mb.face([p0, p1, tip], nrm if nrm.dot(p0 - Vector((0, 0, 0))) > 0 else -nrm, mat)
+
+
 def build_tent(spec, tiles, lod, seed):
     """Canvas tent, door on the -Y end (open flap), ridge along Y. type: 'ridge' (wall tent), 'marquee' (hospital or staff, taller and longer),
     'bell' (round, a cone on a short wall). Canvas is the plaster material with a pale paint (no canvas texture in the library)."""
@@ -192,6 +208,20 @@ def build_tent(spec, tiles, lod, seed):
             _sheet(mb, [(p0[0], p0[1], wh), (p1[0], p1[1], wh), (0, 0, h)], (math.cos(am) * (h - wh), math.sin(am) * (h - wh), r), canvas)
         if lod <= 1:
             mb.prism((0, 0, 0), (0, 0, h + 0.4), 0.05, 6, "timber", True, 0.8)
+        if lod == 0:
+            # art pass 2026-12-15: a scalloped skirt, rope ring and top knob, guy lines to pegs, a door flap rolled back
+            for i in range(n):
+                a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+                _scallops(mb, (r * math.cos(a0), r * math.sin(a0), wh), (r * math.cos(a1), r * math.sin(a1), wh), 0.16, canvas, 1)
+            mb.prism((0, 0, h - 0.02), (0, 0, h + 0.22), 0.16, 8, canvas, True, 0.35)
+            for i in range(0, n, 2):
+                am = 2 * math.pi * (i + 0.5) / n
+                top = (r * 0.5 * math.cos(am), r * 0.5 * math.sin(am), wh + (h - wh) * 0.5)
+                peg = ((r + 1.3) * math.cos(am), (r + 1.3) * math.sin(am), 0.0)
+                _rope(mb, top, peg)
+                mb.prism(peg, (peg[0], peg[1], 0.3), 0.025, 4, "timber", True, 0.5)
+            ad = 2 * math.pi * (n - 0.5) / n
+            mb.prism((r * 0.97 * math.cos(ad), r * 0.97 * math.sin(ad), 0.15), (r * 0.72 * math.cos(ad + 0.12), r * 0.72 * math.sin(ad + 0.12), wh + (h - wh) * 0.4), 0.09, 5, canvas, True, 0.8)
         info = {"colliders": [{"c": (0, 0, h / 2), "h": (r, r, h / 2), "rotz": 0}], "tris": mb.tris(), "extra": {"size": [2 * r, 2 * r, h]}}
         return mb, info
     Wd, Ln, wh, H = spec.get("W", 3.4), spec.get("L", 3.8), spec.get("wall", 0.7), spec.get("H", 2.3)
@@ -214,6 +244,15 @@ def build_tent(spec, tiles, lod, seed):
         for sx in (-1, 1):
             for yy in (-hl, 0.0, hl):
                 mb.prism((sx * (hw + 0.5), yy, 0.0), (sx * (hw + 0.5), yy, 0.35), 0.025, 4, "timber", True, 0.5)  # pegs
+        # art pass 2026-12-15: guy lines, eave valance, rolled door flaps and a ridge seam
+        for sx in (-1, 1):
+            for yy in (-hl, 0.0, hl):
+                _rope(mb, (sx * hw, yy, wh), (sx * (hw + 0.5), yy, 0.35))
+            _scallops(mb, (sx * hw, -hl, wh), (sx * hw, hl, wh), 0.17, canvas, max(6, int(Ln / 0.45)))
+            mb.prism((sx * dh / 2, -hl - 0.02, 0.08), (sx * (dh / 2 + 0.12), -hl - 0.02, 1.7), 0.06, 5, canvas, True, 0.85)
+        for yy, sgn in ((-hl - 0.3, -1), (hl + 0.3, 1)):
+            _rope(mb, (0, yy, H), (0, yy + sgn * 1.6, 0.35))
+            mb.prism((0, yy + sgn * 1.6, 0.0), (0, yy + sgn * 1.6, 0.35), 0.025, 4, "timber", True, 0.5)
     info = {"colliders": [{"c": (0, 0, H / 2), "h": (hw, hl, H / 2), "rotz": 0}], "tris": mb.tris(), "extra": {"size": [Wd, Ln, H], "note": "door at -Y"}}
     return mb, info
 
