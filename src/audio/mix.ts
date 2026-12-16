@@ -1,7 +1,8 @@
 /** Mix settings for the recipes written in ./sounds, by id (the others carry their own). */
 import type { RecipeMix } from './recipe';
 
-const gunfire: RecipeMix = { travel: true, send: 0.25, jitter: 0.03 };
+// Two takes each: a battle plays the same volley many times, and the second take breaks the loop.
+const gunfire: RecipeMix = { travel: true, send: 0.25, variants: 2, jitter: 0.03 };
 const ordnance: RecipeMix = { travel: true, send: 0.3 };
 /** Repeats back to back while a looping bed runs, or sounds again and again in a scene. */
 const bed: RecipeMix = { jitter: 0.02 };
@@ -26,7 +27,7 @@ export const MIX: Readonly<Record<string, RecipeMix>> = {
   'snd-canister': ordnance,
   'snd-grenade-crack': { travel: true, send: 0.3, variants: 2, jitter: 0.05 },
   'snd-door-knock': { send: 0.15 },
-  'snd-dog-bark': { send: 0.3, jitter: 0.04 },
+  'snd-dog-bark': { send: 0.3, variants: 3, jitter: 0.04 },
   'snd-timber-fall': { send: 0.2 },
   'snd-chest-break': { send: 0.1 },
   'snd-wade-step': { variants: 4, jitter: 0.08 },

@@ -255,7 +255,7 @@ const whisper = { delivery: 'whisper' as const };
 const dialogue: Record<string, CaptionLine[]> = {
   'd-intro': [
     nar(
-      'On 5 September a French fleet met a British fleet off the Virginia Capes. The Park Service says the British ships were damaged and sailed back to New York, and the French stayed and blockaded the bay.',
+      'On 5 September a French fleet met a British fleet off the Virginia Capes. The Park Service says the damaged British ships sailed back to New York, and the French stayed and blockaded the bay.',
       NPS_SIEGE,
     ),
     nar(
@@ -479,7 +479,7 @@ const dialogue: Record<string, CaptionLine[]> = {
       ABT_FIX,
     ),
     nar(
-      'Across the ground to the south-west the French cheered. Deux-Ponts says the cry was taken up by all the troops in the trenches, and the enemy answered with a general discharge of artillery and musketry.',
+      'Across the ground to the south-west the French cheered. Deux-Ponts says all the troops in the trenches took up the cry, and the enemy answered with a general discharge of artillery and musketry.',
       SB_I,
     ),
   ],
@@ -1339,7 +1339,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: 0,
         summary: 'You obeyed the sergeant and pressed on, leaving the prisoners to others.',
-        do: [say('d-n3-press'), setFlag('pressed'), setFlag('n3-done')],
+        do: [say('d-n3-press'), setFlag('n3-done')],
       },
       {
         id: 'leave',
@@ -1354,7 +1354,7 @@ const choices: MissionDef['choices'] = [
     hesitate: {
       summary: 'You froze, and the sergeant put a prisoner in your charge.',
       gradeWeight: -0.25,
-      do: [say('d-n3-hesitate'), setFlag('pressed'), setFlag('n3-done')],
+      do: [say('d-n3-hesitate'), setFlag('n3-done')],
     },
   },
   {
@@ -1704,7 +1704,7 @@ const LIMITS: string[] = [
   "Garrison sizes and prisoners. Redoubt 10 held about 70 men (Hatch, the Trust) or about 45 (Washington's diary, as the Journal prints it). Prisoners there: 20 (the Trust), 17 men and 2 officers (the diary), Campbell, five other officers and 64 privates (Tucker). Redoubt 9 held about 120 (the Trust, the diary), about 125 (Hatch) or 160 (Schwerin). Its losses were almost 25 percent including 15 killed (Hatch), or 15 killed and 77 wounded (the Trust). The game gives the Trust's figures and no garrison count.",
   'How long the fights lasted. Redoubt 10: "within 10 minutes" (Hatch), "less than 10 minutes" (the Trust). Redoubt 9: "less than half an hour" (Hatch), "about 30 minutes" (the Trust), about a quarter of an hour of lively fire (Schwerin), and a short fight in Deux-Ponts\'s own account.',
   'Whether the defenders challenged or fired first. Martin: "Just as we arrived at the abatis, the enemy discovered us and directly opened a sharp fire upon us." Olney: "When we came near the front of the abatis, the enemy fired a full body of musketry." The Trust\'s battle page: a sentry fired when the sappers hacked at the abatis. Hamilton\'s report is silent. The Trust\'s article: the defenders "discovered the movement and quickly ran to the parapet". At Redoubt 9 a Hessian sentry challenged at 120 or 130 paces (Deux-Ponts).',
-  'The Rhode Island link. Hamilton\'s report puts Olney\'s platoon in Gimat\'s battalion, and Olney writes that "Our regiment of light infantry, commanded by Colonel Gimat" was selected. The Park Service marker names Olney as of the 1st Rhode Island Regiment; the Journal\'s footnote files his company under the 2nd Rhode Island. The words "a predominantly African-American unit" are the caption of the marker\'s picture of a 1st Rhode Island light infantryman, as the Historical Marker Database transcribes it; that page could not be opened, so the wording rests on excerpts of it. A second transcription of the marker\'s main inscription has no such sentence, so the card calls it a marker caption. The caption\'s grammar also leaves open whether "a predominantly African-American unit" describes the company or the 1st Rhode Island as a whole. The American Revolution Institute says men of the 1st Rhode Island "were part of the assault force that captured British redoubts 9 and 10". Rees counts "one lieutenant, two non-commissioned officers, and nineteen privates (including seven black soldiers)" sent to Scammel\'s Light Infantry Battalion and does not name Redoubt 10, Olney or Gimat. No source names a Black soldier at Redoubt 10, and the game follows Rees\'s count for the light company on the field.',
+  'The Rhode Island link. Hamilton\'s report puts Olney\'s platoon in Gimat\'s battalion, and Olney writes that "Our regiment of light infantry, commanded by Colonel Gimat" was selected. The Park Service marker names Olney as of the 1st Rhode Island Regiment; the Journal\'s footnote files his company under the 2nd Rhode Island. The words "a predominantly African-American unit" are the caption of the marker\'s picture of a 1st Rhode Island light infantryman, as the Historical Marker Database transcribes it; that page could not be opened, so the wording rests on excerpts. A second transcription of the main inscription lacks the sentence, so the card calls it a marker caption. The caption\'s grammar leaves open whether "a predominantly African-American unit" describes the company or the 1st Rhode Island as a whole. The American Revolution Institute says men of the 1st Rhode Island "were part of the assault force that captured British redoubts 9 and 10". Rees counts "one lieutenant, two non-commissioned officers, and nineteen privates (including seven black soldiers)" sent to Scammel\'s Light Infantry Battalion and does not name Redoubt 10, Olney or Gimat. No source names a Black soldier at Redoubt 10; the game follows Rees\'s count.',
   "The command dispute. Hamilton claimed the assault as officer of the day over Gimat, and Washington decided for him on seniority (Hatch, the Trust). Washington's diary and the Founders Online annotation were not read, and the dispute is not in a caption.",
   'Redoubt 10 itself. Hatch (1957): "the rest of the position has been destroyed by erosion of the cliffs". Its size, its bluff line and the distance between the two redoubts are in no page opened, so the game\'s plan is a blockout. The approach distance is Olney\'s "less than one quarter of a mile" and Deux-Ponts\'s paces, folded.',
   '"The World Turned Upside Down". Hatch says the army marched out "to the tune of an old British march titled \'The World Turned Upside Down\'". The Trust says the story first appears in 1828 and "historians have said it cannot be true". Thacher says "a British march", and the Articles say "a British or German march". No tune plays.',

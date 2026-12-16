@@ -6,7 +6,7 @@
  */
 import type { Engine } from '../core/engine';
 import type { MissionDef } from '../missions/schema';
-import { Ambience } from './ambience';
+import { Ambience, isTownMission } from './ambience';
 import type { AudioBackend, ListenerPose, PlayOptions, Vec3Like } from './backend';
 import { Footsteps, stepSound, surfaceFor, type Surface } from './footsteps';
 import { MISFIRE_SOUNDS, STAGE_SOUNDS } from './weapon-sounds';
@@ -83,6 +83,7 @@ export function attachWorldAudio(options: WorldAudioOptions): () => void {
     hour: def.environment.startHour,
     weather: def.environment.weather,
     interior: def.id.includes('below-deck'),
+    town: isTownMission(def.id),
   });
   let weather = def.environment.weather;
   let airborne = 0;

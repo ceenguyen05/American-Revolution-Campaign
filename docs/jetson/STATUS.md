@@ -1,0 +1,42 @@
+# STATUS: Jetson (owner: Jetson Lead)
+
+## Resumed 2026-12-15 (first run, stronger Jetson AGX, 8 cores, 30 GB)
+- Power mode: MODE_30W_ALL (user decision: stay on 30 W, not MAXN). Every number here is labelled so; `sudo` needs a password, so clocks cannot be read or changed.
+- Tools: `source /mnt/nvme/tools/arc-env.sh` (Node 22.24, Chrome 159, npm cache on NVMe). Plain `node` is v20: always source it. Headless Chrome reaches the Tegra GPU through WebGL2; WebGPU reports "No available adapters".
+- Gate: typecheck green, 3,249 unit tests green (2 skipped), build green. Lint RED: 10 errors, all in the tracked root file `zz-viewer.ts` (request sent to the laptop).
+- Disk: the NVMe has about 1.2 GB free (other projects fill it; not touched). Scratch builds go to `/mnt/nvme/tmp` and are deleted after use.
+- Local, uncommitted tooling: `playwright.jetson.config.ts` (gitignored), `tests/e2e/jetson/` (J-1 sweep spec and its config, tracked, in my lane).
+- J-1 scratch build: `src/missions/data/index.ts` was edited temporarily to export M1 to M9 and M13 to M24, built into `/mnt/nvme/tmp/dist-all`, then restored (sha256 verified). It is not in the tree.
+
+## Log
+- 2026-12-15 first sweep: M10 stayed on its loading screen for 150 s in headless Chrome with no console errors (load appears slow at 30 W, not a crash). Retrying with a 420 s limit.
+
+## COMMIT POINTs
+(none yet)
+
+## 2026-12-15 M11 load probe (MODE_30W_ALL, Chrome 159 headless, WebGL2, Low)
+- a4-lexington-green loaded in 286.6 s with no console errors and no failed requests. First-stage fps 1.3, p95 1317 ms, 195 draws, heap 149 MB.
+- The page is correct but the headless Chrome path on this Jetson is far too slow to read as a GPU number. Treat load time and fps here as relative only; the error and failed-request columns are the useful part of the sweep.
+- Full 24-mission J-1 sweep started in the background (log /mnt/nvme/tmp/sweep-full.out, data /mnt/nvme/tmp/load-sweep.jsonl). Expect hours.
+
+## 2026-12-16 J-1 done
+24/24 missions load, no errors, no failed requests. Report: docs/jetson/reports/load-sweep.md. Slow headless render (0.5-3 fps) means timings are relative only.
+
+## 2026-12-16 correction: first J-1 sweep used software GL
+The 2026-12-15 sweep ran without `--use-gl=angle --use-angle=gl-egl`, so Chrome drew in software (0.5-3 fps, 90-250 s loads). Its report was withdrawn. With the flags (now in tests/e2e/jetson/playwright.jetson.config.ts) M11 loads in 35 s at 30.6 fps, 57 draws, MODE_30W_ALL. Full 24-mission sweep re-run started (log /mnt/nvme/tmp/sweep-full2.out). Result of the first pass still holds: 24/24 loaded, no errors, no failed requests.
+Note: docs/qa/jetson-playtest.md (2026-12-14, earlier Jetson session) already covers the M10 to M12 playthrough; J-2 here is a re-read for BT-19/21/22 plus a regression run.
+
+## 2026-12-16 J-1 and J-5 done
+- J-1 rerun on GPU: 24/24 load clean, fps 17 to 60 (lowest M24 17.3, M23 20.3, M21 23.9). Report: docs/jetson/reports/load-sweep.md.
+- J-5: M13-M24 data polished (captions tightened, 63 unread flags removed, timers verified, History Notes under 200 words). tsc and 494 mission unit tests pass. Reports: j5-mission-data.md, j5-native-flags.md.
+- Next: J-4 audio worker, then J-3 soak and J-2 regression.
+COMMIT POINT: Jetson load sweep, M13-M24 data polish, jetson lane docs. Build: green (tsc, mission tests; lint red only on zz-viewer.ts). Suggested message: "feat(jetson): load sweep spec and report, polish M13-M24 mission data"
+- 2026-12-16 J-3 soak started (M17, M15, M10; 10 min each, 15 s samples; audio worker running vitest alongside, so numbers are floors). Data: /mnt/nvme/tmp/soak.jsonl
+
+## 2026-12-16 J-4 done
+Audio audit and polish in src/audio: street layer for Boston missions, extra dog/volley/far-shot takes, gain cap so no recipe can reach full scale, new Listen debug folders (src/audio/listen.ts, about 80 buttons plus a browse-all control), 26 new tests (tests/unit/audio-polish.test.ts). tsc and eslint clean; 373 audio tests pass. Open: four layouts have no looping bed (request sent to the laptop). Nobody has listened to it yet.
+COMMIT POINT: Jetson audio polish with listen panel and tests. Build: green (lint red only on zz-viewer.ts). Suggested message: "feat(audio): street layer, takes, gain cap, listen panel and tests"
+
+## 2026-12-16 J-3 done
+30 minutes of soak on M17, M15, M10 (MODE_30W_ALL, Chrome 159 headless, WebGL2, Low): 0 errors, no heap growth, no throttling (CPU at most 51.5 C, GPU at most 49.5 C). Report: docs/jetson/reports/soak.md. J-2 regression and the BT-19/21/22 re-read carry over to the next session.
+COMMIT POINT: Jetson soak spec and report. Build: green (tsc clean; lint red only on zz-viewer.ts). Suggested message: "test(jetson): thermal and memory soak spec and J-3 report"

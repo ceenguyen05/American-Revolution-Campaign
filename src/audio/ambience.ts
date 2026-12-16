@@ -14,7 +14,12 @@ export interface AmbienceSetting {
   weather: Weather;
   /** Under a roof (below deck): no sky, no birds. */
   interior: boolean;
+  /** Streets and yards: a dog, a hammer, a far bell on top of the sky. */
+  town?: boolean;
 }
+
+/** Missions walked in the Boston streets (the same ones `surfaceFor` paves). */
+export const isTownMission = (missionId: string): boolean => missionId.startsWith('a3-');
 
 export interface AmbientCall {
   sound: string;
@@ -61,10 +66,23 @@ export function ambientVoices(s: AmbienceSetting): Voice[] {
       list.push(voice('snd-cricket-chirp', 6, 6, 20, 0, true));
     }
     list.push(voice('snd-owl-hoot', 1, 30, 70, 8, true), voice('snd-dog-far', 0.5, 90, 200, 0));
+    if (s.town)
+      list.push(
+        voice('snd-dog-bark', 0.5, 60, 140, 0),
+        voice('snd-bell-distant', 0.15, 150, 320, 25),
+      );
   } else {
     const songs = winter ? 0 : s.season === 'autumn' ? 2 : 6;
     if (songs > 0) list.push(voice('snd-bird-song', songs, 10, 35, 6, true));
     list.push(voice('snd-bird-crow', winter || s.season === 'autumn' ? 2 : 0.6, 35, 90, 12));
+    if (s.town) {
+      // Work and a dog down the street: far enough that none of it reads as a cue.
+      list.push(
+        voice('snd-dog-bark', 1, 60, 150, 0),
+        voice('snd-hammer-nails', 1, 50, 130, 1),
+        voice('snd-bell-distant', 0.2, 150, 320, 25),
+      );
+    }
   }
   return list;
 }

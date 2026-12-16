@@ -1027,13 +1027,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 1,
         summary: 'You carried the first bucket to the gun crew.',
-        do: [
-          say('d-n1-crew'),
-          setFlag('first-crew'),
-          show('m-crew'),
-          setFlag('n1-done'),
-          startTimer('t-cannon', 6),
-        ],
+        do: [say('d-n1-crew'), show('m-crew'), setFlag('n1-done'), startTimer('t-cannon', 6)],
       },
       {
         id: 'wounded',
@@ -1041,13 +1035,7 @@ const choices: MissionDef['choices'] = [
         tone: 'heroic',
         gradeWeight: 1,
         summary: 'You carried the first bucket to the wounded.',
-        do: [
-          say('d-n1-wounded'),
-          setFlag('first-wounded'),
-          show('m-wounded'),
-          setFlag('n1-done'),
-          startTimer('t-cannon', 5),
-        ],
+        do: [say('d-n1-wounded'), show('m-wounded'), setFlag('n1-done'), startTimer('t-cannon', 5)],
       },
       {
         id: 'shelter',
@@ -1055,12 +1043,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: 0,
         summary: 'You took cover behind the ridge while the guns opened.',
-        do: [
-          say('d-n1-shelter'),
-          setFlag('sheltered'),
-          setFlag('n1-done'),
-          startTimer('t-cannon', 9),
-        ],
+        do: [say('d-n1-shelter'), setFlag('n1-done'), startTimer('t-cannon', 9)],
       },
       {
         id: 'hoard',
@@ -1070,7 +1053,6 @@ const choices: MissionDef['choices'] = [
         summary: 'You drank your fill first and were sent back to fill another bucket.',
         do: [
           say('d-n1-hoard'),
-          setFlag('hoarded'),
           setFlag('bucket-full', false),
           show('m-spring'),
           setFlag('n1-done'),
@@ -1104,12 +1086,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: 0,
         summary: 'You stepped back behind the ridge with the infantry.',
-        do: [
-          say('d-n2-fallback'),
-          setFlag('stepped-back'),
-          setFlag('n2-done'),
-          startTimer('t-charge', 14),
-        ],
+        do: [say('d-n2-fallback'), setFlag('n2-done'), startTimer('t-charge', 14)],
       },
       {
         id: 'leave',
@@ -1117,23 +1094,13 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: -0.75,
         summary: 'You tried to leave with the stragglers and were turned back.',
-        do: [
-          say('d-n2-leave'),
-          setFlag('left-guns'),
-          setFlag('n2-done'),
-          startTimer('t-charge', 16),
-        ],
+        do: [say('d-n2-leave'), setFlag('n2-done'), startTimer('t-charge', 16)],
       },
     ],
     hesitate: {
       summary: 'You stood still while the infantry went past.',
       gradeWeight: -0.25,
-      do: [
-        say('d-n2-hesitate'),
-        setFlag('stepped-back'),
-        setFlag('n2-done'),
-        startTimer('t-charge', 14),
-      ],
+      do: [say('d-n2-hesitate'), setFlag('n2-done'), startTimer('t-charge', 14)],
     },
   },
   {
@@ -1150,7 +1117,6 @@ const choices: MissionDef['choices'] = [
         summary: 'You poured for the gunner who went down, and for the crew.',
         do: [
           say('d-n3-water'),
-          setFlag('kept-water'),
           setFlag('n3-done'),
           checkpoint('cp-evening'),
           startTimer('t-break', 25),
@@ -1164,7 +1130,6 @@ const choices: MissionDef['choices'] = [
         summary: 'You handed the vent man what he needed while the crew loaded.',
         do: [
           say('d-n3-vent'),
-          setFlag('helped-vent'),
           setFlag('n3-done'),
           checkpoint('cp-evening'),
           startTimer('t-break', 25),
@@ -1178,7 +1143,6 @@ const choices: MissionDef['choices'] = [
         summary: 'You rested in the shade while the crew worked.',
         do: [
           say('d-n3-shade'),
-          setFlag('rested'),
           setFlag('n3-done'),
           checkpoint('cp-evening'),
           startTimer('t-break', 25),
@@ -1199,7 +1163,6 @@ const choices: MissionDef['choices'] = [
       gradeWeight: -0.25,
       do: [
         say('d-n3-hesitate'),
-        setFlag('rested'),
         setFlag('n3-done'),
         checkpoint('cp-evening'),
         startTimer('t-break', 25),

@@ -1036,13 +1036,7 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: -0.75,
         summary: 'You took cover behind a rock and were sent up the slope.',
-        do: [
-          say('d-n1-hide'),
-          setFlag('hid'),
-          setFlag('n1-done'),
-          show('m-rocks'),
-          startTimer('t-first', 8),
-        ],
+        do: [say('d-n1-hide'), setFlag('n1-done'), show('m-rocks'), startTimer('t-first', 8)],
       },
     ],
     hesitate: {
@@ -1098,12 +1092,7 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: -0.75,
         summary: 'You pressed forward into the bayonets and were called back.',
-        do: [
-          say('d-n2-press'),
-          setFlag('pressed'),
-          setFlag('n2-done'),
-          startTimer('t-prov-back', 11),
-        ],
+        do: [say('d-n2-press'), setFlag('n2-done'), startTimer('t-prov-back', 11)],
       },
     ],
     hesitate: {
@@ -1143,13 +1132,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: 0,
         summary: 'You kept your place by the wagons and waited for the colonels.',
-        do: [
-          say('d-n3-wait'),
-          setFlag('waited'),
-          setFlag('n3-done'),
-          setFlag('flag-up'),
-          startTimer('t-loy-fire', 4),
-        ],
+        do: [say('d-n3-wait'), setFlag('n3-done'), setFlag('flag-up'), startTimer('t-loy-fire', 4)],
       },
       {
         id: 'resist',
@@ -1159,7 +1142,6 @@ const choices: MissionDef['choices'] = [
         summary: 'You stayed with the men who were still firing, and were told to put it down.',
         do: [
           say('d-n3-resist'),
-          setFlag('resisted'),
           setFlag('n3-done'),
           setFlag('flag-up'),
           startTimer('t-loy-fire', 12),
@@ -1171,7 +1153,6 @@ const choices: MissionDef['choices'] = [
       gradeWeight: -0.25,
       do: [
         say('d-n3-hesitate'),
-        setFlag('waited'),
         setFlag('n3-done'),
         setFlag('flag-up'),
         startTimer('t-loy-fire', 4),

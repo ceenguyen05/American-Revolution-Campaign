@@ -695,7 +695,7 @@ grading: {
 
 ### 7.4 Counters, flags and engine-owned values
 
-Mission flags: `phase-a` (true from start), `phase-b`, `phase-c`, `n1-done`, `n2-done`, `n4-done`, `order-kept`, `sick-first`, `broke-plan`, `maryland-aboard`, `levy-calmed`, `dry-ok`, `load` (number: 20, 30, 35 or 40), `load-heavy`, `quiet-kept`, `order-broken`, `lantern-lit`, `lantern-out`. Timers: `t-sail` (20 s), `t-wait` (25 s), `t-last` (75 s from handoff 2). Stats: none graded. No engine-owned flag is read. **The boat's gear is not readable by data** (only `boatLow` is, section 15 G4), so "silence kept" is carried by the N5 flags and weights, not by a measurement.
+Mission flags: `phase-a` (true from start), `phase-b`, `phase-c`, `n1-done`, `n2-done`, `n4-done`, `order-kept`, `sick-first`, `broke-plan`, `maryland-aboard`, `levy-calmed`, `dry-ok`, `load` (number: 20, 30, 35 or 40), `load-heavy`, `quiet-kept`, `order-broken`, `lantern-lit`, `lantern-out`. Timers: `t-sail` (20 s), `t-wait` (25 s), `t-last` (75 s from handoff 2). Stats: none graded. No engine-owned flag is read. **The boat's gear is not readable by data** (only `boatLow` is, section 15 G4), so "silence kept" is carried by the N5 flags and weights, not by a measurement. Removed from the data in J-5 (2026-12-16, BT-07), because they were set and never read by a condition, a layout or a test: `order-kept`, `broke-plan`, `quiet-kept`, `order-broken`, `lantern-out`, `lantern-shaded`. The choice record (`choice` conditions, the saved option ids) already holds the same facts, so no behaviour changed. Tables and prose in this script that still name them describe the original design; the data is the source of truth.
 
 ### 7.5 Player exposure
 

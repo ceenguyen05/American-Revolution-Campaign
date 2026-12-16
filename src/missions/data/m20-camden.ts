@@ -481,7 +481,7 @@ const dialogue: Record<string, CaptionLine[]> = {
   'd-rally': [
     toPlayer('rally-officer', 'Fall in here, and keep together. We march as a body.', 'determined'),
     nar(
-      'Williams wrote that Colonel Gunby, Lieutenant Colonel Howard, Captain Kirkwood and Captain Dobson, with a few other officers and fifty or sixty men, joined on the retreat and went on together.',
+      'Williams wrote that Colonel Gunby, Lieutenant Colonel Howard, Captain Kirkwood and Captain Dobson joined the retreat with a few officers and fifty or sixty men.',
       WILLIAMS,
     ),
   ],
@@ -1059,7 +1059,6 @@ const choices: MissionDef['choices'] = [
         summary: 'You fell in with the First Brigade behind the road.',
         do: [
           say('d-rd-withdraw'),
-          setFlag('with-first'),
           show('m-first-line'),
           startTimer('t-stand', 17),
           setFlag('n2-done'),
@@ -1089,7 +1088,6 @@ const choices: MissionDef['choices'] = [
       gradeWeight: -0.25,
       do: [
         say('d-n2-hesitate'),
-        setFlag('with-first'),
         show('m-first-line'),
         startTimer('t-stand', 10),
         setFlag('n2-done'),
@@ -1125,7 +1123,6 @@ const choices: MissionDef['choices'] = [
         summary: 'You stayed with your mess and kept going.',
         do: [
           say('d-rt-stay'),
-          setFlag('with-mess'),
           behave('g-mess', 'follow:player'),
           show('m-rally'),
           setFlag('n3-done'),
@@ -1146,7 +1143,6 @@ const choices: MissionDef['choices'] = [
       gradeWeight: -0.25,
       do: [
         say('d-n3-hesitate'),
-        setFlag('with-mess'),
         behave('g-mess', 'follow:player'),
         show('m-rally'),
         setFlag('n3-done'),

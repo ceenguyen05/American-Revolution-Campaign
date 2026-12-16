@@ -975,7 +975,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 1,
         summary: 'You called the men in the order on the list.',
-        do: [say('d-list'), setFlag('n1-done'), setFlag('order-kept')],
+        do: [say('d-list'), setFlag('n1-done')],
       },
       {
         id: 'sick',
@@ -991,7 +991,7 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: -0.75,
         summary: "You put Glover's men aboard first and were rebuked.",
-        do: [say('d-own'), setFlag('n1-done'), setFlag('broke-plan')],
+        do: [say('d-own'), setFlag('n1-done')],
       },
     ],
     hesitate: {
@@ -1127,7 +1127,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 1,
         summary: 'You pulled slow and kept silence.',
-        do: [say('d-quiet'), boat({ gear: 'slow' }), setFlag('quiet-kept')],
+        do: [say('d-quiet'), boat({ gear: 'slow' })],
       },
       {
         id: 'hard',
@@ -1135,7 +1135,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: -0.25,
         summary: 'You pulled hard and broke the order of silence.',
-        do: [say('d-hard'), boat({ gear: 'hard' }), setFlag('order-broken')],
+        do: [say('d-hard'), boat({ gear: 'hard' })],
       },
       {
         id: 'lantern',
@@ -1154,7 +1154,7 @@ const choices: MissionDef['choices'] = [
     hesitate: {
       summary: 'You froze and the boat ran on at a steady stroke.',
       gradeWeight: -0.25,
-      do: [say('d-quiet-hesitate'), boat({ gear: 'steady' }), setFlag('order-broken')],
+      do: [say('d-quiet-hesitate'), boat({ gear: 'steady' })],
     },
   },
   {
@@ -1172,7 +1172,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: -0.5,
         summary: 'You put the lantern out.',
-        do: [say('d-douse'), setFlag('lantern-out'), sound('snd-lantern-clink')],
+        do: [say('d-douse'), sound('snd-lantern-clink')],
       },
       {
         id: 'shade',
@@ -1180,7 +1180,7 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: -0.75,
         summary: 'You hooded the lantern, and it was still a light.',
-        do: [say('d-shade'), setFlag('lantern-shaded')],
+        do: [say('d-shade')],
       },
       {
         id: 'keep',
@@ -1194,7 +1194,7 @@ const choices: MissionDef['choices'] = [
     hesitate: {
       summary: 'The mate put the lantern out.',
       gradeWeight: -0.5,
-      do: [say('d-douse'), setFlag('lantern-out'), sound('snd-lantern-clink')],
+      do: [say('d-douse'), sound('snd-lantern-clink')],
     },
   },
 ];

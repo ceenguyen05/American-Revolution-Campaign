@@ -1553,7 +1553,7 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: -0.75,
         summary: 'You waited for the ice to clear and held up your boat.',
-        do: [say('d-gun-wait'), setFlag('waited'), setFlag('n1-done'), startTimer('t-boat', 25)],
+        do: [say('d-gun-wait'), setFlag('n1-done'), startTimer('t-boat', 25)],
       },
       {
         id: 'refuse',
@@ -1583,12 +1583,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 1,
         summary: 'You went down King Street with the guns behind you.',
-        do: [
-          say('d-st-advance'),
-          setFlag('street-live'),
-          setFlag('n2-done'),
-          startTimer('t-street', 8),
-        ],
+        do: [say('d-st-advance'), setFlag('n2-done'), startTimer('t-street', 8)],
       },
       {
         id: 'fence',
@@ -1596,12 +1591,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: 0,
         summary: 'You fired from behind the tanyard fence.',
-        do: [
-          say('d-st-fence'),
-          setFlag('street-live'),
-          setFlag('n2-done'),
-          startTimer('t-street', 15),
-        ],
+        do: [say('d-st-fence'), setFlag('n2-done'), startTimer('t-street', 15)],
       },
       {
         id: 'house',
@@ -1609,24 +1599,13 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: -0.75,
         summary: 'You ran for a house and were turned out of the doorway.',
-        do: [
-          say('d-st-house'),
-          setFlag('left-line'),
-          setFlag('street-live'),
-          setFlag('n2-done'),
-          startTimer('t-street', 14),
-        ],
+        do: [say('d-st-house'), setFlag('n2-done'), startTimer('t-street', 14)],
       },
     ],
     hesitate: {
       summary: 'You froze, and the company carried you on.',
       gradeWeight: -0.25,
-      do: [
-        say('d-st-hesitate'),
-        setFlag('street-live'),
-        setFlag('n2-done'),
-        startTimer('t-street', 8),
-      ],
+      do: [say('d-st-hesitate'), setFlag('n2-done'), startTimer('t-street', 8)],
     },
   },
   {
@@ -1672,7 +1651,6 @@ const choices: MissionDef['choices'] = [
         summary: 'You took a keepsake from a prisoner and were made to give it back.',
         do: [
           say('d-pr-souvenir'),
-          setFlag('keepsake'),
           setFlag('n3-done'),
           behave('g-prisoners', 'column-march:p-prisoners'),
           startTimer('t-end', 30),
@@ -1726,7 +1704,6 @@ const choices: MissionDef['choices'] = [
         summary: 'You ran for the creek and were turned back.',
         do: [
           say('d-h-run'),
-          setFlag('ran'),
           setFlag('n4-done'),
           behave('g-seg-hess', 'retreat:p-hess-fall'),
           startTimer('t-h-orchard', 14),
@@ -1832,7 +1809,6 @@ const triggers: MissionDef['triggers'] = [
     do: [
       env(2, 4),
       cutscene('c-march'),
-      setFlag('march-done'),
       { do: 'enterStage', stage: 'trenton' },
       checkpoint('cp-trenton'),
       alertness(1),
@@ -1930,7 +1906,6 @@ const triggers: MissionDef['triggers'] = [
     id: 'tr-fall',
     when: timer('t-fall'),
     do: [
-      setFlag('fall-done'),
       behave('g-hess-main', 'retreat:p-hess-fall'),
       alertness(2),
       RALL_CARD,
@@ -2028,12 +2003,7 @@ const triggers: MissionDef['triggers'] = [
   {
     id: 'tr-hess-orchard',
     when: all(flag('seg-hess'), flag('n4-done'), inZone('z-orchard')),
-    do: [
-      setFlag('h-orchard'),
-      hide('m-orchard'),
-      sound('snd-drum-ground', 'm-orchard'),
-      say('d-hess-orchard'),
-    ],
+    do: [hide('m-orchard'), sound('snd-drum-ground', 'm-orchard'), say('d-hess-orchard')],
   },
   // --- The return to the American role: the surrender, the prisoners, the end ---
   {
@@ -2050,7 +2020,6 @@ const triggers: MissionDef['triggers'] = [
       spawn('g-guard'),
       switchRole('main'),
       ORCHARD_CARD,
-      setFlag('back-main'),
       setFlag('seg-hess', false),
       behave('g-company', 'line-hold'),
       // E-19: the guns cease with the surrender.

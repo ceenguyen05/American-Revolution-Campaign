@@ -2806,6 +2806,9 @@ export const WEAPON_SOUND_IDS = Object.keys(SPECS).filter((id) => id.startsWith(
 /** Every id this library can play. */
 export const SOUND_IDS: readonly string[] = Object.keys(SPECS);
 
+/** Highest sample `finish` can leave in a render (its 0.9 target through the soft clip). */
+export const RENDER_PEAK = Math.tanh(0.9 * 1.1) / Math.tanh(1.1);
+
 const cache = new Map<string, SoundRecipe>();
 
 /** The recipe for an id, or undefined for an id the library does not know. */
@@ -2815,9 +2818,13 @@ export function getRecipe(id: string): SoundRecipe | undefined {
   const spec = SPECS[id];
   if (!spec) return undefined;
   const { build, ...rest } = spec;
+  const mix = MIX[id];
+  const jitter = mix?.jitter ?? rest.jitter ?? 0;
   const recipe: SoundRecipe = {
     ...rest,
-    ...MIX[id],
+    ...mix,
+    // The loudest take at the widest level spread still stays under full scale.
+    gain: Math.min(rest.gain, 1 / (RENDER_PEAK * (1 + 2 * jitter))),
     id,
     render: (sampleRate, variant = 0) =>
       finish(build(sampleRate, makeRng(seedOf(variant ? `${id}#${variant}` : id))), 0.9),

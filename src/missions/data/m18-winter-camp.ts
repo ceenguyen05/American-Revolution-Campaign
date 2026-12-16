@@ -245,7 +245,7 @@ const dialogue: Record<string, CaptionLine[]> = {
       'In the autumn the army lost at Brandywine, was surprised at Paoli and was turned back at Germantown.',
     ),
     nar(
-      'On 19 December more than 12,000 men marched in and built about 2,000 log huts, about twelve men to a hut. It was not the coldest winter of the war. Snow, thaw, mud, bare feet and too few blankets did the harm.',
+      'On 19 December more than 12,000 men marched in and built about 2,000 log huts, twelve men to a hut. It was not the coldest winter of the war. Snow, thaw, mud, bare feet and too few blankets did the harm.',
       NPS_HISTORY,
     ),
     nar(
@@ -1048,7 +1048,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: 0,
         summary: 'You drilled in the rear rank.',
-        do: [say('d-dr-motions'), setFlag('in-back'), setFlag('n2-done'), startTimer('t-cmd-1', 5)],
+        do: [say('d-dr-motions'), setFlag('n2-done'), startTimer('t-cmd-1', 5)],
       },
       {
         id: 'skip',
@@ -1068,7 +1068,7 @@ const choices: MissionDef['choices'] = [
     hesitate: {
       summary: 'You froze, and the sergeant put you in the rear rank.',
       gradeWeight: -0.25,
-      do: [say('d-n2-hesitate'), setFlag('in-back'), setFlag('n2-done'), startTimer('t-cmd-1', 5)],
+      do: [say('d-n2-hesitate'), setFlag('n2-done'), startTimer('t-cmd-1', 5)],
     },
   },
   {

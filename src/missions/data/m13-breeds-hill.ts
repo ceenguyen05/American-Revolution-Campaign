@@ -1053,7 +1053,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 1,
         summary: 'You held your fire until the British were close.',
-        do: [say('d-a1-hold'), setFlag('n1-done')],
+        do: [say('d-a1-hold')],
       },
       {
         id: 'early',
@@ -1061,7 +1061,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: -0.25,
         summary: 'You fired at the first line and wasted powder.',
-        do: [say('d-a1-early'), setFlag('fired-early'), setFlag('n1-done')],
+        do: [say('d-a1-early')],
       },
       {
         id: 'boxes',
@@ -1069,13 +1069,13 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: -0.75,
         summary: 'You left your place to look through the boxes and found nothing.',
-        do: [say('d-a1-boxes'), setFlag('left-line'), setFlag('n1-done')],
+        do: [say('d-a1-boxes'), setFlag('left-line')],
       },
     ],
     hesitate: {
       summary: 'You froze at the parapet and held by accident.',
       gradeWeight: 0,
-      do: [say('d-a1-hesitate'), setFlag('n1-done')],
+      do: [say('d-a1-hesitate')],
     },
   },
   {
@@ -1091,7 +1091,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 1,
         summary: 'You fought on at the wall until it was breached.',
-        do: [say('d-a3-fight'), setFlag('n2-done')],
+        do: [say('d-a3-fight')],
       },
       {
         id: 'fall',
@@ -1104,7 +1104,6 @@ const choices: MissionDef['choices'] = [
           setFlag('fell-back'),
           setFlag('left-line'),
           behave('peter-brown', 'follow:player'),
-          setFlag('n2-done'),
         ],
       },
       {
@@ -1113,7 +1112,7 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: -0.75,
         summary: 'You left the redoubt before the assault.',
-        do: [say('d-a3-left'), setFlag('left-before'), setFlag('left-line'), setFlag('n2-done')],
+        do: [say('d-a3-left'), setFlag('left-before'), setFlag('left-line')],
       },
       {
         id: 'parapet',
@@ -1127,7 +1126,7 @@ const choices: MissionDef['choices'] = [
     hesitate: {
       summary: 'You froze, and the wall decided for you.',
       gradeWeight: -0.25,
-      do: [say('d-a3-hesitate'), setFlag('n2-done')],
+      do: [say('d-a3-hesitate')],
     },
   },
   {
@@ -1147,7 +1146,6 @@ const choices: MissionDef['choices'] = [
           say('d-poor-help'),
           setFlag('poor-helped'),
           { do: 'pair', kind: 'assist', actor: 'neighbour-poor', with: ['player'] },
-          setFlag('n3-done'),
         ],
       },
       {
@@ -1156,7 +1154,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: 0,
         summary: 'You kept going and left him to others.',
-        do: [say('d-poor-go'), behave('neighbour-poor', 'idle'), setFlag('n3-done')],
+        do: [say('d-poor-go'), behave('neighbour-poor', 'idle')],
       },
       {
         id: 'throw',
@@ -1164,17 +1162,13 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: -0.75,
         summary: 'You threw down your musket and ran.',
-        do: [say('d-poor-throw'), setFlag('threw-musket'), setFlag('n3-done')],
+        do: [say('d-poor-throw')],
       },
     ],
     hesitate: {
       summary: 'You stood over him until another soldier took him along.',
       gradeWeight: 0,
-      do: [
-        say('d-poor-hesitate'),
-        behave('neighbour-poor', 'flee:m-west-edge'),
-        setFlag('n3-done'),
-      ],
+      do: [say('d-poor-hesitate'), behave('neighbour-poor', 'flee:m-west-edge')],
     },
   },
 ];
@@ -1232,7 +1226,6 @@ const triggers: MissionDef['triggers'] = [
     when: timer('t-lively'),
     do: [
       hour(13.5, 30),
-      setFlag('charlestown-burning'),
       sound('snd-fire-town', 'm-charlestown'),
       sound('snd-drum-advance', 'm-landing'),
       behave('g-dig', 'line-hold'),
@@ -1282,7 +1275,7 @@ const triggers: MissionDef['triggers'] = [
       { kind: 'playerFired' },
       not(chose('n-first', 'early')),
     ),
-    do: [setFlag('fired-early'), say('d-a1-early')],
+    do: [say('d-a1-early')],
   },
   {
     id: 'tr-fire-free-1',
@@ -1332,7 +1325,6 @@ const triggers: MissionDef['triggers'] = [
       behave('g-light-beach', 'line-advance:m-beach-wall'),
       behave('bo-2', 'line-advance:m-redoubt-east'),
       objectiveOn('o-hold2'),
-      setFlag('a2-live'),
       alert(2),
       hour(15.4, 15),
       sound('snd-drum-advance', 'm-landing'),
@@ -1465,7 +1457,6 @@ const triggers: MissionDef['triggers'] = [
     do: [
       say('d-a3-clash'),
       sound('snd-wall-melee', 'm-redoubt-east'),
-      setFlag('clash'),
       casualty('g-redoubt', 'dead', 3),
       casualty('g-redoubt', 'wounded', 4),
       casualty('g-breastwork', 'wounded', 3),

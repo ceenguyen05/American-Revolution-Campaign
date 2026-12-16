@@ -251,7 +251,7 @@ const dialogue: Record<string, CaptionLine[]> = {
     ),
     l(
       'sgt-sc',
-      'Listen close. You hold your fire until they are near enough to count their buttons. Fire, load, fire again, then go round the flank to the hollow behind the hill. That is the order, and it is not running.',
+      'Listen close. Hold your fire till you can count their buttons. Fire, load, fire again, then go round the flank to the hollow behind the hill. That is the order, and it is not running.',
       'determined',
       { to: 'player' },
     ),
@@ -273,7 +273,7 @@ const dialogue: Record<string, CaptionLine[]> = {
   ],
   'd-alarm': [
     nar(
-      "An hour before daylight one of Morgan's scouts rode in. Tarleton had marched from his camp in the small hours, at about two by the Park Service and about three by Fleming, and was five miles off.",
+      "An hour before daylight a scout rode in. Tarleton had left his camp in the small hours, about two by the Park Service and about three by Fleming, and was five miles off.",
       NPS_PARK,
     ),
     l('morgan', "Boys, get up! Benny's coming!", 'determined', {
@@ -1154,7 +1154,6 @@ const choices: MissionDef['choices'] = [
         summary: 'You fell back around the right flank, as a lesser number did.',
         do: [
           say('d-n2-right'),
-          setFlag('fell-right'),
           show('m-hollow'),
           behave('g-mess', 'follow:player'),
           setFlag('n2-done'),
@@ -1224,13 +1223,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 0,
         summary: "You went back round the right on your own, at the Highlanders' flank.",
-        do: [
-          say('d-n3-flank'),
-          setFlag('flank-alone'),
-          show('m-return'),
-          startTimer('t-turn', 20),
-          setFlag('n3-done'),
-        ],
+        do: [say('d-n3-flank'), show('m-return'), startTimer('t-turn', 20), setFlag('n3-done')],
       },
       {
         id: 'out',

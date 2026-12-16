@@ -10,7 +10,7 @@ For the headed (parked off-screen) or manual playthroughs on a real GPU. One sec
 - **Choices.** An asterisk marks the option the sources support as the likeliest reading (`historical: true`). The card also times out to the "Hesitate" line (the timer setting in Settings; off if the player turned it off). Take the starred option at every node for the main route and check the grade; then take a dark option once per mission to see the what-if ending.
 - **Outcomes.** Every outcome is listed with its kind. Pass endings unlock the next mission. A what-if shows the ending card and still counts as a discovered branch but does not unlock. Since the user's ruling of 2026-12-11 ("historical always passes") the starred option always ends in a pass: M1 `n-account` `colony` (capped at B), M16 `n-volley` `run` and M18 `n-night` `slip` (capped at C) end the mission early with a pass and unlock the next mission.
 - **After a pass.** M10 and M11 unlock the next slice mission. M12's next mission, M13, shows "In production" until the data is exported into `src/missions/data/index.ts`; the same holds for every mission after it. Until then the checklists for M13 to M24 are for a build with that export, or for the test harness.
-- **Timers that fail the mission.** M11 `t-muster-limit` 150 s to reach the Green, M14 `t-last` 75 s, M20 `t-cut` 170 s, M22 `t-dragoons` 120 s, M23 `t-ten` 140 s. All are fair at a run and tight at a walk (docs/research/mission-pacing.md).
+- **Timers that fail the mission.** M11 `t-muster-limit` 150 s to reach the Green, M14 `t-last` 75 s, M20 `t-cut` 300 s, M22 `t-dragoons` 180 s, M23 `t-ten` 200 s (retuned under BT-22; J-5 re-checked the distances on 2026-12-16 and left them). All are fair at a run, and a plain walk (2.0 m/s, or about 1.5 m/s when paired with a wounded man) also passes with margin (docs/research/mission-pacing.md).
 - **Things to look at on every mission.** The caption band never shows more than two stacked slots; a caption never runs past a cutscene's last shot; the compass marker for the active objective is where the table says; the save after a pass records the grade and the outcome; the select screen's History Notes open for the mission.
 
 ---
@@ -764,7 +764,7 @@ August 15, 1780, ten at night. Camden battlefield. Role: A Virginia militiaman o
 - `tr-n2` **choice `n-road`**
 - `tr-stand` timer `t-dekalb` 20 s; timer `t-flank` 40 s; `d-stand` 26 s
 - `tr-stand-join` `d-stand-join` 8 s
-- `tr-flank` timer `t-cut` 170 s; `d-flank` 21 s
+- `tr-flank` timer `t-cut` 300 s; `d-flank` 21 s
 - `tr-neck` `d-neck` 13 s
 - `tr-n3` **choice `n-retreat`**
 - `tr-strag` `d-gather` 7 s
@@ -884,7 +884,7 @@ January 16, 1781, dusk. The Cowpens. Role: A South Carolina militiaman of Picken
 - `tr-volleys` timer `t-volleys` 25 s; `d-volleys` 24 s
 - `tr-charge` `d-charge` 19 s
 - `tr-n2` **choice `n-fall`**
-- `tr-dragoons` timer `t-dragoons` 120 s; timer `t-wash` 12 s; `d-dragoons` 19 s
+- `tr-dragoons` timer `t-dragoons` 180 s; timer `t-wash` 12 s; `d-dragoons` 19 s
 - `tr-wounded` `d-wounded` 18 s
 - `tr-runner` `d-runner` 24 s
 - `tr-hollow` `d-hollow` 50 s
@@ -941,7 +941,7 @@ October 14, 1781, evening. Redoubt 10, Yorktown. Role: A private in a light comp
 - `tr-dark` timer `t-dark` 20 s
 - `tr-signal` timer `t-fast` 120 s; `d-signal` 12 s
 - `tr-approach` `d-approach` 34 s
-- `tr-discovered` timer `t-ten` 140 s; `d-discovered` 14 s
+- `tr-discovered` timer `t-ten` 200 s; `d-discovered` 14 s
 - `tr-n2` **choice `n-abatis`**
 - `tr-ditch` `d-cross` 11 s
 - `tr-parapet` `d-inside` 29 s

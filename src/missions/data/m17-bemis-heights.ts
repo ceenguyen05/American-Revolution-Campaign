@@ -1123,7 +1123,6 @@ const choices: MissionDef['choices'] = [
         summary: "You fired from the woods edge with Dearborn's bayonets beside you.",
         do: [
           say('d-edge'),
-          setFlag('edge-held'),
           behave('g-morgan', 'skirmish:z-edge'),
           setFlag('n1-done'),
           startTimer('t-fight', 6),
@@ -1135,7 +1134,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: 0,
         summary: 'You went out into the open wheat.',
-        do: [say('d-open'), setFlag('in-open'), setFlag('n1-done'), startTimer('t-fight', 6)],
+        do: [say('d-open'), setFlag('n1-done'), startTimer('t-fight', 6)],
       },
       {
         id: 'hold',
@@ -1143,7 +1142,7 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: -0.75,
         summary: 'You held back behind the hill and were ordered forward.',
-        do: [say('d-hold'), setFlag('held-back'), setFlag('n1-done'), startTimer('t-fight', 14)],
+        do: [say('d-hold'), setFlag('n1-done'), startTimer('t-fight', 14)],
       },
     ],
     hesitate: {
@@ -1259,12 +1258,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 1,
         summary: 'You went to the tents with the others to reload.',
-        do: [
-          say('d-bru-tents'),
-          setFlag('bru-tents'),
-          setFlag('n4-done'),
-          startTimer('t-cabins', 6),
-        ],
+        do: [say('d-bru-tents'), setFlag('n4-done'), startTimer('t-cabins', 6)],
       },
       {
         id: 'wall',
@@ -1272,7 +1266,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: 0,
         summary: 'You held the wall with the grenadiers.',
-        do: [say('d-bru-hold'), setFlag('bru-wall'), setFlag('n4-done'), startTimer('t-cabins', 6)],
+        do: [say('d-bru-hold'), setFlag('n4-done'), startTimer('t-cabins', 6)],
       },
       {
         id: 'rear',
@@ -1280,23 +1274,13 @@ const choices: MissionDef['choices'] = [
         tone: 'dark',
         gradeWeight: -0.75,
         summary: 'You tried to slip away and were turned back.',
-        do: [
-          say('d-bru-rear'),
-          setFlag('bru-slip'),
-          setFlag('n4-done'),
-          startTimer('t-cabins', 10),
-        ],
+        do: [say('d-bru-rear'), setFlag('n4-done'), startTimer('t-cabins', 10)],
       },
     ],
     hesitate: {
       summary: 'You stood at the wall.',
       gradeWeight: -0.25,
-      do: [
-        say('d-bru-hesitate'),
-        setFlag('bru-wall'),
-        setFlag('n4-done'),
-        startTimer('t-cabins', 6),
-      ],
+      do: [say('d-bru-hesitate'), setFlag('n4-done'), startTimer('t-cabins', 6)],
     },
   },
   {
@@ -1311,12 +1295,7 @@ const choices: MissionDef['choices'] = [
         tone: 'heroic',
         gradeWeight: 1,
         summary: 'You put down your musket and yielded.',
-        do: [
-          say('d-bru-ground'),
-          setFlag('bru-grounded'),
-          setFlag('n5-done'),
-          startTimer('t-bru-end', 8),
-        ],
+        do: [say('d-bru-ground'), setFlag('n5-done'), startTimer('t-bru-end', 8)],
       },
       {
         id: 'stay',
@@ -1324,12 +1303,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: 0,
         summary: 'You stayed at the wall.',
-        do: [
-          say('d-bru-stay'),
-          setFlag('bru-stayed'),
-          setFlag('n5-done'),
-          startTimer('t-bru-end', 8),
-        ],
+        do: [say('d-bru-stay'), setFlag('n5-done'), startTimer('t-bru-end', 8)],
       },
       {
         id: 'woods',
@@ -1340,7 +1314,6 @@ const choices: MissionDef['choices'] = [
         summary: 'You went out through the woods behind the redoubt.',
         do: [
           say('d-bru-woods'),
-          setFlag('bru-fled'),
           setFlag('n5-done'),
           behave('g-seg-bru', 'retreat:p-bru-woods'),
           startTimer('t-bru-end', 10),
@@ -1350,12 +1323,7 @@ const choices: MissionDef['choices'] = [
     hesitate: {
       summary: 'You stood at the wall until the Americans came over it.',
       gradeWeight: -0.25,
-      do: [
-        say('d-bru-hesitate5'),
-        setFlag('bru-stayed'),
-        setFlag('n5-done'),
-        startTimer('t-bru-end', 8),
-      ],
+      do: [say('d-bru-hesitate5'), setFlag('n5-done'), startTimer('t-bru-end', 8)],
     },
   },
 ];

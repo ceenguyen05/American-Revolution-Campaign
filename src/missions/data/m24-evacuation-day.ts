@@ -1304,7 +1304,6 @@ const STEP_OFF: Action[] = [
   behave('mate-lt', 'follow:player'),
   objectiveOn('o-column'),
   checkpoint('cp-march'),
-  setFlag('n1-done'),
 ];
 
 const choices: MissionDef['choices'] = [
@@ -1365,7 +1364,6 @@ const choices: MissionDef['choices'] = [
         summary: "You carried the woman's bundle to the clerk's table with her.",
         do: [
           say('d-n2-help'),
-          setFlag('helped'),
           { do: 'pair', kind: 'assist', actor: 'woman-bundle', with: ['player'] },
           setFlag('n2-done'),
         ],
@@ -1406,7 +1404,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 1,
         summary: 'You told the clerk your own record and showed your paper.',
-        do: [say('d-n3-record'), setFlag('record-given'), setFlag('n3-done')],
+        do: [say('d-n3-record')],
       },
       {
         id: 'witness',
@@ -1415,7 +1413,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 0,
         summary: 'You fetched a man who knew your record, and he spoke for you.',
-        do: [setFlag('witness-sent'), show('m-witness'), setFlag('n3-done')],
+        do: [setFlag('witness-sent'), show('m-witness')],
       },
       {
         id: 'other',
@@ -1423,13 +1421,13 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: -0.25,
         summary: 'You tried the other table, and it sent you back.',
-        do: [setFlag('other-sent'), show('m-other'), setFlag('n3-done')],
+        do: [setFlag('other-sent'), show('m-other')],
       },
     ],
     hesitate: {
       summary: 'You froze, and the clerk sent you to stand aside.',
       gradeWeight: -0.25,
-      do: [say('d-n3-hesitate'), setFlag('other-sent'), show('m-other'), setFlag('n3-done')],
+      do: [say('d-n3-hesitate'), setFlag('other-sent'), show('m-other')],
     },
   },
 ];
@@ -1621,7 +1619,7 @@ const triggers: MissionDef['triggers'] = [
     // not have yet: the sergeant's caption carries it), and eight seconds later the colors go up.
     id: 'tr-present',
     when: inZone('z-approach', 'washington'),
-    do: [setFlag('present'), startTimer('t-present', 8)],
+    do: [startTimer('t-present', 8)],
   },
   {
     // One list from the colors to the segment's opening: the cutscene holds it, then the role
@@ -1705,7 +1703,7 @@ const triggers: MissionDef['triggers'] = [
   {
     id: 'tr-witness-back',
     when: all(flag('witness-fetched'), inZone('z-clerk')),
-    do: [hide('m-clerk'), setFlag('witness-back'), say('d-n3-witness')],
+    do: [hide('m-clerk'), say('d-n3-witness')],
   },
   {
     id: 'tr-other-there',

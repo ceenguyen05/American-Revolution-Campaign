@@ -1032,7 +1032,7 @@ const objectives: MissionDef['objectives'] = [
     marker: 'm-herkimer',
     completeWhen: all(flag('herkimer-lifted'), inZone('z-tree', 'herkimer')),
     // The bearers set him down at the tree (ADR 0020 decision 11).
-    onComplete: [{ do: 'unpair', actor: 'herkimer' }, setFlag('herkimer-carried')],
+    onComplete: [{ do: 'unpair', actor: 'herkimer' }],
   },
   {
     id: 'o-wounded',
@@ -1076,7 +1076,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: 0,
         summary: 'You said the column should wait for the three guns. The column marched.',
-        do: [say('d-n1-wait'), setFlag('said-wait'), setFlag('n1-done'), startTimer('t-n1', 6)],
+        do: [say('d-n1-wait'), setFlag('n1-done'), startTimer('t-n1', 6)],
       },
       {
         id: 'march',
@@ -1085,7 +1085,7 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 0,
         summary: 'You said the column should march. It did.',
-        do: [say('d-n1-march'), setFlag('said-march'), setFlag('n1-done'), startTimer('t-n1', 6)],
+        do: [say('d-n1-march'), setFlag('n1-done'), startTimer('t-n1', 6)],
       },
       {
         id: 'scouts',
@@ -1093,12 +1093,7 @@ const choices: MissionDef['choices'] = [
         tone: 'heroic',
         gradeWeight: 1,
         summary: 'You asked for the Oneida to go ahead of the wagons. They were already out.',
-        do: [
-          say('d-n1-scouts'),
-          setFlag('asked-scouts'),
-          setFlag('n1-done'),
-          startTimer('t-n1', 7),
-        ],
+        do: [say('d-n1-scouts'), setFlag('n1-done'), startTimer('t-n1', 7)],
       },
     ],
     hesitate: {
@@ -1190,7 +1185,7 @@ const choices: MissionDef['choices'] = [
         tone: 'neutral',
         gradeWeight: 0,
         summary: 'You formed a line on the road.',
-        do: [say('d-n2-line'), setFlag('in-the-open'), setFlag('n2-done'), startTimer('t-hit', 4)],
+        do: [say('d-n2-line'), setFlag('n2-done'), startTimer('t-hit', 4)],
       },
       {
         id: 'run',
@@ -1556,7 +1551,6 @@ const triggers: MissionDef['triggers'] = [
     when: all(done('d-end'), flag('broke')),
     do: [cutscene('c-end'), end('o-pass-late')],
   },
-  { id: 'tr-rounds', when: { kind: 'ammoAtMost', rounds: 3 }, do: [setFlag('low-rounds')] },
   {
     id: 'tr-rejoin',
     when: all(flag('broke'), inZone('z-circle')),

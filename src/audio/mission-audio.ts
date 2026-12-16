@@ -12,7 +12,6 @@
  * (`MissionLoadOptions.audio`); the caller passes `playSound`, `startCutscene` and `endCutscene`
  * of this object to it.
  */
-import type { DebugControls } from '../core/debug/registry';
 import type { Engine } from '../core/engine';
 import { log } from '../core/log';
 import type { CutsceneCue, MissionDef } from '../missions/schema';
@@ -26,6 +25,7 @@ import {
   type PlayRecord,
 } from './backend';
 import { CueScheduler } from './cues';
+import { registerListen } from './listen';
 import { getRecipe } from './sounds';
 import type { AudioHost } from './host';
 import { createLazyMusic, type LazyMusic, type LazyMusicOptions } from './music/lazy';
@@ -429,49 +429,6 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
     },
   };
   return audio;
-}
-
-/** Sounds to judge by ear: `[label, id, metres ahead (0 = at the ear)]`. */
-const LISTEN: ReadonlyArray<readonly [string, string, number]> = [
-  ['musket, yours', 'wpn-musket-report', 0],
-  ['musket, 20 m', 'wpn-musket-near', 20],
-  ['musket, 200 m', 'wpn-musket-far', 200],
-  ['field gun, 40 m', 'snd-gun-fire', 40],
-  ['field gun, 400 m', 'snd-gun-fire', 400],
-  ['volley', 'snd-volley-regulars', 40],
-  ['ramming', 'wpn-ram', 0],
-  ['step, dirt', 'snd-step-dirt', 0],
-  ['step, grass', 'snd-step-grass', 0],
-  ['step, snow', 'snd-step-snow', 0],
-  ['step, wood', 'snd-step-wood', 0],
-  ['step, mud', 'snd-step-mud', 0],
-  ['step, stone', 'snd-step-stone', 0],
-  ['hoof', 'snd-hoof-dirt', 0],
-  ['horse neigh, 15 m', 'snd-horse-neigh', 15],
-  ['horse snort', 'snd-horse-snort', 0],
-  ['oar', 'snd-oar-stroke', 0],
-  ['oar, muffled', 'snd-oar-muffled', 0],
-  ['bird', 'snd-bird-song', 10],
-  ['owl', 'snd-owl-hoot', 30],
-  ['wind gust', 'snd-wind-gust', 0],
-  ['menu tick', 'snd-ui-click', 0],
-];
-
-function registerListen(folder: DebugControls, backend: AudioBackend): void {
-  folder.text('world sounds so far', () =>
-    Object.entries(backend.tallies())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 4)
-      .map(([id, n]) => `${id.replace(/^(snd|wpn)-/, '')} ${n}`)
-      .join(', '),
-  );
-  for (const [label, id, ahead] of LISTEN) {
-    folder.button(label, () => {
-      backend.unlock();
-      const at = ahead > 0 ? backend.ahead(ahead) : null;
-      backend.play(id, { source: 'debug', ...(at ? { position: at } : {}) });
-    });
-  }
 }
 
 /** The "Audio" debug panel: bus levels and mutes, voices, the last 10 sounds. */
