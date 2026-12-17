@@ -9,6 +9,7 @@
 import { expect, test, type Page } from '@playwright/test';
 // Type-only: brings in the `window.__title` declaration.
 import type {} from '../../src/app/main-app';
+import { pressCampaign } from './campaign-menu';
 
 const TITLE = 'preset=low&renderer=webgl2&skipIntro=1&notice=0&audio=0';
 const SIZES = [
@@ -35,7 +36,7 @@ for (const size of SIZES) {
       page,
     }) => {
       await openTitleMenu(page);
-      await page.getByTestId('menu-campaign').click();
+      await pressCampaign(page);
       const select = page.getByTestId('mission-select');
       await expect(select).toBeVisible();
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
@@ -77,7 +78,7 @@ for (const size of SIZES) {
       expect(m.narrowest).toBeGreaterThanOrEqual(12);
       expect(m.panelRight).toBeLessThanOrEqual(m.vw);
 
-      // The first mission's title stays on one line, and Play is reachable.
+      // A long title stays on one line, and the first mission's Play is reachable.
       const m10 = page.locator('[data-testid="mission-row"][data-id="a4-midnight-ride"]');
       await m10.scrollIntoViewIfNeeded();
       const oneLine = await m10
@@ -87,7 +88,9 @@ for (const size of SIZES) {
             el.getBoundingClientRect().height < parseFloat(getComputedStyle(el).lineHeight) * 1.6,
         );
       expect(oneLine).toBe(true);
-      await expect(m10.getByTestId('mission-play')).toBeInViewport();
+      const first = page.locator('[data-testid="mission-row"][data-id="a1-the-walk"]');
+      await first.scrollIntoViewIfNeeded();
+      await expect(first.getByTestId('mission-play')).toBeInViewport();
       await page.screenshot({
         path: `docs/qa/ui/${size.width}x${size.height}/e2e-mission-select.jpg`,
         type: 'jpeg',

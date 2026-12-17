@@ -141,7 +141,7 @@ test('militia and farmers are drawn as pool members, with varied faces and the b
   const v = await dressed(page, 30);
   expect(v.dressed).toBe(30);
   expect(v.files.failed).toBe(0);
-  expect(v.budget).toEqual({ fullRig: 24, midLod: 60, shadows: 8 });
+  expect(v.budget).toEqual({ fullRig: 24, midLod: 60, shadows: 8, crowd: 48, dressRange: 90 });
   // Never LOD0 for a crowd man; at most `fullRig` unrestricted; the rest floored.
   expect(v.lods[0]).toBe(0);
   expect(v.tiers.full).toBe(24);

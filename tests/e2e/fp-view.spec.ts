@@ -122,6 +122,7 @@ test('the arms and the militia piece come up on Low, drawn, with no errors', asy
   page,
   browser,
 }) => {
+  test.slow(); // two pages side by side: over a minute on a busy machine
   const errors = watchErrors(page);
   await open(page);
   const s = await fp(page);
@@ -129,9 +130,9 @@ test('the arms and the militia piece come up on Low, drawn, with no errors', asy
   expect(s.variant).toBe('militia-musket');
   expect(s.skinned).toBeGreaterThanOrEqual(2);
   expect(s.tris).toBeGreaterThan(9000);
-  // The shipped arms have no skin texture or UVs: one flat skin tone, not the skin shader.
-  expect(s.skinMaterials).toBe(0);
-  expect(s.flatSkin).toBe(true);
+  // The arms ship the hero's skin maps and UVs: the skin shader, not the flat fallback tone.
+  expect(s.skinMaterials).toBeGreaterThan(0);
+  expect(s.flatSkin).toBe(false);
   expect(s.attached).toHaveLength(4);
   expect(s.clips).toBeGreaterThanOrEqual(39);
   expect(s.unboundTracks).toBe(0);

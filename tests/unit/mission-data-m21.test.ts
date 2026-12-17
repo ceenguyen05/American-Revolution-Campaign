@@ -82,12 +82,12 @@ describe('M21 The Ridge (mission data)', () => {
     expect(seg.role).toMatchObject({ side: 'loyalist', outfit: 'loyalist-militia', rounds: 0 });
   });
 
-  it('is registered in unreleased.ts and not exported to the app (ADR 0014)', () => {
+  it('is exported to the app and no longer pending (ADR 0014)', () => {
     const exported = Object.values(indexExports).filter(
       (x): x is MissionDef => typeof x === 'object' && x !== null && 'historyNotes' in x,
     );
-    expect(exported.map((m) => m.id)).not.toContain(M21.id);
-    expect(UNRELEASED_MISSIONS.map((m) => m.id)).toContain(M21.id);
+    expect(exported.map((m) => m.id)).toContain(M21.id);
+    expect(UNRELEASED_MISSIONS.map((m) => m.id)).not.toContain(M21.id);
   });
 
   it('adds five sound names beside the slice lists and plays each', () => {

@@ -27,6 +27,27 @@
   margin: 0;
 }
 
+/* ---- sound cues: bracketed lines, top left, clear of the compass and the objectives ---- */
+.arc-cues {
+  position: absolute;
+  left: 2.4vw;
+  top: 3vh;
+  max-width: 28vw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  font-size: calc(var(--arc-ui-size) * var(--arc-caption-scale, 1));
+}
+.arc-cue {
+  padding: 0.25em 0.7em;
+  background: rgba(14, 10, 6, 0.8);
+  border-left: 0.2em solid #c9b98f;
+  border-radius: 0.2em;
+  font-style: italic;
+  color: #e9dcc0;
+  text-shadow: 0 1px 2px #000;
+}
+
 /* ---- captions ---- */
 .arc-caps {
   position: absolute;

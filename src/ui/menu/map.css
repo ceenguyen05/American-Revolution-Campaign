@@ -133,16 +133,19 @@
 .arc-map__pin[data-state='finished']::after {
   content: '\2713';
   position: absolute;
-  right: -0.35em;
-  top: -0.45em;
-  width: 1.2em;
-  height: 1.2em;
+  right: -0.45em;
+  top: -0.55em;
+  width: 1.3em;
+  height: 1.3em;
   display: grid;
   place-items: center;
-  font-size: 0.75em;
+  font-size: 0.8em;
   color: #f7efd9;
   background: #2a1f14;
   border-radius: 50%;
+}
+.arc-map__pin[data-state='finished'][data-grade]::after {
+  content: attr(data-grade);
 }
 .arc-map__pin[data-state='locked'] {
   color: #2a1f14;
@@ -168,6 +171,17 @@
 }
 .arc-map__pin:hover {
   filter: brightness(1.12);
+}
+/* Outside the act on show: faded, still there to click. */
+.arc-map__pin--dim {
+  opacity: 0.3;
+}
+.arc-map__dim {
+  opacity: 0.2;
+}
+.arc-map__pin--dim:hover,
+.arc-map__pin--dim:focus-visible {
+  opacity: 1;
 }
 
 /* The detail panel beside the map. */
@@ -238,34 +252,11 @@
   }
 }
 
-/* The select's header switch and the map's host box. */
-.arc-sel__views {
-  display: flex;
-  gap: 0.4em;
-  margin: 0 1em 0 auto;
-}
-.arc-sel__view {
-  font-size: 0.85em;
-  padding: 0.35em 1.1em;
-}
-.arc-sel__view[aria-pressed='true'] {
-  background: rgba(139, 30, 30, 0.82);
-  border-color: #d9b665;
-}
-.arc-sel__map {
-  overflow: hidden;
-  padding: 1.2vh 0.5rem 1.4vh;
-}
-.arc-sel__scroll[hidden] {
-  display: none;
-}
-
 .arc-map__side {
   display: flex;
   flex-direction: column;
   gap: 0.9em;
   min-height: 0;
-  align-self: start;
 }
 .arc-map__legend {
   display: grid;
@@ -292,4 +283,29 @@
   transform: none;
   font-size: 0.8em;
   pointer-events: none;
+}
+
+/* The act buttons sit at the foot of the side column, so they stay put as the details change. */
+.arc-map__acts {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25em;
+  margin-top: auto;
+  flex: none;
+}
+.arc-map__act {
+  min-width: 0;
+  padding: 0.45em 0;
+  font-size: 0.85em;
+}
+.arc-map__act[aria-pressed='true'] {
+  background: rgba(139, 30, 30, 0.82);
+  border-color: #d9b665;
+}
+.arc-map__actname {
+  grid-column: 1 / -1;
+  margin: 0.2em 0 0;
+  font-size: 0.85em;
+  text-align: center;
+  color: #f3ead3;
 }

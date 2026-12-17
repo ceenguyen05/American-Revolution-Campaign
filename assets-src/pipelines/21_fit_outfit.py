@@ -44,7 +44,9 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from common import garment as G  # noqa: E402
+from common import neckline, shoes  # noqa: E402
 from common import state  # noqa: E402
+from common import spec as specs  # noqa: E402
 
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
@@ -322,6 +324,118 @@ def decimated(src, ratio, name):
     while obj.modifiers[0].name != dec.name:
         bpy.ops.object.modifier_move_up(modifier=dec.name)
     bpy.ops.object.modifier_apply(modifier=dec.name)
+    return obj
+
+
+def far_stockings(full, lod, name, rig, gaiter_top):
+    """Purpose-built stockings for the far LODs (dropping them left a soldier without shins, and decimating them left
+    shards under the gaiters). Each leg is lofted from the fitted surface instead. Under gaiters, which cover the leg and
+    foot at every LOD, only the band from just inside the gaiter top to the stocking top is built (about 60 tris a man at
+    LOD2, 24 at LOD3); otherwise a tube from the ankle up and a closed foot (about 220 and 120). Radii are measured off
+    `full` (the LOD0 stockings before culling), weights, UVs and materials (stocking, shoe) come from its nearest vertex
+    and face."""
+    co = G.mesh_coords(full)
+    polys = [tuple(p.vertices) for p in full.data.polygons]
+    bvh = BVHTree.FromPolygons([tuple(x) for x in co], polys)
+    n_seg = 8 if lod == 2 else 6
+    shin_at = (0.0, 0.35, 0.7, 1.0) if lod == 2 else (0.0, 0.62, 1.0)
+    foot_at = (0.07, 0.36, 0.66, 0.91) if lod == 2 else (0.09, 0.5, 0.87)
+    verts, faces = [], []
+
+    def radius(centre, d, near, reach):
+        o, total, far = Vector(centre), 0.0, 0.0
+        while total < reach:
+            hit = bvh.ray_cast(o, d, reach - total)
+            if hit[0] is None:
+                break
+            total += hit[3]
+            far = total
+            o = hit[0] + d * 1e-4
+        return far or float(np.median(np.linalg.norm(near - centre, axis=1)))
+
+    def ring(centre, near, axes, scale):
+        u, w = axes
+        first = len(verts)
+        for j in range(n_seg):
+            a = 2.0 * math.pi * j / n_seg
+            d = Vector(u) * math.cos(a) + Vector(w) * math.sin(a)
+            verts.append(Vector(centre) + d * (radius(centre, d, near, 0.11) * scale))
+        return [first + j for j in range(n_seg)]
+
+    def loft(rings):
+        for lo, hi in zip(rings, rings[1:]):
+            for j in range(n_seg):
+                faces.append((lo[j], lo[(j + 1) % n_seg], hi[(j + 1) % n_seg], hi[j]))
+
+    for side, bone in ((1.0, "LeftFoot"), (-1.0, "RightFoot")):
+        leg = co[co[:, 0] * side > 0]
+        ankle = rig.data.bones[bone].head_local.z
+        top = float(leg[:, 2].max()) - 0.006
+        low = ankle - 0.012 if gaiter_top is None else min(gaiter_top - 0.05, top - 0.03)
+        heights = shin_at if gaiter_top is None else ((0.0, 0.45, 1.0) if lod == 2 else (0.0, 1.0))
+        shin = []
+        for f in heights:
+            z = low + (top - low) * f
+            near = leg[np.abs(leg[:, 2] - z) < 0.025]
+            centre = near.mean(0)
+            centre[2] = z
+            tucked = gaiter_top is not None and f == 0.0
+            shin.append(ring(centre, near, ((1, 0, 0), (0, 1, 0)), 0.9 if tucked else 1.0))
+        loft(shin)
+        if gaiter_top is not None:
+            continue
+        foot = leg[leg[:, 2] < ankle - 0.01]
+        heel_y, toe_y = float(foot[:, 1].max()), float(foot[:, 1].min())
+        rings = []
+        for f in foot_at:
+            y = heel_y + (toe_y - heel_y) * f
+            near = foot[np.abs(foot[:, 1] - y) < 0.022]
+            centre = near.mean(0)
+            centre[1] = y
+            centre[2] = 0.5 * float(near[:, 2].min() + near[:, 2].max())
+            rings.append(ring(centre, near, ((1, 0, 0), (0, 0, 1)), 1.1))  # the shoe stands proud of the coarse far-LOD foot
+        loft(rings)
+        for r, y, flip in ((rings[0], heel_y, True), (rings[-1], toe_y, False)):
+            centre = sum((verts[i] for i in r), Vector()) / n_seg
+            centre.y = y
+            apex = len(verts)
+            verts.append(centre)
+            for j in range(n_seg):
+                a, b = r[j], r[(j + 1) % n_seg]
+                faces.append((apex, b, a) if flip else (apex, a, b))
+
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    me.update()
+    for m in full.data.materials:
+        me.materials.append(m)
+    kd = KDTree(len(co))
+    for i, c in enumerate(co):
+        kd.insert(Vector(c), i)
+    kd.balance()
+    nearest = [kd.find(v)[1] for v in verts]
+    src_uv = full.data.uv_layers.active
+    if src_uv:
+        uv_of = {}
+        for loop in full.data.loops:
+            uv_of.setdefault(loop.vertex_index, tuple(src_uv.data[loop.index].uv))
+        dst = me.uv_layers.new(name=src_uv.name)
+        for loop in me.loops:
+            dst.data[loop.index].uv = uv_of[nearest[loop.vertex_index]]
+    for p in me.polygons:
+        p.use_smooth = True
+        hit = bvh.find_nearest(p.center)
+        if hit[2] is not None:
+            p.material_index = full.data.polygons[hit[2]].material_index
+    obj = full.copy()
+    obj.data = me
+    obj.name = me.name = name
+    bpy.context.collection.objects.link(obj)
+    names = [vg.name for vg in full.vertex_groups]  # group names live on the mesh, so the new mesh starts with none
+    groups = {n: obj.vertex_groups.get(n) or obj.vertex_groups.new(name=n) for n in names}
+    for vi, src in enumerate(nearest):
+        for g in full.data.vertices[src].groups:
+            groups[names[g.group]].add([vi], g.weight, "REPLACE")
     return obj
 
 
@@ -815,7 +929,7 @@ def main():
     oid = args.get("id") or "male-civilian-farmer"
     outfit = state.read_json(os.path.join(state.SPECS_DIR, "outfits", f"{oid}.json"))
     cid = outfit["character"]
-    char_spec = state.read_json(os.path.join(state.SPECS_DIR, "characters", f"{cid}.json"))
+    char_spec = specs.read_character_spec(cid)  # follows "extends" (the child body pool_c01)
     work_garments = os.path.join(state.ASSETS_SRC, "work", "garments")
     out_dir = os.path.join(state.ASSETS_SRC, "work", "outfits", oid)
     os.makedirs(out_dir, exist_ok=True)
@@ -832,7 +946,11 @@ def main():
     basemesh, mrig = G.build_human(char_spec)
     bp_m = G.bone_points(mrig, PREFIX)
     bp_h = G.bone_points(rig)
-    rig_err = max(float(np.linalg.norm(bp_m[n][0] - bp_h[n][0])) for n in bp_h if n in bp_m)
+    # Child bodies (spec "normalizeHips"): the character was scaled about the origin after its build; the fresh human and
+    # every garment fitted on it take the same factor.
+    build_json = os.path.join(state.ASSETS_SRC, "work", "characters", f"{cid}.build.json")
+    k_body = float(state.read_json(build_json).get("normalizeHips", {}).get("k", 1.0))
+    rig_err = max(float(np.linalg.norm(bp_m[n][0] * k_body - bp_h[n][0])) for n in bp_h if n in bp_m)
     if rig_err > 1e-3:
         raise RuntimeError(f"MPFB rig rest pose differs from {cid}_rig by {rig_err * 1000:.2f} mm")
     garments = {}
@@ -857,7 +975,7 @@ def main():
     bone_names = {b.name for b in rig.data.bones}
     for part, g in garments.items():
         obj = g["obj"]
-        co = G.evaluated_coords(obj)  # fitted shape in rest pose (world)
+        co = G.evaluated_coords(obj) * k_body  # fitted shape in rest pose (world)
         obj.parent = None
         for mod in list(obj.modifiers):
             obj.modifiers.remove(mod)
@@ -959,6 +1077,12 @@ def main():
                 bind_poke[f"{ipart}>{opart}"] = bind_outside(G.mesh_coords(ig["obj"]), None, ot, okd, onb, body_bvh, edge_m)
     state.log(f"  layers pulled under outer layers: {resolve_report}; rest-pose poke-through after: {bind_poke}")
 
+    # The uncut body is the last the shoes are built on (step 4b), so keep it before the cull.
+    last_body = None
+    if outfit.get("footCover") and outfit.get("shoes", True):
+        last_body = bodies[0].copy()
+        last_body.data = bodies[0].data.copy()
+
     # 3a. Body culling (before garment-garment culling: uses the full LOD0 garments as cover).
     full_cover = [(obj_bvh(g["obj"]), *boundary_kd(g["obj"])) for g in garments.values()]
     body_report = {}
@@ -976,6 +1100,12 @@ def main():
         delete_faces(body, hidden)
         body_report[lod] = {"trisBefore": n0, "trisAfter": G.triangles(body), "method": method}
         state.log(f"  {body.name}: {n0} -> {G.triangles(body)} tris ({method})")
+
+    # The whole stockings, before the cull: the far LODs are lofted from them (far_stockings).
+    stockings_full = None
+    if "stockings" in outfit.get("dropAtLod", {}) and "stockings" in garments:
+        stockings_full = garments["stockings"]["obj"].copy()
+        stockings_full.data = garments["stockings"]["obj"].data.copy()
 
     # 3b. Garment faces hidden by outer layers.
     garment_report = {}
@@ -1032,6 +1162,8 @@ def main():
         faces = zone_weight_faces(fobj, set(fcfg["bones"]), float(fcfg.get("minWeight", 0.5)))
         foot_report = {"part": fcfg["part"], "faces": recolor_faces(fobj, faces, mat), "material": fcfg["material"]}
         state.log(f"  foot cover: {foot_report}")
+        if stockings_full is not None and fcfg["part"] == "stockings":
+            recolor_faces(stockings_full, zone_weight_faces(stockings_full, set(fcfg["bones"]), float(fcfg.get("minWeight", 0.5))), mat)
 
     # 3d. Trims: buttons rebuilt on the fitted garment from the anchors 20_garment_build wrote.
     button_frames_all = []
@@ -1074,8 +1206,16 @@ def main():
         lod_objs[ldef["lod"]] = []
         for part, g in garments.items():
             if ldef["lod"] in outfit.get("dropAtLod", {}).get(part, []):
+                if part == "stockings" and stockings_full is not None:
+                    top = None
+                    if "gaiters" in garments:
+                        top = float(G.mesh_coords(garments["gaiters"]["obj"])[:, 2].max())
+                    o = far_stockings(stockings_full, ldef["lod"], f"{oid}_LOD{ldef['lod']}_{part}", rig, top)
+                    lod_objs[ldef["lod"]].append(o)
+                    garment_report[part][f"trisLOD{ldef['lod']}"] = G.triangles(o)
+                    continue
                 garment_report[part][f"trisLOD{ldef['lod']}"] = 0
-                continue  # ART-09: hidden layer at this distance (stockings under gaiters at LOD2/3: shards only)
+                continue  # ART-09: a trim that is sub-pixel at this distance
             o = decimated(g["obj"], ldef["ratio"], f"{oid}_LOD{ldef['lod']}_{part}")
             lod_objs[ldef["lod"]].append(o)
             garment_report[part][f"trisLOD{ldef['lod']}"] = G.triangles(o)
@@ -1126,6 +1266,40 @@ def main():
             elif n > int(cap):
                 gate_fail.append(f"{row['label']}: {part} self-intersections {n} > {cap}")
 
+    # 4b. Shoes (common/shoes.py): every outfit with a footCover gets them unless it says "shoes": false.
+    # Built after the fit test, which measures the cloth layers; the faces the shoes hide are removed here.
+    shoe_report = {}
+    if last_body is not None:
+        style = "moccasin" if fcfg["part"] == "leggings" else "shoe"
+        cover = bpy.data.materials[f"{oid}_{fcfg['material']}"]
+        if style == "moccasin" and fcfg["material"] != "belt":  # no leather group here: moccasins are not legging cloth
+            cover = bpy.data.materials.new(f"{oid}_moccasin")
+            cover.use_nodes = True
+            bsdf = cover.node_tree.nodes.get("Principled BSDF")
+            bsdf.inputs["Base Color"].default_value = (*srgb_to_linear("#4A3A2C"), 1.0)  # the men's belt leather
+            bsdf.inputs["Roughness"].default_value = 0.8
+        buckle = bpy.data.materials.get(f"{oid}_buttons") if style == "shoe" else None  # pewter, else shoe leather
+        lod_all = {lod: list(objs) + ([bodies[lod]] if lod in bodies else []) for lod, objs in lod_objs.items()}
+        flap_mat = garments["gaiters"]["obj"].data.materials[0] if "gaiters" in garments else None
+        report, built = shoes.apply(oid, rig, lod_all, last_body, cover, buckle, style, "gaiters" in garments, flap_mat)
+        bpy.data.objects.remove(last_body)
+        for lod, shoe in built.items():
+            lod_objs[lod].append(shoe)
+        lod_tris = {lod: sum(G.triangles(o) for o in objs) for lod, objs in lod_objs.items()}
+        shoe_report = {"style": style, "lods": {str(lod): row for lod, row in sorted(report.items())}}
+        state.log("  shoes on; garment tris per LOD: " + ", ".join(f"LOD{k} {v}" for k, v in sorted(lod_tris.items())))
+
+    # 4c. Shirt front (common/neckline.py): a man in a stock wears his shirt closed under it, so the chest still bare
+    # between his lapels goes to the shirt. After the fit test, which measures the cut pattern.
+    if "stock" in garments and "shirt" in garments:
+        closed = {}
+        for lod, objs in sorted(lod_objs.items()):
+            shirt = garments["shirt"]["obj"] if lod == 0 else next((o for o in objs if o.name.endswith("_shirt")), None)
+            if shirt is not None and lod in bodies:
+                closed[lod] = neckline.close_front(rig, bodies[lod], shirt)
+        lod_tris = {lod: sum(G.triangles(o) for o in objs) for lod, objs in lod_objs.items()}
+        state.log(f"  shirt closed under the stock, faces per LOD: {closed}")
+
     # Optional Blender review sheet.
     if args.get("render"):
         cam = G.setup_preview_scene()
@@ -1163,6 +1337,7 @@ def main():
         "restPokeThrough": bind_poke,
         "poseCull": pose_cull_report,
         "footCover": foot_report,
+        "shoes": shoe_report,
         "pushedOutOfBody": pushed_out,
         "triangleResolve": {"foundAfterCulling": tri_first, "passes": tri_passes, "left": tri_left, "hiddenFacesDeleted": tri_deleted,
                             "largestMoveMm": tri_lift},

@@ -12,7 +12,7 @@
  * Debug: panel "Level"; `__game.command('level')` and `state().sections.level` in test mode.
  */
 import { Mesh, Group, type Object3D } from 'three/webgpu';
-import { setCompassSource, type CompassTarget } from '../ui/hud/compass-targets';
+import { compassTargetFor, setCompassSource, type CompassTarget } from '../ui/hud/compass-targets';
 import { getPackLoader } from '../core/assets/pack-loader';
 import { tierForSize } from '../core/assets/pack-format';
 import type { QualityPreset } from '../core/presets';
@@ -866,7 +866,7 @@ export async function assembleLevel(o: AssembleOptions): Promise<LevelHandle> {
     for (const m of mapDef.markers) {
       if (m.compass === false) continue;
       const p = resolve(m.id, false);
-      if (p) known.set(m.id, { id: m.id, label: m.label, x: p.x, z: p.z });
+      if (p) known.set(m.id, compassTargetFor(m, p));
     }
     const shownList: CompassTarget[] = [];
     setCompassSource(() => {

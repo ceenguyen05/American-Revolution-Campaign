@@ -57,6 +57,13 @@ export interface CameraRigTuning {
   kickZeta: number;
   /** E-23: how fast the loading-stage view dip eases in and out, 1/s. */
   dipRate: number;
+  /** E-15: view jolt for a ball going by, pitch up and roll, degrees. */
+  nearMissPitchDeg: number;
+  nearMissRollDeg: number;
+  /** E-15: view knock when struck: pitch down and roll, degrees, and the body's drop, m/s. */
+  hitPitchDeg: number;
+  hitRollDeg: number;
+  hitDropMps: number;
 }
 
 export const DEFAULT_CAMERA_TUNING: Readonly<CameraRigTuning> = {
@@ -81,6 +88,11 @@ export const DEFAULT_CAMERA_TUNING: Readonly<CameraRigTuning> = {
   kickK: 110,
   kickZeta: 0.55,
   dipRate: 9,
+  nearMissPitchDeg: 0.6,
+  nearMissRollDeg: 0.8,
+  hitPitchDeg: 3.5,
+  hitRollDeg: 4.5,
+  hitDropMps: 0.9,
 };
 
 /** What the rig reads each frame. */
@@ -193,6 +205,20 @@ export class FirstPersonCameraRig {
     // Velocity that peaks near the requested offset for this spring.
     this.kickPVel += pitchDeg * DEG * w * 1.6 * gain;
     this.kickRVel += rollDeg * DEG * w * 1.6 * gain;
+  }
+
+  /**
+   * E-15: a ball went by on `side` (1 right, -1 left): a small flinch of the head away from
+   * it. Visual only, halved with head bob off (like the recoil kick).
+   */
+  nearMiss(side: 1 | -1): void {
+    this.kick(this.tuning.nearMissPitchDeg, -side * this.tuning.nearMissRollDeg);
+  }
+
+  /** E-15: struck from `side`: the view is knocked down and over, and the body gives. */
+  struck(side: 1 | -1): void {
+    this.kick(-this.tuning.hitPitchDeg, -side * this.tuning.hitRollDeg);
+    this.dipVel -= this.tuning.hitDropMps * (this.settings.headBob ? 1 : 0.5);
   }
 
   /** `simDt` is this frame's sim seconds (0 while paused). */

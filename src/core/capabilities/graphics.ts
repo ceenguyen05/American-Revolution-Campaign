@@ -13,11 +13,14 @@ import type { BackendChoice, EngineFlags } from '../flags';
 import { log } from '../log';
 import { PRESETS, type PresetId, type QualityPreset } from '../presets';
 import {
+  MIN_PLAYER_SCALE,
+  NO_PLAYER_GRAPHICS,
   LocalGraphicsSettingsStore,
   MemoryGraphicsSettingsStore,
   type DetectedGraphics,
   type GraphicsSettings,
   type GraphicsSettingsStore,
+  type PlayerGraphics,
 } from '../settings/graphics-settings';
 import {
   failedRun,
@@ -58,6 +61,8 @@ export interface GraphicsChoice {
   forceScale: number | null;
   hdrTargets: boolean;
   crowdStep: 0 | -1;
+  /** The player's own picks over the preset (Settings > Graphics); all null by default. */
+  player: PlayerGraphics;
 }
 
 export type GraphicsStatus = 'detecting' | 'ready' | 'failed';
@@ -65,7 +70,7 @@ export type GraphicsStatus = 'detecting' | 'ready' | 'failed';
 /** Pure precedence rules (unit-tested). */
 export function resolveGraphicsChoice(
   flags: Pick<EngineFlags, 'preset' | 'renderer'>,
-  settings: Pick<GraphicsSettings, 'preset' | 'backend'>,
+  settings: Pick<GraphicsSettings, 'preset' | 'backend'> & Partial<PlayerGraphics>,
   rec: GraphicsRecommendation | null,
 ): GraphicsChoice {
   let preset: PresetId;
@@ -91,17 +96,61 @@ export function resolveGraphicsChoice(
     forceScale: presetSource === 'detected' ? (rec?.forceScale ?? null) : null,
     hdrTargets: rec?.hdrTargets ?? true,
     crowdStep: rec?.crowdStep ?? 0,
+    player: {
+      frameCap: settings.frameCap ?? null,
+      resolutionScale: settings.resolutionScale ?? null,
+      shadows: settings.shadows ?? null,
+      grass: settings.grass ?? null,
+      postFx: settings.postFx ?? null,
+    },
   };
 }
 
-/** The preset table row with this machine's adjustments applied. */
+/**
+ * The preset table row with this machine's adjustments and the player's picks applied. The
+ * player's picks only lower the cost, bar the resolution scale: that one is theirs, and it is
+ * also the most the dynamic resolution may go to, so a pick never costs more than it says.
+ */
 export function effectivePreset(choice: GraphicsChoice): QualityPreset {
   const base = PRESETS[choice.preset];
+  const p = choice.player ?? NO_PLAYER_GRAPHICS;
+  const scale = p.resolutionScale ?? choice.forceScale ?? base.resolutionScale;
   return {
     ...base,
     hdrTargets: base.hdrTargets && choice.hdrTargets,
-    resolutionScale: choice.forceScale ?? base.resolutionScale,
+    resolutionScale: scale,
+    dynamicResolution:
+      p.resolutionScale === null
+        ? base.dynamicResolution
+        : {
+            ...base.dynamicResolution,
+            min: Math.min(base.dynamicResolution.min, scale),
+            max: scale,
+          },
+    shadows: p.shadows === 'off' ? { ...base.shadows, mapSize: 0 } : base.shadows,
+    grass:
+      p.grass === null
+        ? base.grass
+        : { ...base.grass, count: Math.round(base.grass.count * p.grass) },
+    post: p.postFx === false ? NO_POST_FX : base.post,
+    frameCap: p.frameCap ?? base.frameCap,
   };
+}
+
+const NO_POST_FX: QualityPreset['post'] = {
+  gtao: false,
+  bloom: false,
+  dof: false,
+  godrays: false,
+  ssr: false,
+  ssgi: false,
+  volumetricFog: false,
+};
+
+/** The frame cap in force: the player's, else the preset's number, else null (the display's). */
+export function frameCapOf(choice: GraphicsChoice): number | null {
+  const cap = choice.player?.frameCap ?? PRESETS[choice.preset].frameCap;
+  return typeof cap === 'number' ? cap : null;
 }
 
 export interface GraphicsServiceOptions {
@@ -186,6 +235,35 @@ export class GraphicsService {
     return this.update({ backend }, backend !== this.settingsValue.backend);
   }
 
+  /** Settings > Graphics > Frame rate: 30, 60 or null (the preset's). Applies at once. */
+  setFrameCap(cap: 30 | 60 | null): GraphicsChoice {
+    return this.update({ frameCap: cap === 30 || cap === 60 ? cap : null }, false);
+  }
+
+  /** Resolution scale 0.5 to 1, or null (the preset's). Applies at once and to the next scene. */
+  setResolutionScale(scale: number | null): GraphicsChoice {
+    const s =
+      scale === null || !Number.isFinite(scale)
+        ? null
+        : Math.min(1, Math.max(MIN_PLAYER_SCALE, scale));
+    return this.update({ resolutionScale: s }, false);
+  }
+
+  /** Shadows off (or null: the preset's). Applies from the next mission. */
+  setShadows(shadows: 'off' | null): GraphicsChoice {
+    return this.update({ shadows }, false);
+  }
+
+  /** Grass at half density (or null: the preset's). Applies from the next mission. */
+  setGrass(grass: 0.5 | null): GraphicsChoice {
+    return this.update({ grass }, false);
+  }
+
+  /** Post effects off (or null: the preset's). Applies from the next mission. */
+  setPostFx(postFx: false | null): GraphicsChoice {
+    return this.update({ postFx }, false);
+  }
+
   state(): Record<string, unknown> {
     const r = this.report;
     const rec = this.recommendation;
@@ -196,6 +274,8 @@ export class GraphicsService {
       backend: this.choice.backend,
       backendSource: this.choice.backendSource,
       forceScale: this.choice.forceScale,
+      player: this.choice.player,
+      frameCap: frameCapOf(this.choice),
       recommended: rec
         ? {
             preset: rec.preset,
@@ -388,6 +468,8 @@ export class GraphicsService {
       preset: this.choice.preset,
       backend: this.choice.backend,
       reloadNeeded,
+      frameCap: frameCapOf(this.choice),
+      resolutionScale: this.choice.player.resolutionScale,
     });
     return this.choice;
   }
@@ -452,6 +534,10 @@ export function startGraphics(
         }),
   });
   engine.addReadyGate(service.detect());
+  // E-21c: the frame cap follows the choice (the player's, else the preset's) as soon as it is known.
+  const applyCap = (): void => engine.limiter.setCap(frameCapOf(service.choice));
+  engine.bus.on('graphics.ready', applyCap);
+  engine.bus.on('graphics.changed', applyCap);
   engine.addStateSection('graphics', () => service.state());
   registerGraphicsPanel(engine, service);
   return service;
@@ -483,6 +569,11 @@ function registerGraphicsPanel(engine: Engine, g: GraphicsService): void {
     ui.text('status', () => g.status);
     ui.text('preset', () => `${g.choice.preset} (${g.choice.presetSource})`);
     ui.text('backend', () => `${g.choice.backend} (${g.choice.backendSource})`);
+    ui.text('frame cap', () => {
+      const cap = frameCapOf(g.choice);
+      return `${cap ?? 'display rate'}${g.choice.player.frameCap ? ' (player)' : ''}, ${engine.limiter.skipped} callbacks skipped`;
+    });
+    ui.text('player picks', () => JSON.stringify(g.choice.player));
     ui.text('recommended', () => {
       const r = g.recommendation;
       return r ? `${r.preset} / ${r.backend}${r.extrapolated ? ' (extrapolated)' : ''}` : '-';

@@ -321,7 +321,8 @@ function checkMorphContract(root, id, spec, contract) {
     for (let i = 1; i < tn.length; i++) {
       if (order.get(tn[i]) <= order.get(tn[i - 1])) failures.push(`${node.getName()}: ${tn[i]} out of contract order`);
     }
-    const maxDelta = contract.maxDeltaM ?? 0.05;
+    // a child is built scaled up (normalizeHips, the loader shrinks it by 1/k), so its allowance scales with it
+    const maxDelta = (contract.maxDeltaM ?? 0.05) * (spec.normalizeHips ? readJson(path.join(ASSETS_SRC, 'work', 'characters', `${id}.build.json`)).normalizeHips?.k ?? 1 : 1);
     for (const prim of mesh.listPrimitives()) {
       prim.listTargets().forEach((t, i) => {
         const a = t.getAttribute('POSITION')?.getArray() ?? [];
@@ -437,7 +438,8 @@ async function main() {
   if (droppedBodies.length) log(`  head-only: dropped ${droppedBodies.join(', ')} (the outfit glb of ${pool.base} carries the body)`);
   // Seam check: a pool head must split exactly like its base, or its neck will not meet the base's body.
   const seamFailures = [];
-  if (pool?.base) {
+  // A child pool head (pool.ownBody) carries its own body and outfit, so its split is its own.
+  if (pool?.base && !pool.ownBody) {
     const baseHeads = readJson(path.join(ASSETS_SRC, 'out', 'characters', pool.base, `${pool.base}.budget.json`)).morphs?.heads ?? [];
     for (const h of heads) {
       const b = baseHeads.find((x) => x.lod === h.lod);

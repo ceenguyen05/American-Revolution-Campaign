@@ -50,6 +50,7 @@ import {
   type ActorDef,
   type BoatOrder,
   type CardDef,
+  type Condition,
   type ChoiceNodeDef,
   type FlagValue,
   type GroupDef,
@@ -155,6 +156,29 @@ const EPS = 1e-9;
 const METER_NOTIFY_EVERY = 0.25;
 const METER_NOTIFY_STEP = 0.01;
 
+/** Flags that satisfy a condition on their own (a flag, alone or inside an `any`). */
+function loneFlags(c: Condition): string[] {
+  if (c.kind === 'flag') return c.equals === undefined ? [c.flag] : [];
+  return c.kind === 'any' ? c.of.flatMap(loneFlags) : [];
+}
+
+/**
+ * The lines and flags that end a mission by themselves: a trigger on `dialogueDone` that ends it,
+ * or that raises a flag some fail condition tests alone.
+ */
+function endingCues(def: MissionDef): { dialogues: Set<string>; flags: Set<string> } {
+  const flags = new Set(def.failConditions.flatMap((f) => loneFlags(f.when)));
+  const dialogues = new Set<string>();
+  for (const t of def.triggers) {
+    if (t.when.kind !== 'dialogueDone') continue;
+    const ends = t.do.some(
+      (a) => a.do === 'endMission' || (a.do === 'setFlag' && flags.has(a.flag)),
+    );
+    if (ends) dialogues.add(t.when.dialogue);
+  }
+  return { dialogues, flags };
+}
+
 export class MissionRuntime {
   readonly def: MissionDef;
   private readonly world: MissionWorld;
@@ -224,9 +248,11 @@ export class MissionRuntime {
   private readonly checkpointLabels = new Map<string, string>();
   private readonly allMarkers: string[] = [];
   private readonly facts: ConditionFacts;
+  private readonly endings: { dialogues: Set<string>; flags: Set<string> };
 
   constructor(def: MissionDef, options: MissionRuntimeOptions) {
     this.def = def;
+    this.endings = endingCues(def);
     this.world = options.world;
     this.ui = options.ui;
     this.options = options;
@@ -738,11 +764,24 @@ export class MissionRuntime {
     }
   }
 
+  /**
+   * True while the mission is about to end: the line that ends it is still playing, or the flag
+   * that fails it is up. A card asked for now would flash over the ending and be recorded as
+   * hesitated, so it waits (and is dropped with the queue when the mission ends).
+   */
+  private endingSoon(): boolean {
+    return (
+      this.dialogues.some((d) => this.endings.dialogues.has(d)) ||
+      [...this.endings.flags].some((f) => Boolean(this.flags.get(f)))
+    );
+  }
+
   private drainChoices(): void {
     while (
       this.phaseValue === 'play' &&
       this.choice === null &&
       this.holds === 0 &&
+      !this.endingSoon() &&
       this.choiceQueue.length > 0
     ) {
       this.presentChoice(this.choiceQueue.shift() as string);
@@ -1120,7 +1159,7 @@ export class MissionRuntime {
       this.note('warn', `unknown choice ${node}`);
       return;
     }
-    if (this.choice !== null || this.holds > 0) {
+    if (this.choice !== null || this.holds > 0 || this.endingSoon()) {
       this.choiceQueue.push(node);
       this.note('choice', `${node} queued`);
       return;

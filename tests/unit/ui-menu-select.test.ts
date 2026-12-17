@@ -220,3 +220,34 @@ describe('betterGrade', () => {
     expect(betterGrade(undefined, undefined)).toBeUndefined();
   });
 });
+
+describe('the full campaign (all 24 released)', () => {
+  const ALL = catalogById(OUTLINE.map((o) => info(o.id, o.title)));
+  const inOrder = [...OUTLINE].sort((a, b) => a.order - b.order).map((o) => o.id);
+  const states = (p: ProgressSnapshot): string[] => {
+    const model = buildSelectModel(OUTLINE, ALL, p);
+    return inOrder.map((id) => model.byId.get(id)!.state);
+  };
+
+  it('opens only the first mission on a new profile, none "in production"', () => {
+    const s = states(EMPTY_PROGRESS);
+    expect(s[0]).toBe('available');
+    expect(s.slice(1).every((x) => x === 'locked')).toBe(true);
+  });
+
+  it('continues across every act boundary', () => {
+    for (const passed of [3, 6, 9, 14, 19]) {
+      const model = buildSelectModel(OUTLINE, ALL, done(...inOrder.slice(0, passed)));
+      expect(model.next?.order, `after ${passed}`).toBe(passed + 1);
+      expect(model.next?.act).toBeGreaterThan(model.byId.get(inOrder[passed - 1]!)!.act);
+    }
+  });
+
+  it('keeps a mission passed before the earlier acts had data, and the one after it', () => {
+    const model = buildSelectModel(OUTLINE, ALL, done('a4-midnight-ride'));
+    expect(model.byId.get('a4-midnight-ride')!.action).toBe('Replay');
+    expect(model.byId.get('a4-lexington-green')!.state).toBe('available');
+    expect(model.byId.get('a4-north-bridge')!.state).toBe('locked');
+    expect(model.next?.id).toBe('a1-the-walk');
+  });
+});

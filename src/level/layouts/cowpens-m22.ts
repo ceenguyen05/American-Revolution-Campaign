@@ -35,9 +35,9 @@ function crest(cx: number, cz: number, half: number, height: number, r = 46): Kn
 
 /** The mess fires and the blanket rolls of the camp in the swale (script `m-fire`, `z-start`). */
 const CAMP: readonly PropPlacement[] = [
-  { kind: 'brazier', x: -210, z: -175 },
-  { kind: 'brazier', x: -224, z: -166 },
-  { kind: 'brazier', x: -196, z: -186 },
+  { kind: 'fire', x: -210, z: -175 },
+  { kind: 'fire', x: -224, z: -166 },
+  { kind: 'fire', x: -196, z: -186 },
   { kind: 'bundle', x: -206, z: -168, rotY: 0.5 },
   { kind: 'bundle', x: -214, z: -182, rotY: 1.7 },
   { kind: 'bundle', x: -228, z: -176, rotY: 0.2 },

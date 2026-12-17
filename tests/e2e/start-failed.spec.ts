@@ -7,6 +7,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import type {} from '../../src/app/main-app';
+import { pressCampaign } from './campaign-menu';
 
 const QUERY = 'preset=low&renderer=webgl2&skipIntro=1&notice=0&audio=0';
 
@@ -20,9 +21,9 @@ async function playFromMenu(page: Page): Promise<void> {
     () => (window as unknown as { __title?: unknown }).__title !== undefined,
   );
   await page.getByTestId('title-begin').click();
-  await page.getByTestId('menu-campaign').click();
+  await pressCampaign(page);
   await page
-    .locator('[data-testid="mission-row"][data-id="a4-midnight-ride"]')
+    .locator('[data-testid="mission-row"][data-id="a1-the-walk"]')
     .getByTestId('mission-play')
     .click();
 }
@@ -65,10 +66,10 @@ test.describe('a failed mission start', () => {
     await blockScene(page);
     await playFromMenu(page);
     await expect(page.getByTestId('start-failed')).toBeVisible({ timeout: 30_000 });
-    // Lift the block: the retry is a page load of `?mission=a4-midnight-ride`.
+    // Lift the block: the retry is a page load of `?mission=a1-the-walk`.
     await page.unroute(/\/assets\/test-scene-[^/]*\.js$/);
     await Promise.all([
-      page.waitForURL(/mission=a4-midnight-ride/),
+      page.waitForURL(/mission=a1-the-walk/),
       page.getByTestId('start-failed-retry').click(),
     ]);
     await expect(page.getByTestId('start-failed')).toHaveCount(0);
@@ -101,9 +102,9 @@ test('a browser with no 3D drawing gets a plain notice instead of a boot that ca
     () => (window as unknown as { __title?: unknown }).__title !== undefined,
   );
   await page.getByTestId('title-begin').click();
-  await page.getByTestId('menu-campaign').click();
+  await pressCampaign(page);
   await page
-    .locator('[data-testid="mission-row"][data-id="a4-midnight-ride"]')
+    .locator('[data-testid="mission-row"][data-id="a1-the-walk"]')
     .getByTestId('mission-play')
     .click();
 

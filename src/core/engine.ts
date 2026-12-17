@@ -17,6 +17,7 @@ import type { GameEvents } from './game-events';
 import { log } from './log';
 import { ScriptedInput } from './input-script';
 import { FIXED_DT, FixedStepAccumulator } from './loop';
+import { FrameLimiter } from './frame-cap';
 import { createRng, type Rng } from './rng';
 import { TimeChannels, type FrameTime } from './time';
 
@@ -112,6 +113,8 @@ export class Engine {
   private handle: number | null = null;
   private lastNow: number | null = null;
   private frameErrors = 0;
+  /** The player's or the preset's frame cap (E-21c); a test run is never capped. */
+  readonly limiter = new FrameLimiter();
 
   constructor(options: EngineOptions) {
     this.flags = options.flags;
@@ -197,6 +200,7 @@ export class Engine {
     if (!scheduler || this.handle !== null) return;
     const tick = (now: number): void => {
       this.handle = scheduler.request(tick);
+      if (!this.flags.test && this.limiter.skips(now)) return;
       const began = performance.now();
       try {
         this.frame(now);

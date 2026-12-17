@@ -65,12 +65,12 @@ describe('M3 The Road South (mission data)', () => {
     expect(actions.some(([a]) => a.do === 'weaponLock' || a.do === 'casualty')).toBe(false);
   });
 
-  it('is registered for tests and the pending list, not exported to the app (ADR 0014)', () => {
-    expect(UNRELEASED_MISSIONS.map((m) => m.id)).toContain('a1-road-south');
+  it('is exported to the app and no longer pending (ADR 0014)', () => {
+    expect(UNRELEASED_MISSIONS.map((m) => m.id)).not.toContain('a1-road-south');
     const exported = Object.values(indexExports).filter(
       (x): x is MissionDef => typeof x === 'object' && x !== null && 'historyNotes' in x,
     );
-    expect(exported.map((m) => m.id)).not.toContain(M3.id);
+    expect(exported.map((m) => m.id)).toContain(M3.id);
   });
 
   describe('the passing Haudenosaunee party (ADR 0024 D-52, Tier B)', () => {

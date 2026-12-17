@@ -2,9 +2,15 @@
  * Art horse coat (Art request, 2026-12-15): coat maps and variants through the real KTX2 reader, a grey coat by
  * tint, and the vertex-colour fallback. Fake scene, no GPU.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
-import { parseHorseKit, type HorseKit } from '../../src/gameplay/horse/horse-kit';
+import type { PackLoader } from '../../src/core/assets/pack-loader';
+import {
+  parseHorseKit,
+  requestHorseKit,
+  resetHorseKit,
+  type HorseKit,
+} from '../../src/gameplay/horse/horse-kit';
 import { horseProfile } from '../../src/gameplay/horse/horse-profiles';
 import { HorseRig, coatTint } from '../../src/gameplay/horse/horse-rig';
 import { packRenderer, setPackRenderer } from '../../src/render/pack-gltf';
@@ -90,6 +96,27 @@ describe('pack renderer registration', () => {
     expect(packRenderer()?.tier).toBe('1k');
     setPackRenderer(null);
     expect(packRenderer()).toBeNull();
+  });
+});
+
+describe('a horse asked for before the renderer is up', () => {
+  it('waits for it in a page, so the coat is not lost', async () => {
+    const json = vi.fn(() => Promise.resolve({}));
+    const packs = { has: () => true, packFor: () => null, json } as unknown as PackLoader;
+    vi.stubGlobal('document', {});
+    resetHorseKit();
+    try {
+      const asked = requestHorseKit(packs);
+      await new Promise((r) => setTimeout(r, 0));
+      expect(json).not.toHaveBeenCalled();
+      setPackRenderer({} as never, '512');
+      await asked;
+      expect(json).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+      setPackRenderer(null);
+      resetHorseKit();
+    }
   });
 });
 

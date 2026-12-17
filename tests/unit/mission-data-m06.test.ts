@@ -69,12 +69,12 @@ describe('M6 Edge Hill (mission data)', () => {
     );
   });
 
-  it('is registered for tests and the pending list, not exported to the app (ADR 0014)', () => {
-    expect(UNRELEASED_MISSIONS.map((m) => m.id)).toContain('a2-edge-hill');
+  it('is exported to the app and no longer pending (ADR 0014)', () => {
+    expect(UNRELEASED_MISSIONS.map((m) => m.id)).not.toContain('a2-edge-hill');
     const exported = Object.values(indexExports).filter(
       (x): x is MissionDef => typeof x === 'object' && x !== null && 'historyNotes' in x,
     );
-    expect(exported.map((m) => m.id)).not.toContain(M6.id);
+    expect(exported.map((m) => m.id)).toContain(M6.id);
   });
 
   describe('Native content (ADR 0021 D-47, 0022 D-48; native-nations.md 2.1 to 2.5, Tier A)', () => {

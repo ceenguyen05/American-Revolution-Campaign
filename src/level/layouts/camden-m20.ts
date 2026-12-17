@@ -89,6 +89,8 @@ export const CAMDEN_M20: LevelLayout = {
   // Sand ground, nearly flat.
   relief: 0.12,
   seed: 'terrain-carolinas-m3',
+  // A night march through the pines, then dawn.
+  beds: [{ sound: 'snd-night-pines' }],
   water: { level: 0.5 },
 
   basins: [

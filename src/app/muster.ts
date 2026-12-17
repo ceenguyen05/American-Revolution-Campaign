@@ -108,6 +108,12 @@ export function crowdReadiness(engine: Engine): MusterSteps['ready'] {
   if (engine.flags.test && typeof window !== 'undefined' && window.__musterStub) {
     return window.__musterStub;
   }
+  // A loaded mission answers even before its NPC chunk has attached (mission/commands.ts).
+  if (engine.hasCommand('mission.npcReady'))
+    return (timeoutMs) =>
+      Promise.resolve(engine.command('mission.npcReady', timeoutMs)) as Promise<
+        MusterInfo | null | undefined
+      >;
   if (!engine.hasCommand('npc')) return null;
   return (timeoutMs) =>
     Promise.resolve(

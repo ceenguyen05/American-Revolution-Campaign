@@ -71,6 +71,19 @@ export function registerMissionCommands(engine: Engine): { current(): MissionHos
   // E-24: the loading screen is down and the first frame is on screen; the held clock starts.
   // Returns false when no mission is loaded or nothing was held (safe to call always).
   engine.addCommand('mission.reveal', () => host?.reveal() ?? false);
+  // E-15: the crowd's wait, askable as soon as a mission is loaded. The `npc` command only
+  // appears once the NPC chunk has attached, which a fast boot can beat: the loading screen
+  // then lifted on undressed men. Null for a mission without NPCs.
+  engine.addCommand('mission.npcReady', (timeoutMs) => {
+    const attached = host?.npcReady;
+    if (!attached) return null;
+    return attached.then(() => {
+      if (!engine.hasCommand('npc')) return null;
+      return typeof timeoutMs === 'number'
+        ? engine.command('npc', 'ready', timeoutMs)
+        : engine.command('npc', 'ready');
+    });
+  });
   engine.addCommand('mission.unload', () => {
     host?.dispose();
     host = null;

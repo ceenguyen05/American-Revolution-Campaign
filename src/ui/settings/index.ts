@@ -1,6 +1,7 @@
 export {
   CAPTION_SCALE,
   CAPTION_SPEED,
+  HEAD_BOB_SCALE,
   DEFAULT_SETTINGS,
   choiceTimerSeconds,
   mergeSettings,
@@ -23,7 +24,10 @@ export { createSettingsView } from './settings-view';
 export type {
   ControlsAction,
   ControlsControl,
+  DifficultyControl,
+  DifficultyId,
   GraphicsControl,
+  GraphicsDetail,
   GraphicsPresetId,
   SettingsViewHandle,
   SettingsViewOptions,

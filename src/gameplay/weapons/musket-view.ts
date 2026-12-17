@@ -19,6 +19,7 @@ import {
   type Object3D,
   type PerspectiveCamera,
   PointLight,
+  Vector3,
   type Scene,
   Sprite,
   SpriteNodeMaterial,
@@ -45,6 +46,7 @@ import {
   uv,
   vec2,
 } from 'three/tsl';
+import { StrikeField, StrikeView } from './ball-strikes';
 import type { ReloadStageId } from './musket-tuning';
 import type { FpFrameInput } from './fp/fp-driver';
 import type { SmokeField } from './smoke';
@@ -131,6 +133,10 @@ export class MusketView {
   private readonly flash: Sprite;
   private readonly panFlash: Sprite;
   readonly light: PointLight;
+  /** Where the flash light belongs: a point on the gun, or on the first-person muzzle mount. */
+  private lightAnchor: Object3D;
+  private readonly lightOffset = new Vector3();
+  private readonly camera: PerspectiveCamera;
   private flashT = 0;
   /** Test hook (`musket.holdFlash`): keeps the muzzle flash lit so a slow headless frame can show it. */
   holdFlash = false;
@@ -212,10 +218,16 @@ export class MusketView {
     this.gun.add(this.flash, this.panFlash);
 
     this.light = new PointLight(0xffb060, 0, 14, 2);
-    this.light.position.set(0, 0.02, -L - 0.1);
     this.light.castShadow = false;
     this.light.visible = options.light;
-    this.gun.add(this.light);
+    // On the camera itself, never under the gun: the gun is hidden when stowed, unarmed or
+    // replaced by the arms, and a light that leaves the scene's light list rebuilds the shader
+    // of every lit material (a stall of many seconds on Medium and High).
+    camera.add(this.light);
+    this.camera = camera;
+    this.lightAnchor = this.gun;
+    this.lightOffset.set(0, 0.02, -L - 0.1);
+    this.light.position.copy(this.lightOffset);
   }
 
   /**
@@ -226,16 +238,18 @@ export class MusketView {
   adoptFlash(mounts: { muzzle: Object3D; pan: Object3D } | null): void {
     const L = this.barrel;
     if (mounts) {
-      mounts.muzzle.add(this.flash, this.light);
+      mounts.muzzle.add(this.flash);
       mounts.pan.add(this.panFlash);
       this.flash.position.set(0, 0, 0.02);
-      this.light.position.set(0, 0.02, 0.1);
+      this.lightAnchor = mounts.muzzle;
+      this.lightOffset.set(0, 0.02, 0.1);
       this.panFlash.position.set(0, 0.03, 0);
     } else {
-      this.gun.add(this.flash, this.panFlash, this.light);
+      this.gun.add(this.flash, this.panFlash);
       this.flash.position.set(0, 0.012, -L + 0.02);
       this.panFlash.position.set(0.035, 0.035, 0.0);
-      this.light.position.set(0, 0.02, -L - 0.1);
+      this.lightAnchor = this.gun;
+      this.lightOffset.set(0, 0.02, -L - 0.1);
     }
     for (const s of [this.flash, this.panFlash]) {
       s.material.depthTest = !mounts;
@@ -330,10 +344,19 @@ export class MusketView {
     }
     const f = this.flashT / 0.06;
     this.light.intensity = this.light.visible ? 60 * f * f + 6 * (this.panT / 0.08) : 0;
+    if (this.light.intensity > 0) this.placeLight();
+  }
+
+  /** Puts the camera-held light at its anchor on the gun. */
+  private placeLight(): void {
+    this.lightAnchor.updateWorldMatrix(true, false);
+    this.light.position.copy(this.lightOffset).applyMatrix4(this.lightAnchor.matrixWorld);
+    this.camera.worldToLocal(this.light.position);
   }
 
   dispose(): void {
     this.root.removeFromParent();
+    this.light.removeFromParent();
   }
 }
 
@@ -555,6 +578,8 @@ export interface FpHooks {
 export class PlayerMusketVisuals {
   readonly view: MusketView;
   readonly smoke: SmokeView;
+  /** E-15: dirt thrown up where balls land. */
+  readonly strikeView: StrikeView;
   private blobs = 0;
   private fp: FpHooks | null = null;
   private readonly fpInput: FpFrameInput = {
@@ -592,6 +617,17 @@ export class PlayerMusketVisuals {
       options.smokeLook,
       camera,
     );
+    this.strikeView = new StrikeView(scene, new StrikeField(), camera);
+  }
+
+  /** E-15: a ball (the player's or anyone's) struck the ground, a wall or timber. */
+  strike(at: { x: number; y: number; z: number }): void {
+    this.strikeView.field.spawn(at);
+  }
+
+  /** Strikes shown so far (debug). */
+  strikes(): number {
+    return this.strikeView.field.spawned;
   }
 
   /** The live smoke look (debug panel and `musket.smokeLook`). */
@@ -676,6 +712,7 @@ export class PlayerMusketVisuals {
     const mu = m.musket;
     const fp = this.fp;
     const fpOn = fp?.ready === true;
+    this.strikeView.update(simDt);
     this.view.root.visible = !fpOn && m.stowed !== true;
     if (fp && fpOn) {
       if (m.item) fp.setItem(m.item.id);
@@ -719,5 +756,6 @@ export class PlayerMusketVisuals {
   dispose(): void {
     this.view.dispose();
     this.smoke.dispose();
+    this.strikeView.dispose();
   }
 }

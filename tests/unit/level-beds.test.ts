@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { M10, M11, M12 } from '../../src/missions/data';
+import * as released from '../../src/missions/data';
 import { UNRELEASED_MISSIONS } from '../../src/missions/data/unreleased';
+import type { MissionDef } from '../../src/missions/schema';
 import { getRecipe } from '../../src/audio/sounds';
 import { stagePlans } from '../../src/level/staged';
 
 describe('level ambient beds (L-24, L-25)', () => {
-  const plans = [M10, M11, M12, ...UNRELEASED_MISSIONS].flatMap((m) =>
-    stagePlans(m).map((p) => ({ id: m.id, ...p })),
-  );
+  const all = [
+    ...Object.values(released).filter((v): v is MissionDef => 'outcomes' in (v as object)),
+    ...UNRELEASED_MISSIONS,
+  ];
+  const plans = all.flatMap((m) => stagePlans(m).map((p) => ({ id: m.id, ...p })));
   const rows = plans.flatMap((p) => (p.layout.beds ?? []).map((b) => ({ ...p, b })));
 
   it('are declared where the setting wants them', () => {
@@ -22,7 +25,12 @@ describe('level ambient beds (L-24, L-25)', () => {
       'a3-distributor',
       'a3-king-street',
       'a3-teapot',
+      'a4-midnight-ride',
+      'a4-lexington-green',
       'a4-north-bridge',
+      'a4-breeds-hill',
+      'a5-oriskany',
+      'a6-camden',
       'a5-trenton',
       'a5-bemis-heights',
       'a5-valley-forge',
@@ -53,23 +61,19 @@ describe('level ambient beds (L-24, L-25)', () => {
       expect((p.layout.beds ?? []).length, `${p.id}/${p.stage}`).toBeLessThanOrEqual(3);
   });
 
-  it('leave the night and ambush maps silent', () => {
-    for (const p of plans) {
-      const dark = p.hour >= 20 || p.hour < 5.5;
-      if (dark) expect(p.layout.beds ?? [], `${p.id}/${p.stage} starts at ${p.hour}`).toEqual([]);
-    }
-    for (const id of [
-      'a4-midnight-ride',
-      'a4-lexington-green',
-      'a4-breeds-hill',
-      'a4-night-crossing',
-      'a5-oriskany',
-      'a6-camden',
-    ])
-      expect(
-        rows.filter((r) => r.id === id),
-        id,
-      ).toEqual([]);
+  it('use no daytime chorus, fire or crowd on maps that start in the dark', () => {
+    // L-48: dark maps were silent by rule; they now take a quiet night-safe bed (J-4 request).
+    const quiet = new Set([
+      'snd-night-pines',
+      'snd-night-hill',
+      'snd-woods-evening',
+      'snd-wind-harbour',
+    ]);
+    const dark = plans.filter((p) => p.hour >= 20 || p.hour < 5.5);
+    expect(dark.length).toBeGreaterThan(5);
+    for (const p of dark)
+      for (const b of p.layout.beds ?? [])
+        expect(quiet.has(b.sound), `${p.id}/${p.stage} at ${p.hour}: ${b.sound}`).toBe(true);
   });
 
   it('never light a fire in the dark hill of M6', () => {

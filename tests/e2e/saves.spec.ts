@@ -13,6 +13,7 @@ import { expect, test, type Page } from '@playwright/test';
 // Type-only: brings in the `window.__title`, `window.__mission` and `window.__game` declarations.
 import type {} from '../../src/app/main-app';
 import type {} from '../../src/app/mission-boot';
+import { answerCharacter, pressCampaign } from './campaign-menu';
 
 const QUERY = 'preset=low&renderer=webgl2&skipIntro=1&notice=0';
 const TESTING = `${QUERY}&test=1&autostep=1`;
@@ -194,11 +195,11 @@ test.describe('Continue after a finished mission', () => {
     await expect(page.getByTestId('menu-continue')).toHaveCount(0);
     await page.evaluate(() =>
       window.__title!.progress.record({
-        missionId: 'a4-midnight-ride',
+        missionId: 'a1-the-walk',
         outcome: 'o-pass-full',
         kind: 'pass',
         grade: 'A',
-        order: 10,
+        order: 1,
         choicesDiscovered: ['n-first:wait'],
       }),
     );
@@ -214,9 +215,9 @@ test.describe('Continue after a finished mission', () => {
       >;
     };
     expect(stored.version).toBe(2);
-    expect(stored.unlockedOrder).toBe(11);
-    expect(stored.lastMissionId).toBe(M10);
-    expect(stored.missions[M10]).toMatchObject({
+    expect(stored.unlockedOrder).toBe(2);
+    expect(stored.lastMissionId).toBe('a1-the-walk');
+    expect(stored.missions['a1-the-walk']).toMatchObject({
       completed: true,
       bestGrade: 'A',
       choicesDiscovered: ['n-first:wait'],
@@ -225,9 +226,11 @@ test.describe('Continue after a finished mission', () => {
     await openTitle(page);
     await begin(page);
     await page.getByTestId('menu-continue').click();
+    // The next mission lets the player choose who they are, and this save has no pick yet.
+    await answerCharacter(page);
     await page.waitForFunction(() => window.__mission !== undefined, null, { timeout: 60_000 });
     await expect.poll(() => missionPhase(page), { timeout: 60_000 }).toBe('play');
-    expect(await page.evaluate(() => window.__mission!.id)).toBe(M11);
+    expect(await page.evaluate(() => window.__mission!.id)).toBe('a1-below-deck');
     expect(errors).toEqual([]);
   });
 
@@ -267,9 +270,8 @@ test.describe('a corrupt or old save', () => {
     await page.waitForFunction(() => window.__title !== undefined);
     await begin(page);
     await expect(page.getByTestId('menu-continue')).toHaveCount(0);
-    await page.getByTestId('menu-campaign').click();
-    await expect(page.getByTestId('mission-select')).toBeVisible();
-    const state = await page.evaluate(() => window.__title!.model().byId.get('a4-midnight-ride')!);
+    await pressCampaign(page);
+    const state = await page.evaluate(() => window.__title!.model().byId.get('a1-the-walk')!);
     expect(state.state).toBe('available');
     // Settings are not part of the save: still there.
     expect(await page.evaluate((k) => localStorage.getItem(k), settingsKey)).toContain('"off"');

@@ -587,6 +587,8 @@ export interface MarkerDef {
   compass?: boolean;
   /** Use `at.y` as written instead of snapping to the ground (fixed positions only). */
   absoluteY?: boolean;
+  /** Set on markers that are people: the compass draws a circle (friend) or a triangle (foe). */
+  side?: 'friend' | 'foe';
 }
 
 /** Lateral corridor half-width of a boat route when `PathDef.corridor` is omitted, m (ADR 0015). */

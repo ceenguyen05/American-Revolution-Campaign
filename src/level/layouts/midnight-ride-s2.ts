@@ -161,6 +161,8 @@ export const MIDNIGHT_RIDE_S2: LevelLayout = {
   packs: ['set-05-lexington', 'set-11-props'],
   relief: 0.22,
   seed: 'terrain-midnight-ride-s2',
+  // The ride is at night.
+  beds: [{ sound: 'snd-night-pines' }],
   water: { level: 0.5 },
 
   basins: [

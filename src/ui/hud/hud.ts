@@ -28,7 +28,13 @@ import {
   stripShiftDeg,
   windName,
 } from './compass-model';
-import { distanceText, getCompassSource, targetBearing } from './compass-targets';
+import {
+  distanceText,
+  getCompassSource,
+  SIDE_GLYPH,
+  targetBearing,
+  targetLabel,
+} from './compass-targets';
 import { MeterBoard, type MeterView } from './meter-model';
 import {
   DEFAULT_ELEMENTS,
@@ -40,6 +46,9 @@ import {
   type HudElements,
   type HudGate,
 } from './visibility-model';
+
+/** How long the screen edge stays dark after the player is struck, before it fades. */
+const HIT_MS = 450;
 
 /** Strip width of one degree, in em of the HUD font size. */
 const PX_PER_DEG_EM = 0.22;
@@ -95,6 +104,8 @@ export interface HudHandle {
    * speed (default `NOTICE_MS`); the caption speed setting stretches or trims it.
    */
   notice(text: string, ms?: number): void;
+  /** The player was struck: the screen edge flashes once. Follows the HUD's master switch. */
+  hit(): void;
   /** Caption size and speed from Settings: the size scales the notice text, the speed its time. */
   setCaptions(prefs: HudCaptions): void;
   /**
@@ -214,7 +225,19 @@ export function createHud(root: HTMLElement, options: HudOptions): HudHandle {
   const meterBox = make(doc, 'div', 'arc-hud__meters');
   meterBox.dataset['testid'] = 'hud-meters';
 
-  host.append(compass, ammo, prompts, cross, meterBox);
+  // Struck: a dark red edge, no text. Hits while it shows only hold it on, so it never strobes.
+  const hitEdge = make(doc, 'div', 'arc-hud__hit');
+  hitEdge.dataset['testid'] = 'hud-hit';
+  hitEdge.dataset['on'] = '0';
+  hitEdge.setAttribute('aria-hidden', 'true');
+  let hitLeft = 0;
+  const drawHit = (dtMs: number): void => {
+    if (hitLeft <= 0) return;
+    hitLeft = master ? hitLeft - dtMs : 0;
+    if (hitLeft <= 0) setData(hitEdge, 'on', '0');
+  };
+
+  host.append(hitEdge, compass, ammo, prompts, cross, meterBox);
   root.append(host);
   root.dataset['arcHud'] = '1';
   for (const el of [compass, ammo, prompts, cross]) {
@@ -263,9 +286,15 @@ export function createHud(root: HTMLElement, options: HudOptions): HudHandle {
         pip = make(doc, 'span', 'arc-hud__pip');
         pip.dataset['testid'] = 'hud-pip';
         pip.dataset['id'] = t.id;
-        pip.textContent = '◆';
         strip.append(pip);
         pips.set(t.id, pip);
+      }
+      const side = t.side ?? 'place';
+      if (pip.dataset['side'] !== side) {
+        pip.dataset['side'] = side;
+        pip.textContent = SIDE_GLYPH[side];
+        pip.title = targetLabel(t);
+        writes++;
       }
       const clamped = Math.max(-EDGE_DEG, Math.min(EDGE_DEG, b.rel));
       const left = `${(50 + (clamped / (HALF_WINDOW_DEG * 2)) * 100).toFixed(1)}%`;
@@ -274,7 +303,7 @@ export function createHud(root: HTMLElement, options: HudOptions): HudHandle {
         writes++;
       }
       setData(pip, 'edge', clamped === b.rel ? '0' : '1');
-      if (!near || b.dist < near.dist) near = { label: t.label, rel: b.rel, dist: b.dist };
+      if (!near || b.dist < near.dist) near = { label: targetLabel(t), rel: b.rel, dist: b.dist };
     }
     for (const [id, pip] of pips) {
       if (seen.has(id)) continue;
@@ -453,6 +482,7 @@ export function createHud(root: HTMLElement, options: HudOptions): HudHandle {
     if (disposed) return;
     updates++;
     notices.tick(dtMs);
+    drawHit(dtMs);
     const gate = options.gate ? options.gate() : OPEN_GATE;
     const next = shownElements(elements, master, gate);
     applyShown(next);
@@ -502,6 +532,11 @@ export function createHud(root: HTMLElement, options: HudOptions): HudHandle {
     notice: (text, ms = NOTICE_MS) => {
       notices.show(text, ms / captionSpeed);
       lastAmmo = null;
+    },
+    hit: () => {
+      if (disposed || !master) return;
+      hitLeft = HIT_MS;
+      setData(hitEdge, 'on', '1');
     },
     setCaptions: (prefs) => {
       captionSpeed = prefs.speed > 0 ? prefs.speed : 1;

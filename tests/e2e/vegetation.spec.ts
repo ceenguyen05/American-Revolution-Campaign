@@ -33,14 +33,30 @@ async function open(page: Page, query: string): Promise<void> {
   );
 }
 
-/** Draw calls after two more frames (the count is from the last frame). */
+/**
+ * Draw calls of a frame drawn after the last command (`step` runs the sim without drawing).
+ * Nothing casts meanwhile: on Low the sun's shadow is redrawn only on some frames, which
+ * would otherwise count about 100 draws more than their neighbours.
+ */
 async function draws(page: Page): Promise<number> {
-  await page.evaluate(() => window.__game!.step(3));
+  await page.evaluate(async () => {
+    const game = window.__game!;
+    const frames = (): number => (game.state().sections.render as RenderState).framesRendered;
+    game.command('render', 'diag', 'cast', '*:0');
+    game.step(3);
+    const from = frames();
+    while (frames() < from + 2) await new Promise((done) => requestAnimationFrame(done));
+  });
   return (await render(page)).drawCalls;
 }
 
 /** Waits until the draw count is the same on four reads in a row (the body and props load first). */
 async function settle(page: Page): Promise<void> {
+  // The body adds draws when it arrives, and a slow load can hold one count for seconds before
+  // that. The speech pass is registered after the bodies are in the scene.
+  await page.waitForFunction(() => window.__game!.state().sections.speech !== undefined, null, {
+    timeout: 60_000,
+  });
   await expect
     .poll(
       async () => {

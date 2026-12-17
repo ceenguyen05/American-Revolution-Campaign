@@ -11,9 +11,14 @@ import {
   CAPTION_SPEEDS,
   CHOICE_TIMER_MODES,
   CROUCH_MODES,
+  HEAD_BOB_LEVELS,
+  FOV_RANGE,
+  LOOK_SENSITIVITY_RANGE,
   percentLabel,
   type CaptionSize,
+  type BusKey,
   type CaptionSpeedMode,
+  type HeadBobLevel,
   type ChoiceTimerMode,
   type CrouchMode,
   type PlayerSettings,
@@ -40,6 +45,37 @@ export interface GraphicsControl {
   /** The preset Auto would pick on this machine, if detection has finished. */
   recommended(): GraphicsPresetId | null;
   setPreset(preset: GraphicsPresetId | null): void;
+  /**
+   * The finer picks (L-53). Without `detail` the rows are left out. `setFrameCap` and
+   * `setResolutionScale` apply at once; shadows, grass and post FX from the next mission.
+   */
+  detail?(): GraphicsDetail;
+  /** The resolution scale the preset itself uses, shown while the slider is on "Preset". */
+  presetScale?(): number;
+  setFrameCap?(cap: 30 | 60 | null): void;
+  setResolutionScale?(scale: number | null): void;
+  setShadows?(shadows: 'off' | null): void;
+  setGrass?(grass: 0.5 | null): void;
+  setPostFx?(postFx: false | null): void;
+}
+
+/** The player's own graphics picks over the preset; null is "the preset's" (L-53). */
+export interface GraphicsDetail {
+  frameCap: 30 | 60 | null;
+  /** Fraction of the output, 0.5 to 1. */
+  resolutionScale: number | null;
+  shadows: 'off' | null;
+  grass: 0.5 | null;
+  postFx: false | null;
+}
+
+export type DifficultyId = 'story' | 'standard' | 'veteran';
+export const DIFFICULTY_IDS: readonly DifficultyId[] = ['story', 'standard', 'veteran'];
+
+/** What the Settings screen needs for the difficulty switch (the engine's `difficulty` command). */
+export interface DifficultyControl {
+  level(): DifficultyId;
+  set(level: DifficultyId): void;
 }
 
 export interface SettingsViewOptions {
@@ -62,6 +98,8 @@ export interface SettingsViewOptions {
     hint?: string;
     available?(): boolean;
   };
+  /** Adds the Difficulty row to Gameplay. Without it the row is left out. */
+  difficulty?: DifficultyControl | null;
   /** Adds the Controls tab (key rebinding). Without it Settings has one page, as before. */
   controls?: ControlsControl | null;
   /** Back button (and Escape when this view handles it). */
@@ -108,6 +146,12 @@ const SPEED_LABELS: Record<CaptionSpeedMode, string> = {
   fast: 'Faster',
 };
 const CROUCH_LABELS: Record<CrouchMode, string> = { hold: 'Hold', toggle: 'Toggle' };
+const DIFFICULTY_LABELS: Record<DifficultyId, string> = {
+  story: 'Story',
+  standard: 'Standard',
+  veteran: 'Veteran',
+};
+const BOB_LABELS: Record<HeadBobLevel, string> = { off: 'Off', low: 'Low', full: 'Full' };
 const PRESET_LABELS: Record<GraphicsPresetId, string> = {
   low: 'Low',
   medium: 'Medium',
@@ -183,12 +227,22 @@ export function createSettingsView(options: SettingsViewOptions): SettingsViewHa
     group.setAttribute('role', 'radiogroup');
     group.setAttribute('aria-label', label);
     const buttons = new Map<T, HTMLButtonElement>();
-    for (const v of values) {
+    for (const [i, v] of values.entries()) {
       const b = make('button', 'arc-set__opt', v.label);
       b.type = 'button';
       b.setAttribute('role', 'radio');
       b.dataset['testid'] = `settings-${key}-${v.value}`;
       b.addEventListener('click', () => set(v.value));
+      // Arrow keys step through the set and choose, as in any radio group.
+      b.addEventListener('keydown', (e) => {
+        const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : 0;
+        const back = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (step + back === 0) return;
+        e.preventDefault();
+        const next = values[(i + step + back + values.length) % values.length]!.value;
+        set(next);
+        buttons.get(next)?.focus();
+      });
       buttons.set(v.value, b);
       group.append(b);
     }
@@ -210,27 +264,55 @@ export function createSettingsView(options: SettingsViewOptions): SettingsViewHa
     label: string,
     get: () => number,
     set: (v: number) => void,
+    // Slider positions are whole numbers: `scale` positions make one unit of the value.
+    range: { min: number; max: number; step: number; scale: number } = {
+      min: 0,
+      max: 100,
+      step: 1,
+      scale: 100,
+    },
+    show: (v: number) => string = percentLabel,
+    note?: string,
+    /** A "Mute" box beside the slider (the audio rows). */
+    mute?: { get: () => boolean; set: (v: boolean) => void },
   ): void {
-    const c = row(parent, label);
+    const c = row(parent, label, note);
     const input = make('input', 'arc-set__range');
     input.type = 'range';
-    input.min = '0';
-    input.max = '100';
-    input.step = '1';
+    input.min = String(range.min);
+    input.max = String(range.max);
+    input.step = String(range.step);
     input.dataset['testid'] = `settings-${key}`;
     input.setAttribute('aria-label', label);
     const out = make('span', 'arc-set__value');
     out.dataset['testid'] = `settings-${key}-value`;
+    const draw = (v: number): void => {
+      out.textContent = show(v);
+      input.setAttribute('aria-valuetext', show(v));
+    };
     input.addEventListener('input', () => {
-      const v = Number(input.value) / 100;
-      out.textContent = percentLabel(v);
+      const v = Number(input.value) / range.scale;
+      draw(v);
       set(v);
     });
     c.append(input, out);
+    if (mute) {
+      const box = make('input', 'arc-set__check');
+      box.type = 'checkbox';
+      box.dataset['testid'] = `settings-mute-${key}`;
+      box.setAttribute('aria-label', `Mute ${label.toLowerCase()}`);
+      box.addEventListener('change', () => mute.set(box.checked));
+      const word = make('label', 'arc-set__mute', 'Mute');
+      word.prepend(box);
+      c.append(word);
+      redraws.push(() => {
+        box.checked = mute.get();
+      });
+    }
     redraws.push(() => {
       const v = get();
-      input.value = String(Math.round(v * 100));
-      out.textContent = percentLabel(v);
+      input.value = String(Math.round(v * range.scale));
+      draw(v);
     });
   }
 
@@ -283,27 +365,184 @@ export function createSettingsView(options: SettingsViewOptions): SettingsViewHa
       const auto = element.querySelector<HTMLElement>('[data-testid="settings-preset-auto"]');
       if (auto) auto.textContent = autoLabel();
     });
+
+    if (graphics.detail) {
+      const detail = graphics.detail.bind(graphics);
+      segmented<'preset' | '30' | '60'>(
+        g,
+        'framecap',
+        'Frame rate limit',
+        [
+          { value: 'preset', label: 'Preset' },
+          { value: '30', label: '30' },
+          { value: '60', label: '60' },
+        ],
+        () => (detail().frameCap === null ? 'preset' : (String(detail().frameCap) as '30' | '60')),
+        (v) => {
+          graphics.setFrameCap?.(v === 'preset' ? null : (Number(v) as 30 | 60));
+          redrawAll();
+        },
+        'Preset follows the quality setting. Applies at once.',
+      );
+
+      // Resolution: a slider from 50 to 100 percent, and a box to hand it back to the preset.
+      const rc = row(
+        g,
+        'Resolution scale',
+        'Lower is faster and softer. Applies at once. The box hands it back to the preset.',
+      );
+      const range = make('input', 'arc-set__range');
+      range.type = 'range';
+      range.min = '50';
+      range.max = '100';
+      range.step = '5';
+      range.dataset['testid'] = 'settings-resscale';
+      range.setAttribute('aria-label', 'Resolution scale');
+      const out = make('span', 'arc-set__value');
+      out.dataset['testid'] = 'settings-resscale-value';
+      const auto = make('input', 'arc-set__check');
+      auto.type = 'checkbox';
+      auto.dataset['testid'] = 'settings-resscale-auto';
+      auto.setAttribute('aria-label', 'Resolution scale from the preset');
+      const word = make('label', 'arc-set__mute', 'Preset');
+      word.prepend(auto);
+      range.addEventListener('input', () => {
+        graphics.setResolutionScale?.(Number(range.value) / 100);
+        redrawAll();
+      });
+      auto.addEventListener('change', () => {
+        graphics.setResolutionScale?.(auto.checked ? null : Number(range.value) / 100);
+        redrawAll();
+      });
+      rc.append(range, out, word);
+      redraws.push(() => {
+        const own = detail().resolutionScale;
+        const shown = own ?? graphics.presetScale?.() ?? 1;
+        auto.checked = own === null;
+        range.disabled = own === null;
+        range.value = String(Math.round(shown * 100));
+        range.setAttribute('aria-valuetext', percentLabel(shown));
+        out.textContent = percentLabel(shown);
+      });
+
+      const later = 'Applies from the next mission.';
+      segmented<'preset' | 'off'>(
+        g,
+        'shadows',
+        'Shadows',
+        [
+          { value: 'preset', label: 'Preset' },
+          { value: 'off', label: 'Off' },
+        ],
+        () => (detail().shadows === 'off' ? 'off' : 'preset'),
+        (v) => {
+          graphics.setShadows?.(v === 'off' ? 'off' : null);
+          redrawAll();
+        },
+        later,
+      );
+      segmented<'preset' | 'half'>(
+        g,
+        'grass',
+        'Grass',
+        [
+          { value: 'preset', label: 'Preset' },
+          { value: 'half', label: 'Half' },
+        ],
+        () => (detail().grass === 0.5 ? 'half' : 'preset'),
+        (v) => {
+          graphics.setGrass?.(v === 'half' ? 0.5 : null);
+          redrawAll();
+        },
+        later,
+      );
+      segmented<'preset' | 'off'>(
+        g,
+        'postfx',
+        'Post effects',
+        [
+          { value: 'preset', label: 'Preset' },
+          { value: 'off', label: 'Off' },
+        ],
+        () => (detail().postFx === false ? 'off' : 'preset'),
+        (v) => {
+          graphics.setPostFx?.(v === 'off' ? false : null);
+          redrawAll();
+        },
+        `Bloom, occlusion and depth of field. ${later}`,
+      );
+    }
   }
 
   // ---- audio ----
   const audio = section('Audio');
+  const volume = (bus: BusKey, label: string): void =>
+    slider(
+      audio,
+      bus,
+      label,
+      () => get()[bus],
+      (v) => settings.set({ [bus]: v }),
+      undefined,
+      undefined,
+      undefined,
+      { get: () => get().muted[bus], set: (v) => settings.set({ muted: { [bus]: v } }) },
+    );
+  volume('master', 'Master');
+  volume('music', 'Music');
+  volume('effects', 'Effects');
+  volume('ambient', 'Ambience');
+
+  // ---- mouse and view ----
+  const view = section('Mouse and view');
   slider(
-    audio,
-    'music',
-    'Music',
-    () => get().music,
-    (v) => settings.set({ music: v }),
+    view,
+    'sensitivity',
+    'Mouse sensitivity',
+    () => get().lookSensitivity,
+    (v) => settings.set({ lookSensitivity: v }),
+    {
+      min: LOOK_SENSITIVITY_RANGE.min * 100,
+      max: LOOK_SENSITIVITY_RANGE.max * 100,
+      step: 5,
+      scale: 100,
+    },
+  );
+  toggle(
+    view,
+    'invert-y',
+    'Invert mouse up and down',
+    () => get().invertY,
+    (v) => settings.set({ invertY: v }),
   );
   slider(
-    audio,
-    'effects',
-    'Effects',
-    () => get().effects,
-    (v) => settings.set({ effects: v }),
+    view,
+    'fov',
+    'Field of view',
+    () => get().fov,
+    (v) => settings.set({ fov: v }),
+    { min: FOV_RANGE.min, max: FOV_RANGE.max, step: 1, scale: 1 },
+    (v) => `${v} degrees`,
+    'A wider view shows more to the sides.',
   );
 
   // ---- gameplay ----
   const play = section('Gameplay');
+  if (options.difficulty) {
+    const diff = options.difficulty;
+    segmented<DifficultyId>(
+      play,
+      'difficulty',
+      'Difficulty',
+      DIFFICULTY_IDS.map((v) => ({ value: v, label: DIFFICULTY_LABELS[v] })),
+      () => diff.level(),
+      (v) => {
+        diff.set(v);
+        redrawAll();
+      },
+      'Enemy aim, misfires and reload time. Story is gentler, Veteran harder. Applies at once.',
+    );
+  }
   segmented<ChoiceTimerMode>(
     play,
     'choicetimer',
@@ -382,6 +621,22 @@ export function createSettingsView(options: SettingsViewOptions): SettingsViewHa
     (v) => settings.set({ captionSpeed: v }),
     'Spoken lines only. Cutscene captions keep their timing.',
   );
+  toggle(
+    caps,
+    'soundcues',
+    'Sound cues',
+    () => get().soundCues,
+    (v) => settings.set({ soundCues: v }),
+    'A bracketed line for sounds that matter, such as [Cannon, distant].',
+  );
+  toggle(
+    caps,
+    'speakercolors',
+    'Colour names by speaker',
+    () => get().speakerColors,
+    (v) => settings.set({ speakerColors: v }),
+    'Off colours a name by the mood of the line.',
+  );
 
   // ---- display ----
   const display = section('Display');
@@ -393,13 +648,22 @@ export function createSettingsView(options: SettingsViewOptions): SettingsViewHa
     (v) => settings.set({ colorSafe: v }),
     'Blue and orange in place of red and green. Labels say the same thing.',
   );
+  segmented<HeadBobLevel>(
+    display,
+    'headbob',
+    'Head bob',
+    HEAD_BOB_LEVELS.map((v) => ({ value: v, label: BOB_LABELS[v] })),
+    () => get().headBob,
+    (v) => settings.set({ headBob: v }),
+    'How much the view sways as you walk. Reduce motion turns it off.',
+  );
   toggle(
     display,
     'reducemotion',
     'Reduce motion',
     () => get().reduceMotion,
     (v) => settings.set({ reduceMotion: v }),
-    'No head bob, no fades or pulses. Follows your system setting too.',
+    'No head bob, no fades or pulses, and a still title scene. Follows your system setting too.',
   );
 
   // ---- on-screen display ----

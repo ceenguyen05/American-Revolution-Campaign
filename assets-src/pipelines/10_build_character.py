@@ -33,6 +33,7 @@ from common import state  # noqa: E402
 
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
+from mathutils import Matrix
 import numpy as np  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
@@ -528,6 +529,26 @@ def lod_body_from_base(base_id, n, basemesh, rig, name, skin_mat):
     return bn, float(np.linalg.norm(moved, axis=1).max())
 
 
+def normalize_hips(to, rig, lod_objects):
+    """Spec "normalizeHips" (child bodies): scale rig and meshes about the origin until the hips sit at the height of
+    `to`'s hips. The adult clips then move this body without retargeting (their only translation track is Hips), and
+    the loader shrinks the whole member by 1/k (pool head `scale`), back to the child's real size."""
+    hip = load_base_objects(to, [f"{to}_rig"])[f"{to}_rig"]
+    target = hip.data.bones["Hips"].head_local.z
+    bpy.data.objects.remove(hip, do_unlink=True)
+    objs = [o for group in lod_objects.values() for o in group]
+    for o in [rig] + objs:
+        if any(abs(v - (1.0 if i % 5 == 0 else 0.0)) > 1e-6 for i, v in enumerate(c for row in o.matrix_basis for c in row)):
+            raise RuntimeError(f"normalizeHips: {o.name} has an object transform")
+    k = target / rig.data.bones["Hips"].head_local.z
+    m = Matrix.Scale(k, 4)
+    rig.data.transform(m)
+    for mesh in {o.data.name: o.data for o in objs}.values():
+        mesh.transform(m, shape_keys=True)
+        mesh.update()
+    return {"to": to, "k": round(float(k), 5), "hipM": round(float(target), 4)}
+
+
 def build(spec):
     cid = spec["id"]
     bpy.ops.preferences.addon_enable(module=MPFB_MODULE)
@@ -718,6 +739,11 @@ def build(spec):
                         vg.name = renames[vg.name]
     bone_names = {b.name for b in rig.data.bones}
 
+    normalized = None
+    if spec.get("normalizeHips"):
+        normalized = normalize_hips(spec["normalizeHips"]["to"], rig, lod_objects)
+        state.log(f"  normalizeHips to {spec['normalizeHips']['to']}: scaled by {normalized['k']} (height {height_m} m real)")
+
     # Stats.
     lods = []
     for n, objs in sorted(lod_objects.items()):
@@ -755,6 +781,8 @@ def build(spec):
         info["morphContract"] = {"version": contract["version"], "names": names}
     if body_from:
         info["bodyFrom"] = {"character": body_from["character"], **pool_info}
+    if normalized:
+        info["normalizeHips"] = normalized
     return info
 
 

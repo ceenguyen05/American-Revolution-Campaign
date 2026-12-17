@@ -947,3 +947,107 @@
 - diagnostics added: `render diag tree | hidechild | meshes | matrixcost | freeze | batch | edgehaze | bloom`, `state().sections.render.cpuMs`, `anim` `holdPoses` toggle.
 - open: Medium/High loads take about 60 s with 48 shader compile give-ups and `glGetProgramiv` warnings (same on the pre-round build); civilian-boy head scale not done.
 
+## 2026-12-16 - engine round E-14 start
+- tasks: (1) root cause and fix for the ~60 s Medium/High mission loads ("shader compile gave up after 12000 ms", glGetProgramiv warnings); before/after loads for M10, M11, M15, M19; Low guard must still pass; (2) if time: High/Ultra-only geometry path for hero LOD0 detail (pack format, budget impact); (3) M15 soak dip only if my numbers agree.
+- milestone (root cause of the slow Medium/High loads, traced on M10): (a) three releases a pipeline while its parallel-compile poll still runs; the E-13 guard answered null for the deleted program, so the poll never ended, `compileAsync` never returned and the 4 s shadow settle always timed out. (b) `RenderSystem.compile()` compiled for the canvas while the frame draws into the scene pass (MRT): every material was built twice. (c) the muzzle PointLight sat under the gun; hiding the gun (unarmed, stowed, arms ready) removed a light from the scene and rebuilt every lit material (also a runtime hitch).
+- fixed: `async-pipelines.ts` (poll resolves for a released program, finishing step skipped, a program still compiling is deleted only when done: no more glGetProgramiv spam), `render-system.ts` (compile via `scenePass`/`particlePass.compileAsync`, renderer target reset before each frame; a slow compile is logged once per run, not once per caller), `musket-view.ts` (flash light held by the camera, moved to the muzzle while it flashes). Tests: render-async-pipelines, gameplay-fp-view.
+- timings (seconds until the mission is shown, before to after; other workers held the CPU at 88 to 100 percent, so single cells swing by 50 percent; * crowd wait skipped, ** crowd wait timed out):
+  - Medium, player flow: M10 60.3 to 36.2; M11 31.6* to 43.9, 69.3** to 47.8**, 34.8* to 66.7**; M15 62.4 to 95.7, 89.3** to 53.1, 89.3** to 59.4; M19 66.6** to 39.1
+  - High, player flow: M10 80.2 to 41.7*; M11 59.7** to 49.0; M15 35.5* to 32.8*; M19 63.3** to 52.3**
+  - Medium, test mode: M10 73.5** to 43.3; M11 50.9** to 53.7; M15 57.0** to 48.8; M19 55.9** to 52.3
+  - High, test mode: M10 70.2 to 49.6; M11 41.3* to 37.6; M15 55.3** to 53.6**; M19 76.8** to 49.0
+  - "compile gave up" lines per load: 18 to 122 before, 0 to 2 after; glGetProgramiv warnings: up to 24 before, 0 after. Programs linked (Medium): M10 119 to 66, M11 79 to 70, M15 80 to 67, M19 62 to 55.
+  - screenshots checked (headless software GL: M11 Low, M9 Medium; GPU: M10 Medium, M11 High): normal.
+- open: the first frame still links the post chain synchronously (3 to 5 s block behind the loading screen); High/Ultra hero geometry not built (needs a pack-build rule, see report).
+- Low guard on a fresh all-missions build (CPU held by other workers): draws and triangles inside budget on all 24; 7 missed the 45 fps floor in the first pass and 3 in a second (M11 31.5, M21 42.2, M23 39.1). Back to back with the pre-change build under the same load the fps match (M11 39 and 39, M12 54 and 51, M15 42 and 43, M17 55 and 52, M21 46 and 42, M23 32 and 33, M24 41 and 50), so no Low regression from this change; rerun the guard on an idle machine for absolute fps.
+- finished: tsc clean, eslint clean on the changed files, 57 tests in the touched files pass. Full unit suite not run (other workers' tree in flux).
+
+## 2026-12-16 - engine round E-15 (mission feel) start
+- tasks: (1) why some loads report muster-skipped, fix if the file is free; (2) soldier AI and combat behaviour, musket fire/hit/reload feedback, camera and movement weight: the few changes with the largest effect, data-compatible, unit-tested. Not editing src/ui, src/level, src/missions or files others have open.
+
+
+### E-15 done (2026-12-16)
+- Muster skips: `npc` command registers only once the lazy NPC chunk attaches, so a fast boot asked too early and skipped the crowd. New `mission.npcReady` command answers as soon as a mission is loaded; `app/muster.ts` asks it first.
+- Ball strikes: brown dirt spurt where any ball hits ground, wall or timber (`weapons/ball-strikes.ts`, one instanced draw). Debug: `musket.strike x y z`, render stats `ballStrikes`, musket panel.
+- Under fire: enemy ball within 2 m of the head -> `npc.nearMiss` (view flinch); a hit knocks the view down and away from the side struck. Halved with head bob off.
+- Soldiers: men within 3 m of a casualty flinch; routs scatter (own angle and pace); skirmishers and ambushers prefer a spot that hides a kneeling man and leaves the muzzle clear.
+- Tests: `gameplay-combat-feel.test.ts`, plus cases in player, muster and mission-host tests. Full unit suite 3457/3458 (art-pack hash test timed out at 30 s under load). tsc, eslint clean.
+- Low (UHD 620, guard): a4-lexington-green 52 fps 157 draws 713k peak; a4-north-bridge 51 fps 160 draws 416k; a4-breeds-hill 53 fps 124 draws 356k; a5-monmouth 55 fps 146 draws 275k.
+- Asks: Level/audio - sound on `npc.nearMiss` (ball crack) and `npc.ballStruck` (`wpn-impact-ground`); UI - brief screen edge flash on `npc.playerHit` (nothing draws one now).
+
+## 2026-12-16 - E-16 (read-only review and plan)
+Review of the E-14/E-15 diff (no code changed; level e2e was running).
+
+Found, to fix when src is free:
+1. Cover is skipped for groups spawned mid-mission: `threatD` is Infinity until the unit's next look (up to 15 steps) but the spot is picked on the spawn step. Ambushers set before an enemy is within 150 m never get cover either.
+2. `npc-dressed.ts`: `seenHits` starts at `hits` but is compared with `hits + flinch`, so a man dressed after a nearby casualty flinches once for nothing.
+3. `render-system.ts` `compileNow`: if `rebuildPipeline` runs during the first await, the old particle pass is compiled after disposal (one leaked half-res target). Check `this.post === post`.
+4. `ball-strikes.ts`: uploads its three buffers every frame and keeps one empty draw while idle.
+5. Muster: a mission without NPCs, or one whose NPC chunk fails, now reports `ready` (was `skipped`).
+6. Skirmishers ordered together all cast cover rays on one step (up to 12 a man). Not measured.
+No listener, dispose or restart leaks found: new bus handlers and commands are in the existing disposer lists.
+
+Ranked next work:
+1. Fixes 1-3 with a test each (about 30 min).
+2. Play the E-15 feel on Low with a person or screenshots: flinch and hit strength, dirt size at 30-80 m, rout scatter. Tune numbers only.
+3. First-frame post link (Medium/High, 3-5 s synchronous). Measure with marks around the first `post.render()`, then compile the post chain's quad materials under the loading screen against their own targets with the parallel-compile path, so it overlaps asset loading. Keep Low unchanged. Fallback: draw one post frame earlier, behind the loading screen.
+4. Load time after that: A/B M10/M11 again on an idle machine; look at what is left (asset decode, level build).
+5. High/Ultra hero LOD0: `characters/<id>/geo/hi/<id>.glb`, loaded only on High/Ultra with fallback to the normal glb. Needs an Art export and pack rule first; check the 600 MB budget. Low and Medium download nothing new.
+6. Under-fire suppression (men near a miss crouch or wait). Changes exposure balance, so only with the calibration tests in the loop.
+
+## 2026-12-16 - E-17 (fixes from the E-16 review)
+- Cover: the threat is looked up when the spot is picked (nearest enemy to the zone, else 60 m ahead of the unit's facing), so late spawns and early ambushers get cover. Picks are spread over 8 steps (`COVER.stagger`).
+- Dressed crowd: `seenHits` starts at hits + flinch, so a man dressed late does not flinch for old casualties.
+- `compileNow` skips the particle pass of a post chain rebuilt during the compile.
+- Tests: cover through a real mid-mission `spawnGroup` (`initial: false`), dressed-late flinch, `render-compile-rebuild.test.ts`. No build or browser (level e2e running).
+
+## 2026-12-16 - E-18 start
+Three e2e failures from the full run with all 24 released: horse coat KTX2 load, skin spec on Medium/High, grass draw-count difference.
+
+## 2026-12-16 - E-18 result
+
+- Horse: real bug. A horse built before the renderer registered was cached without its coat. `whenPackRenderer()` added (src/render/pack-gltf.ts); horse-kit waits for it. Unit test added.
+- Skin: loader correct (1K/2K are Blob tiers, a local build has no origin, so 512). Spec fixed to serve the staged tiers, else expect 512.
+- Vegetation: no render bug. Low redraws the sun shadow on alternate frames (+99 draws) and `step` draws nothing, so the spec compared unlike frames. Spec fixed.
+- horse, skin, vegetation specs: 9 passed, 6 GPU-only skipped. Related unit tests 30 passed. Build green.
+- Art's player-dress reviewed (read only): dresses on Low with no console errors; re-dress leaks about 3 textures and 1 geometry; skin material captured early. Details in the report to the Lead.
+
+## 2026-12-16 - E-19 (post chain links in the background)
+
+- Note: this is the second round numbered E-19 (the first was the butt stroke).
+- Change: `src/render/post-warm.ts` (new) and `render-system.ts`. Medium and up: one render with non-blocking compiles, the frame loop holds until the programs link, the level loads meanwhile. Low unchanged. The history copy is skipped in that one render (it forced a 0.6 s GL readback).
+- M11, WebGL2, paired runs from one tree (medians): Medium (n=3) first-picture block 3.2 to 1.6 s, reveal 34.0 to 30.4 s; High (n=4) 3.3 to 1.9 s, reveal 37.2 to 34.6 s. An earlier Medium set of 4 pairs showed only about 1 s of reveal gain. WebGPU already had no block.
+- Cost: "shader compile gave up after 12000 ms" appears more often (4 of 11 changed runs, 1 of 11 unchanged). Pictures after reveal match.
+- Left: the larger stalls are sync GL queries waiting on the GPU process (`getUniformBlockIndex` when a parallel compile completes, up to 7 s; `getParameter` on every TRAA history copy). Both exist without this change.
+- tsc, eslint clean; render unit tests 299 passed; production build green.
+
+## 2026-12-17 - E-20 - start
+
+- (1) NPCs duck or pause on near misses; (2) idle draw and upload in ball-strikes.ts; (3) measure getParameter per frame in the temporal history copy (no patch).
+
+## 2026-12-17 - E-20 milestone: ducking and dirt idle draw done
+
+- Men duck for enemy balls (npc-combat `ballBy`, DUCK tuning, debug toggle); the player musket reports ball flight. Balance over 60 seeds: casualties move by 0.2 men at most. Strike view hidden and not uploaded while idle. 678 gameplay tests pass.
+
+## 2026-12-17 - E-20 measurement: GL queries in the temporal history copy
+
+- M11, WebGL2, 10 s of play after reveal: no synchronous GL query at all on Medium (336 frames) or High (252 frames). The five pixel-store `getParameter` calls run once each, at the first copy (0.86 s wait for `UNPACK_ROW_LENGTH` during loading); three caches them after.
+- Correction to the E-19 report and entry: the `getParameter` wait is not per frame.
+
+## 2026-12-17 - E-20: finished
+
+- Low guard on own build (scratch outDir, PW_GPU): 22 of 24 passed first time; a5-trenton (43.3 fps) and a5-valley-forge (44.4) passed on rerun (47.7, 55.7). Draws and triangles inside budget on all 24. tsc, eslint clean; 678 gameplay tests pass. Ducking not yet watched in a browser.
+
+## 2026-12-17 - E-21 - memory and frame time across back-to-back missions - started
+- plan: one browser tab, real flow (title, mission, next mission / campaign / retry), all missions build in a scratch outDir on port 4281. Heap, renderer counts, Rapier, listeners, audio nodes, process memory per load.
+- note from reading `src/app/main-app.ts`: every mission switch is a full page reload (`leaveTo` to `location.assign`), so also check bfcache and the in-page paths (title to first mission, stage swaps, long play).
+- E-21 milestone: Low pass done (13 missions + replay + quit, one tab). Fixed a real growth: mission switches used `location.assign`, so Chrome kept each mission page for Back (about +300 MB renderer and +230 MB GPU per switch); now `src/core/leave-page.ts` replaces the entry. High pass running.
+- priority from the Architect: crowd members drawn as grey capsules in many missions (looks pick from the group's manifests, resolved in the member's own). Starting now.
+- priority bug done: capsules. Looks now picked per member character (`looks.ts`, new `npc/member-character.ts` shared with the sim); `poolsUsed` loads every member character's pool. Second bug found while checking: men dressed at far detail showed only head and shins until they changed LOD (`AnimatedCharacter.farPart` set after the first `setLod`); the setter now re-applies. Test `gameplay-member-looks.test.ts` (all 24 missions) fails on the old code in 10. Confirmed on screen (below deck: 13 to 19 dressed; M9: 2 to 9). No pack added; at most +2.2 MB of glb at start (a6-redoubts). Draws +11 below deck, well under budget.
+- back to E-21: High pass done (no growth). Left: a TypeError seen once on High a4-breeds-hill, stage swaps and long play in one page.
+
+## 2026-12-17 - E-21 done (memory across missions), capsule fix, L-52 engine hooks
+- measured (one tab, real flow, Low): 13 missions plus replay plus pause Quit. JS heap flat (33 to 62 MB, tracks the mission, no climb), DOM nodes and listeners flat (38 after the first), one audio context per page (21 nodes; a second context appears only through the title page's own host on replay), Rapier bodies 3, colliders follow the map. First-frame 100 to 300 ms after the first load; fps 51 to 57 on software-free GPU window, p95 18 ms except Lexington, Breeds Hill, Trenton (35 ms, same as before). High: same flat counts, 24 to 36 fps, one one-off TypeError (see below).
+- found and fixed: (1) `location.assign` between missions kept every previous mission page in Chrome's back-forward cache: +300 MB renderer and +230 MB GPU process per switch; `leavePage()` (src/core/leave-page.ts) replaces the history entry; test. (2) `AnimatedCharacter.dispose` never let the renderer release a man's meshes: three keeps a RenderObject per mesh until the mesh's own `dispose` event; M15 start/Trenton round trip leaked 650 skinned meshes, 410 skeletons, 1500 bones and 85 geometries per trip (JS heap +7 to +13 MB, GPU process +40 MB per trip); now flat. (3) `disposeGraph` now fires object dispose events; `env/attach.ts` env group goes through it (M10 stage swap went from +25 MB to flat). (4) device-loss teardown restored the program guard while a compile poll ran: `getProgramParameter` TypeError; the guard now stays on the dead renderer's context; test.
+- after: trenton heap 40 to 43 MB over 4 round trips (was 35 to 66), north bridge 48 to 51 (was 55 to 94), midnight ride every class count identical across 4 trips; 3 min of play heap 35 to 36.
+- L-52: GraphicsService setFrameCap / setResolutionScale (live) and setShadows / setGrass / setPostFx (next mission), `GraphicsChoice.player`, `effectivePreset` folds them in (only lowers cost, except the scale which is also dynres max), `frameCapOf(choice)`; engine `limiter` (src/core/frame-cap.ts, not in test runs), Low preset cap 60 now honoured, dynres target follows the cap; `difficulty` command + state section (src/core/difficulty.ts), NPC and musket read it at mission start. Tests core-player-graphics (13).

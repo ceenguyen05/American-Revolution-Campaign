@@ -277,6 +277,31 @@ describe('Player on the engine', () => {
     expect(view(e).pos[1]).toBeGreaterThan(0.95);
   });
 
+  it('is knocked by a hit and flinches at a near miss, away from the side they came from', () => {
+    const { e, player, hook } = setup();
+    hook.step(10);
+    const rollAfter = (emit: () => void): number => {
+      player.rig.reset();
+      player.frame(1, 0);
+      emit();
+      player.frame(1, 1 / 60);
+      return player.pose.roll;
+    };
+    // Facing north: east is on the right.
+    const right = rollAfter(() =>
+      e.bus.emitNow('npc.playerHit', { damage: 20, health: 80, x: 1, z: 0 }),
+    );
+    const left = rollAfter(() =>
+      e.bus.emitNow('npc.playerHit', { damage: 20, health: 60, x: -1, z: 0 }),
+    );
+    const miss = rollAfter(() =>
+      e.bus.emitNow('npc.nearMiss', { x: 1, y: 1.5, z: 0, distance: 1 }),
+    );
+    expect(Math.sign(right)).toBe(-Math.sign(left));
+    expect(Math.sign(miss)).toBe(Math.sign(right));
+    expect(Math.abs(miss)).toBeLessThan(Math.abs(right) / 3);
+  });
+
   it('teleports through the hook', () => {
     const { e, hook } = setup();
     hook.teleport(5, -7);

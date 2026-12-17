@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { M8, M9 } from '../../src/missions/data/unreleased';
+import { M8, M9 } from '../../src/missions/data';
 import type { MapDef } from '../../src/missions/schema';
 import { allLayouts, layoutFor } from '../../src/level/layouts';
 import {

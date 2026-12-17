@@ -17,6 +17,7 @@ import { parseFrontMatter } from '../../src/ui/front/parse-front-matter';
 // Type-only: brings in the `window.__title` and `window.__mission` declarations.
 import type {} from '../../src/app/main-app';
 import type {} from '../../src/app/mission-boot';
+import { pressCampaign } from './campaign-menu';
 
 const BASE = 'preset=low&renderer=webgl2&skipIntro=1';
 const QUIET = `${BASE}&notice=0`;
@@ -464,10 +465,9 @@ test.describe('Loading screen and the pause menu', () => {
     test.setTimeout(120_000);
     await openTitle(page, `${QUIET}&loadingHold=3000`);
     await begin(page);
-    await page.getByTestId('menu-campaign').click();
-    await expect(page.getByTestId('mission-select')).toBeVisible();
+    await pressCampaign(page);
     await page
-      .locator('[data-testid="mission-row"][data-id="a4-midnight-ride"]')
+      .locator('[data-testid="mission-row"][data-id="a1-the-walk"]')
       .getByTestId('mission-play')
       .click();
     await expect(page.getByTestId('loading-fact')).toBeVisible({ timeout: 30_000 });

@@ -36,7 +36,16 @@
  * crouch once clear; when it rallies it re-forms where it stands.
  */
 import { parseBehavior, type GroupDef, type ZoneDef } from '../../missions/schema';
-import { CHARGE, MORALE, SABRE, enemies, militiaMelee, type Troop } from './npc-combat-tuning';
+import {
+  CHARGE,
+  COVER,
+  MORALE,
+  ROUT,
+  SABRE,
+  enemies,
+  militiaMelee,
+  type Troop,
+} from './npc-combat-tuning';
 import { BUTT_TUNING } from '../weapons/butt-stroke';
 import { inZoneShape, pointAt, zoneCenter, type Route, type RoutePoint } from './geometry';
 import type { MoraleState } from './morale';
@@ -145,12 +154,16 @@ export interface TacticAgent {
     spotX: number;
     spotZ: number;
     visits: number;
+    /** E-20: seconds left crouched after a ball went by. */
+    duck?: number;
   };
 }
 
 /** The world as the tactics see it. */
 export interface TacticsHost {
   readonly alertness: number;
+  /** Steps run so far (work that is spread over steps). */
+  readonly steps: number;
   unitOf(a: TacticAgent): NpcUnit | null;
   /** Living members of a group in member order (cached per step). */
   livingOf(group: string): readonly TacticAgent[];
@@ -159,6 +172,9 @@ export interface TacticsHost {
   /** Nearest enemy of fighting side `side` to (x, z) within `max` (the player included). */
   nearestEnemy(side: TacticAgent['fights'], x: number, z: number, max: number): Near | null;
   zoneOf(id: string): ZoneDef | null;
+  /** E-15: ground height and sight through walls, ground and smoke (0..1), for cover. */
+  groundAt?(x: number, z: number): number;
+  sightLine?(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number;
   placeOf(id: string): { x: number; z: number } | null;
   /**
    * E-08b: the slot a follower paired with the player walks in (beside the player for the
@@ -533,6 +549,11 @@ export function moveTactic(w: TacticsHost, a: TacticAgent, dt: number, speed: nu
   const st = a.st;
   const unit = w.unitOf(a);
   if (unit && unit.st.morale === 'broken') return runFrom(a, unit.st, speed, dt);
+  // E-20: a ball has just gone by: down on one knee where he is.
+  if ((st.duck ?? 0) > 0) {
+    st.crouch = true;
+    return NaN;
+  }
   if (holding(a)) return NaN;
   const close = closeForButt(w, a, unit, speed, dt);
   if (!Number.isNaN(close)) return close;
@@ -639,8 +660,16 @@ function runFrom(a: TacticAgent, u: NpcUnitState, speed: number, dt: number): nu
     return NaN;
   }
   st.crouch = false;
-  const run = Math.max(speed, a.mounted ? PACE_SPEED.canter : PACE_SPEED.run);
-  return seek(a, st.x + (dx / d) * 5, st.z + (dz / d) * 5, run, dt, 0);
+  // E-15: a rout scatters: every man leans his own way off the straight line, at his own pace.
+  const seed = strHash(a.id);
+  const lean = (hash01(seed, 3) - 0.5) * 2 * ROUT.scatter;
+  const c = Math.cos(lean);
+  const s = Math.sin(lean);
+  const fx = (dx * c - dz * s) / d;
+  const fz = (dx * s + dz * c) / d;
+  const pace = 1 + hash01(seed, 4) * ROUT.pace;
+  const run = Math.max(speed, a.mounted ? PACE_SPEED.canter : PACE_SPEED.run) * pace;
+  return seek(a, st.x + fx * 5, st.z + fz * 5, run, dt, 0);
 }
 
 function anchorMove(
@@ -747,16 +776,21 @@ function spotMove(
 ): number {
   const st = a.st;
   if (!st.spot) {
+    // E-15: the cover rays of a group ordered together are spread over a few steps.
+    if (unit && (w.steps + a.index) % COVER.stagger !== 0) return NaN;
     const zone = arg ? w.zoneOf(arg) : null;
     const seed = strHash(a.id) + (unit ? unit.st.order * 7919 : 0);
-    if (zone) {
-      const p = zoneSpot(zone, seed, st.visits);
-      st.spotX = p.x;
-      st.spotZ = p.z;
-    } else {
-      st.spotX = st.x + (hash01(seed, st.visits * 2) - 0.5) * 6;
-      st.spotZ = st.z + (hash01(seed, st.visits * 2 + 1) - 0.5) * 6;
-    }
+    const threat = unit ? coverThreat(w, a, unit, zone ? zoneCenter(zone) : st) : null;
+    const p = coverSpot(w, threat, (j) => {
+      const k = st.visits + j * 101;
+      if (zone) return zoneSpot(zone, seed, k);
+      return {
+        x: st.x + (hash01(seed, k * 2) - 0.5) * 6,
+        z: st.z + (hash01(seed, k * 2 + 1) - 0.5) * 6,
+      };
+    });
+    st.spotX = p.x;
+    st.spotZ = p.z;
     st.spot = true;
   }
   const pace = a.mode === 'ambush' ? Math.min(speed, PACE_SPEED.quick) : speed;
@@ -766,6 +800,45 @@ function spotMove(
     return unit ? headingTo(st.x, st.z, unit.st.threatX, unit.st.threatZ) : NaN;
   }
   return h;
+}
+
+/**
+ * E-15: where fire on the ground at `from` is expected: the nearest enemy, else ahead of the
+ * way the unit faces (men ordered or spawned before an enemy is in sight still take cover).
+ */
+function coverThreat(
+  w: TacticsHost,
+  a: TacticAgent,
+  unit: NpcUnit,
+  from: { x: number; z: number },
+): { x: number; z: number } {
+  const foe = w.nearestEnemy(a.fights, from.x, from.z, COVER.maxThreat);
+  if (foe) return foe;
+  const h = unit.st.heading;
+  return { x: from.x + Math.sin(h) * COVER.expected, z: from.z - Math.cos(h) * COVER.expected };
+}
+
+/**
+ * E-15: the first of a few spots that hides a kneeling man from `threat` and still lets him
+ * fire at it (behind a wall, a rail or a fold of ground). With no threat, or no spot that
+ * serves, the first spot.
+ */
+export function coverSpot(
+  w: Pick<TacticsHost, 'groundAt' | 'sightLine'>,
+  threat: { x: number; z: number } | null,
+  candidate: (j: number) => { x: number; z: number },
+): { x: number; z: number } {
+  const first = candidate(0);
+  if (!w.sightLine || !w.groundAt || !threat) return first;
+  const { x: tx, z: tz } = threat;
+  const eye = w.groundAt(tx, tz) + COVER.threatEye;
+  for (let j = 0; j < COVER.tries; j++) {
+    const p = j === 0 ? first : candidate(j);
+    const g = w.groundAt(p.x, p.z);
+    if (w.sightLine(tx, eye, tz, p.x, g + COVER.chest, p.z) >= 0.5) continue;
+    if (w.sightLine(p.x, g + COVER.muzzle, p.z, tx, eye, tz) >= 0.5) return p;
+  }
+  return first;
 }
 
 function crowdMove(

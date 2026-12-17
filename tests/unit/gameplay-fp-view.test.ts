@@ -12,7 +12,7 @@ import {
   MeshStandardMaterial,
   NumberKeyframeTrack,
   Object3D,
-  PerspectiveCamera,
+  PerspectiveCamera, Vector3,
   Sprite,
   SpriteMaterial,
   Texture,
@@ -444,7 +444,10 @@ describe('PlayerMusketVisuals with the first-person view', () => {
     expect(visuals.view).toBeInstanceOf(MusketView);
     const { view } = await make({ variant: 'militia-musket' });
     visuals.setFp(view);
-    expect(view.muzzleMount.children.length).toBe(2); // flash sprite and flash light
+    expect(view.muzzleMount.children.length).toBe(1); // the flash sprite
+    // The flash light stays on the camera whatever the gun does: the light list never changes.
+    expect(visuals.view.light.parent).toBe(camera);
+    expect(visuals.view.light.visible).toBe(true);
     expect(view.panMount.children.length).toBe(1);
     const flash = view.muzzleMount.children.find((c) => (c as Sprite).isSprite) as Sprite;
     expect(flash.material.depthTest).toBe(false);
@@ -468,6 +471,12 @@ describe('PlayerMusketVisuals with the first-person view', () => {
     visuals.panFlashNow();
     visuals.fireFlash();
     expect(view.driver.fireClipTime).toBeCloseTo(0.03, 6);
+    // Flashing, the light sits at the muzzle mount (in camera space) while the placeholder is hidden.
+    visuals.frame(m, 1 / 60, 1 / 60);
+    expect(visuals.view.light.intensity).toBeGreaterThan(0);
+    view.muzzleMount.updateWorldMatrix(true, false);
+    const at = camera.worldToLocal(view.muzzleMount.localToWorld(new Vector3(0, 0.02, 0.1)));
+    expect(visuals.view.light.position.distanceTo(at)).toBeLessThan(0.05);
     // A reload stage asks for a view dip (once the recoil clip has settled).
     visuals.frame(
       { ...m, musket: { ...musket, phase: 'reload' as const, stage: 'prime' as const } },

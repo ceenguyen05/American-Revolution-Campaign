@@ -66,12 +66,12 @@ describe('M2 Eight Weeks Below Deck (mission data)', () => {
     expect(actions.some(([a]) => a.do === 'weaponLock' || a.do === 'casualty')).toBe(false);
   });
 
-  it('is registered for tests and the pending list, not exported to the app (ADR 0014)', () => {
-    expect(UNRELEASED_MISSIONS.map((m) => m.id)).toContain('a1-below-deck');
+  it('is exported to the app and no longer pending (ADR 0014)', () => {
+    expect(UNRELEASED_MISSIONS.map((m) => m.id)).not.toContain('a1-below-deck');
     const exported = Object.values(indexExports).filter(
       (x): x is MissionDef => typeof x === 'object' && x !== null && 'historyNotes' in x,
     );
-    expect(exported.map((m) => m.id)).not.toContain(M2.id);
+    expect(exported.map((m) => m.id)).toContain(M2.id);
   });
 
   describe('sensitive content (ADR 0022, 0024 D-53 and D-54; outline +E)', () => {

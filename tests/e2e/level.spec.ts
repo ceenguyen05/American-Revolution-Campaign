@@ -83,7 +83,8 @@ test.describe('assembled level: M11 The Green', () => {
     expect(l.wallPieces).toBeGreaterThan(10);
     expect(l.fencePieces).toBeGreaterThan(20);
     expect(l.roadStrips).toBe(2);
-    expect(l.props).toBeGreaterThanOrEqual(6);
+    // Bench, roll, trough, barrel and more; the brazier at the tavern is the tavern model's own.
+    expect(l.props).toBeGreaterThanOrEqual(5);
     expect(l.interactTargets).toEqual(['m-roll', 'm-musket']);
     // The player is at the script's spawn (144, -62), standing on the levelled forecourt.
     const pos = await page.evaluate(

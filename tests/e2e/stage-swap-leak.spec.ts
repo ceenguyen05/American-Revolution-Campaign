@@ -1,8 +1,6 @@
 /**
  * L-47: a level stage swap gives back what it uploaded (M15, start to Trenton and back).
- * Opt-in: `STAGE_SWAP=1`, and the build served on 4280 must carry M15 (the all-missions scratch
- * build: `ARC_DEV_PACK=0 npx vite build -c tools/perf/vite.all-missions.config.mjs --outDir <dir>
- * --emptyOutDir --bypass-lock`, then `npx vite preview --outDir <dir> --port 4280`).
+ * Opt-in: `STAGE_SWAP=1`.
  *
  * The level's disposer used `removeFromParent()` alone, so each swap stranded its prop geometries
  * on the GPU (about 100 a round trip). It now goes through `disposeGraph`. The check: after each

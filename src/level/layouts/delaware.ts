@@ -325,8 +325,8 @@ export const DELAWARE_M2: LevelLayout = {
     { kind: 'barrel', x: -196, z: 74 },
     { kind: 'bundle', x: -236, z: 12 },
     // Fires on the Jersey bank where the army forms.
-    { kind: 'brazier', x: 244, z: 8 },
-    { kind: 'brazier', x: 272, z: 36 },
+    { kind: 'fire', x: 244, z: 8 },
+    { kind: 'fire', x: 272, z: 36 },
     // L-35: the camp. The Pennsylvania company's ground north of the road (tents, two fires with
     // their logs), the baggage and boat gear stacked at the launch, and the column's fires on the
     // Jersey side. Kept off the road, the zones' centres and the boat's line; merged props, so
@@ -636,8 +636,8 @@ export const DELAWARE_M1: LevelLayout = {
     { kind: 'barrel', x: -12, z: -286 },
     { kind: 'barrel', x: 64, z: -296 },
     { kind: 'bundle', x: -22, z: -288, rotY: 0.6 },
-    { kind: 'brazier', x: -30, z: -305 },
-    { kind: 'brazier', x: 40, z: -305 },
+    { kind: 'fire', x: -30, z: -305 },
+    { kind: 'fire', x: 40, z: -305 },
     { kind: 'cart', x: -70, z: -180, rotY: 1.1 },
     { kind: 'barrel', x: -80, z: -140 },
     { kind: 'trunk', x: 104, z: -84, rotY: 0.4 },

@@ -441,7 +441,7 @@ describe('the trade gun (Native fighters)', () => {
 
 describe('the M6 thirst meter', () => {
   it('is labelled Thirst at 0.0012 a second, rises only on a running clock, and never fails the mission', async () => {
-    const { M6 } = await import('../../src/missions/data/unreleased');
+    const { M6 } = await import('../../src/missions/data');
     expect(M6.meters).toEqual([{ id: 'thirst', label: 'Thirst', start: 0, rate: 0.0012 }]);
     expect(JSON.stringify(M6.failConditions)).not.toContain('thirst');
     // The same meter on the sample mission, driven by a host: 500 s of play = 0.6.

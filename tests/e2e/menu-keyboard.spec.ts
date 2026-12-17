@@ -17,6 +17,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type {} from '../../src/app/main-app';
 import type {} from '../../src/app/mission-boot';
 import type {} from '../../src/core/test-hook';
+import { pressCampaign } from './campaign-menu';
 
 const TITLE = 'preset=low&renderer=webgl2&skipIntro=1&notice=0&audio=0&test=1';
 const SIZES = [
@@ -77,6 +78,8 @@ const stopAt = (page: Page, screenTestId: string): Promise<Stop> =>
   }, screenTestId);
 
 const SCREENS = [
+  // Campaign asks a new game for a character first, then shows the mission select.
+  { entry: 'campaign', screen: 'character-select' },
   { entry: 'campaign', screen: 'mission-select' },
   { entry: 'settings', screen: 'settings' },
   { entry: 'how-to-play', screen: 'front-how-to-play' },
@@ -89,12 +92,19 @@ for (const size of SIZES) {
     test.use({ viewport: size });
 
     for (const { entry, screen } of SCREENS) {
-      test(`${entry}: Enter opens it, Tab stays inside with a ring on every stop, Esc returns`, async ({
+      const name = screen === 'character-select' ? 'campaign (new game)' : entry;
+      test(`${name}: Enter opens it, Tab stays inside with a ring on every stop, Esc returns`, async ({
         page,
       }) => {
         const errors: string[] = [];
         page.on('pageerror', (e) => errors.push(e.message));
         await openMenu(page);
+        if (screen === 'mission-select') {
+          // Put the character pick on record, so Campaign goes straight to the select.
+          await pressCampaign(page);
+          await page.keyboard.press('Escape');
+          await expect(page.getByTestId('title-menu')).toBeVisible();
+        }
         await focusEntry(page, entry);
         await page.keyboard.press('Enter');
         const el = page.getByTestId(screen);

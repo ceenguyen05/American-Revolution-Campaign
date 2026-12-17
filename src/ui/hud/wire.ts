@@ -137,6 +137,7 @@ export function attachHud(engine: Engine, root: HTMLElement, scene: HudScene): A
       armed = e.armed;
     }),
     engine.bus.on('weapon.noRounds', () => hud.notice(noticeFor('weapon.noRounds'))),
+    engine.bus.on('npc.playerHit', () => hud.hit()),
     // A pull (or a load) the mission's weapon lock dropped: say why, quietly, now and then.
     engine.bus.on('weapon.blocked', (e) => {
       if (cues.take()) hud.notice(blockedCue(e.reason), BLOCKED_CUE_MS);
@@ -191,6 +192,7 @@ export function attachHud(engine: Engine, root: HTMLElement, scene: HudScene): A
       });
       ui.button('test hold-fire cue', () => hud.notice(blockedCue('fire-lock'), BLOCKED_CUE_MS));
       ui.button('test notice', () => hud.notice('Reload broken off'));
+      ui.button('test hit flash', () => hud.hit());
     }),
   ];
 

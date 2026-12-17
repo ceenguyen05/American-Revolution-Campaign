@@ -78,6 +78,30 @@ describe('async pipelines (E-12b)', () => {
 });
 
 describe('deleted program guard', () => {
+  it('stays on after uninstall, so a poll left running at teardown does not throw (E-21)', () => {
+    const gl = {
+      deleteProgram: (_p: unknown) => undefined,
+      getProgramParameter: (p: unknown, _k: number): unknown => {
+        if (!p) throw new TypeError('parameter 1 is not of type WebGLProgram');
+        return true;
+      },
+    };
+    const completed: unknown[] = [];
+    const backend = {
+      gl,
+      get: (_pipeline: object) => ({}),
+      _completeCompile(_o: unknown, pipeline: object) {
+        completed.push(pipeline);
+        gl.getProgramParameter(undefined, 0);
+      },
+    };
+    const a = installAsyncPipelines({ _pipelines: { getForRender: () => null }, backend })!;
+    a.uninstall();
+    expect(() => backend._completeCompile(null, {})).not.toThrow();
+    expect(completed).toEqual([]);
+    expect(gl.getProgramParameter(undefined, 0x91b1)).toBe(true);
+  });
+
   it('answers for a deleted program without asking GL, and undoes itself', () => {
     const asked: unknown[] = [];
     const gl = {
@@ -113,6 +137,60 @@ describe('deleted program guard', () => {
     expect(gl.getProgramParameter(undefined, 1)).toBeNull();
     expect(gl.getProgramParameter(null, 1)).toBeNull();
     expect(asked).toEqual([live]);
+  });
+
+  it('ends the compile poll of a program released while it was still compiling', () => {
+    const KHR = 0x91b1;
+    const live = {};
+    const data = new Map<object, { programGPU?: object }>();
+    const completed: unknown[] = [];
+    const gl = {
+      deleteProgram: (_p: unknown) => undefined,
+      getProgramParameter: (_p: unknown, _k: number) => false,
+    };
+    const backend = {
+      gl,
+      get: (pipeline: object) => data.get(pipeline) ?? {},
+      _completeCompile(_renderObject: unknown, pipeline: object) {
+        completed.push(pipeline);
+      },
+    };
+    const original = backend._completeCompile;
+    const undo = guardDeletedPrograms({ backend })!;
+    const released = {};
+    const kept = {};
+    data.set(kept, { programGPU: live });
+    const program = {};
+    expect(gl.getProgramParameter(program, KHR)).toBe(false); // still compiling
+    gl.deleteProgram(program);
+    // The poll resolves on its next frame, and the finishing step skips the dead pipeline.
+    expect(gl.getProgramParameter(program, KHR)).toBe(true);
+    expect(gl.getProgramParameter(null, KHR)).toBe(true);
+    backend._completeCompile(null, released);
+    backend._completeCompile(null, kept);
+    expect(completed).toEqual([kept]);
+    undo();
+    expect(backend._completeCompile).toBe(original);
+  });
+
+  it('deletes a program that is still compiling only after it has finished', async () => {
+    const KHR = 0x91b1;
+    let done = false;
+    const deleted: unknown[] = [];
+    const gl = {
+      deleteProgram: (p: unknown) => void deleted.push(p),
+      getProgramParameter: (_p: unknown, _k: number) => done,
+    };
+    guardDeletedPrograms({ backend: { gl } });
+    const program = {};
+    gl.getProgramParameter(program, KHR);
+    gl.deleteProgram(program);
+    expect(gl.getProgramParameter(program, KHR)).toBe(true); // three's poll ends at once
+    await new Promise((r) => setTimeout(r, 40));
+    expect(deleted).toEqual([]);
+    done = true;
+    await new Promise((r) => setTimeout(r, 40));
+    expect(deleted).toEqual([program]);
   });
 
   it('does nothing without a WebGL2 context', () => {

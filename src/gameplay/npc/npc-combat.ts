@@ -66,6 +66,8 @@ import {
   CHARGE,
   DRILL,
   FIRE_SPREAD,
+  NEAR_MISS,
+  DUCK,
   NPC_BALLS,
   RING,
   SABRE,
@@ -174,6 +176,10 @@ export interface CombatStats {
   sabreSwings: number;
   sabreHits: number;
   buttHits: number;
+  /** E-15: enemy balls that passed close by the player. */
+  nearMisses: number;
+  /** E-20: times a man went down for a ball going by. */
+  ducked: number;
 }
 
 /** A loaded man without a mark looks for one every this many steps (DRILL.acquireEvery). */
@@ -244,6 +250,12 @@ export class NpcCombat {
   /** E-10b: extra targets NPC balls can strike (the system passes its engine's live list). */
   targets: readonly BallTarget[] = [];
   private readonly rng: Rng;
+  /** E-15: seconds since the last near miss the player was told of, and how many. */
+  private sinceNearMiss = Number.POSITIVE_INFINITY;
+  private nearMisses = 0;
+  /** E-20: debug switch (and the balance comparison); men duck unless off. */
+  duckOn = true;
+  private ducked = 0;
   private readonly ballCast: RayCaster | null;
   private readonly input: MusketInput = { ...IDLE_INPUT };
   private readonly origin: Vec3Like = { x: 0, y: 0, z: 0 };
@@ -282,6 +294,87 @@ export class NpcCombat {
       },
       NPC_BALLS.maxBalls,
     );
+    this.projectiles.onFlight = (owner, origin, from, dir, length, hit) =>
+      this.passing(owner, origin, from, dir, length, hit);
+  }
+
+  /**
+   * E-20: a stretch of a ball's flight, fired by the side `by` (an NPC's or the player's):
+   * the men it passes close by may duck.
+   */
+  ballBy(by: Side, origin: Vec3Like, from: Vec3Like, dir: Vec3Like, length: number): void {
+    if (!this.duckOn) return;
+    for (const a of this.host.agents) {
+      const st = a.st;
+      if (st.dead || st.down || st.yielded || a.mounted || (st.duckRest ?? 0) > 0) continue;
+      const along = (st.x - from.x) * dir.x + (st.z - from.z) * dir.z;
+      if (along < -DUCK.radius || along > length + DUCK.radius) continue;
+      // His own side's balls go by all day; the other side's (and, for a bystander, any) count.
+      if (!enemies(by, a.fights) && a.fights !== 'civilian' && a.fights !== 'neutral') continue;
+      const headY = st.y + (st.crouch ? 0.9 : 1.55);
+      const t = Math.max(
+        0,
+        Math.min(
+          length,
+          (st.x - from.x) * dir.x + (headY - from.y) * dir.y + (st.z - from.z) * dir.z,
+        ),
+      );
+      const x = from.x + dir.x * t;
+      const y = from.y + dir.y * t;
+      const z = from.z + dir.z * t;
+      if (Math.hypot(x - st.x, y - headY, z - st.z) > DUCK.radius) continue;
+      if (Math.hypot(x - origin.x, y - origin.y, z - origin.z) < DUCK.minFlight) continue;
+      if (!this.mayDuck(a)) continue;
+      const nth = (st.ducks ?? 0) + 1;
+      st.ducks = nth;
+      st.duckRest = DUCK.rest;
+      // Picked by the man and the count, so the fight's random streams are left alone.
+      const seed = strHash(a.id);
+      if (hash01(seed, nth * 31) >= DUCK.chance[a.troop]) continue;
+      st.duck = DUCK.seconds + DUCK.jitter * hash01(seed, nth * 31 + 1);
+      this.ducked++;
+    }
+  }
+
+  /** E-20: not a man at grips, charging, running or with his hands full. */
+  private mayDuck(a: NpcAgent): boolean {
+    const d = a.st.drill;
+    if (d === 'thrust' || d === 'butt' || d === 'sabre' || d === 'stagger') return false;
+    if (a.mode === 'charge' || a.mode === 'flee' || a.mode === 'panic') return false;
+    if (this.host.handsFull(a)) return false;
+    return this.host.unitOf(a)?.st.morale !== 'broken';
+  }
+
+  /** E-15: an enemy ball's stretch of flight close by the player's head. */
+  private passing(
+    owner: string,
+    origin: Vec3Like,
+    from: Vec3Like,
+    dir: Vec3Like,
+    length: number,
+    hit: RayHit | null,
+  ): void {
+    const by = this.host.agentById(owner);
+    if (by) this.ballBy(by.fights, origin, from, dir, length);
+    const p = this.cues;
+    if (!p || !p.active || this.sinceNearMiss < NEAR_MISS.cooldown) return;
+    if (hit?.handle === PLAYER_HANDLE) return;
+    const headY = p.y + (p.seat ? 0.5 : p.crouched ? 0.9 : 1.55);
+    const along = (p.x - from.x) * dir.x + (headY - from.y) * dir.y + (p.z - from.z) * dir.z;
+    // Only at the closest approach: not while it is still coming, nor once it is by.
+    if (along < 0 || (along > length && !hit)) return;
+    const t = Math.max(0, Math.min(length, along));
+    const x = from.x + dir.x * t;
+    const y = from.y + dir.y * t;
+    const z = from.z + dir.z * t;
+    const distance = Math.hypot(x - p.x, y - headY, z - p.z);
+    if (distance > NEAR_MISS.radius) return;
+    if (Math.hypot(x - origin.x, y - origin.y, z - origin.z) < NEAR_MISS.minFlight) return;
+    const shooter = this.host.agentById(owner);
+    if (!shooter || !enemies(shooter.fights, this.host.playerSide)) return;
+    this.sinceNearMiss = 0;
+    this.nearMisses++;
+    this.host.emit({ type: 'nearMiss', x, y, z, distance: Math.round(distance * 100) / 100 });
   }
 
   // -------------------------------------------------------------------------
@@ -330,9 +423,11 @@ export class NpcCombat {
     this.dt = dt;
     const h = this.host;
     const free = h.alertness >= 3;
+    this.sinceNearMiss += dt;
     for (const a of h.agents) {
       const st = a.st;
       if (st.dead || st.down || st.yielded) continue;
+      if ((st.duckRest ?? 0) > 0) st.duckRest = Math.max(0, st.duckRest! - dt);
       // E-21a: hands full (a bearer or a helper in a pair): the piece is slung, never presented.
       if (this.host.handsFull(a)) {
         this.sling(a);
@@ -351,6 +446,11 @@ export class NpcCombat {
       }
       if (st.drill === 'sabre') {
         this.stepSabre(a, dt, p);
+        continue;
+      }
+      // E-20: down for a ball going by: the piece waits (a reload or a present resumes).
+      if ((st.duck ?? 0) > 0) {
+        st.duck = Math.max(0, st.duck! - dt);
         continue;
       }
       if (a.mounted && this.considerSabre(a, free, steps)) continue;
@@ -390,6 +490,8 @@ export class NpcCombat {
       buttHits: this.buttHits,
       sabreSwings: this.sabreSwings,
       sabreHits: this.sabreHits,
+      nearMisses: this.nearMisses,
+      ducked: this.ducked,
     };
   }
 
@@ -1112,7 +1214,10 @@ export class NpcCombat {
       if (!a || a.st.dead || a.st.down || a.st.yielded) return;
       this.hits++;
       this.host.hitAgent(a, owner);
+      return;
     }
+    // E-15: ground, wall or timber: the view throws up dirt where it struck.
+    if (handle >= 0) this.host.emit({ type: 'strike', x: point.x, y: point.y, z: point.z });
   }
 
   /** Roll for an NPC hit: true = the wound kills (row 28). */

@@ -2,10 +2,11 @@
  * Mission select view (UI-02a): a timeline grouped by Act over `buildSelectModel`. It only
  * draws and reports clicks; the model decides what is playable. The period map (ADR 0014 D-28,
  * `map-view.ts`) is the second view over the same model: a Timeline and Map switch in the header,
- * the choice kept for next time.
+ * the choice kept for next time. The map is a separate chunk, fetched when it is first shown, so
+ * the title's first load does not carry it.
  */
 import type { ActGroup, MissionRow, SelectModel } from './select-model';
-import { createMissionMap, type MissionMapHandle } from './map-view';
+import type { MissionMapHandle } from './map-view';
 import './menu.css';
 
 export interface MissionSelectOptions {
@@ -184,6 +185,50 @@ export function createMissionSelect(options: MissionSelectOptions): MissionSelec
   element.append(head, scroller, mapHost);
 
   let current: SelectViewId = options.view ?? readView(doc);
+  let disposed = false;
+  let loading = false;
+  /** `focusNext` was asked for while the map was still on its way. */
+  let focusWhenReady = false;
+
+  function mapNote(text: string): void {
+    const note = make(doc, 'p', 'arc-sel__mapnote', text);
+    note.setAttribute('role', 'status');
+    mapHost.replaceChildren(note);
+  }
+
+  function openMap(): void {
+    if (map) {
+      mapHost.replaceChildren(map.element);
+      return;
+    }
+    if (loading) return;
+    loading = true;
+    mapNote('Unrolling the map.');
+    import('./map-view').then(
+      ({ createMissionMap }) => {
+        loading = false;
+        if (disposed || current !== 'map') return;
+        map = createMissionMap({
+          doc,
+          model: options.model,
+          onPlay: options.onPlay,
+          ...(options.onNotes ? { onNotes: options.onNotes } : {}),
+        });
+        mapHost.replaceChildren(map.element);
+        // Focus the pin only if the player has not moved on in the meantime.
+        const held = doc.activeElement;
+        if (focusWhenReady && (held === viewButtons.get('map') || held === doc.body))
+          map.focusNext();
+        focusWhenReady = false;
+      },
+      () => {
+        loading = false;
+        if (!disposed && current === 'map')
+          mapNote('The map could not be loaded. The Timeline has every mission.');
+      },
+    );
+  }
+
   function show(id: SelectViewId): void {
     current = id;
     writeView(doc, id);
@@ -191,14 +236,9 @@ export function createMissionSelect(options: MissionSelectOptions): MissionSelec
     mapHost.hidden = id !== 'map';
     if (id === 'map') {
       scroller.replaceChildren();
-      map ??= createMissionMap({
-        doc,
-        model: options.model,
-        onPlay: options.onPlay,
-        ...(options.onNotes ? { onNotes: options.onNotes } : {}),
-      });
-      mapHost.replaceChildren(map.element);
+      openMap();
     } else {
+      focusWhenReady = false;
       map?.dispose();
       map = null;
     }
@@ -207,7 +247,6 @@ export function createMissionSelect(options: MissionSelectOptions): MissionSelec
     refresh();
   }
 
-  let disposed = false;
   function refresh(): void {
     if (disposed) return;
     if (current === 'map') {
@@ -228,7 +267,11 @@ export function createMissionSelect(options: MissionSelectOptions): MissionSelec
     refresh,
     focusNext() {
       if (current === 'map') {
-        map?.focusNext();
+        if (map) map.focusNext();
+        else {
+          focusWhenReady = true;
+          viewButtons.get('map')?.focus({ preventScroll: true });
+        }
         return;
       }
       const next = options.model().next;

@@ -1,4 +1,26 @@
+// Every mission with data is playable (ADR 0014): all 24, in campaign order.
+export { M1 } from './m01-the-walk';
+export { M2 } from './m02-below-deck';
+export { M3 } from './m03-road-south';
+export { M4 } from './m04-great-meadows';
+export { M5 } from './m05-flying-column';
+export { M6 } from './m06-edge-hill';
+export { M7 } from './m07-the-distributor';
+export { M8 } from './m08-king-street';
+export { M9 } from './m09-a-teapot-tonight';
 export { M10 } from './m10-midnight-ride';
 export { M11 } from './m11-the-green';
 export { M12 } from './m12-bridge-and-road';
+export { M13 } from './m13-breeds-hill';
+export { M14 } from './m14-night-crossing';
+export { M15 } from './m15-crossing-the-ice';
+export { M16 } from './m16-oriskany';
+export { M17 } from './m17-bemis-heights';
+export { M18 } from './m18-winter-camp';
+export { M19 } from './m19-the-hottest-day';
+export { M20 } from './m20-camden';
+export { M21 } from './m21-the-ridge';
+export { M22 } from './m22-cowpens';
+export { M23 } from './m23-redoubt-10';
+export { M24 } from './m24-evacuation-day';
 export { SLICE_REGISTRIES } from './registries';

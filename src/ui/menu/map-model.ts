@@ -17,32 +17,38 @@ interface Site {
 /** Pin radius in map units. Pins are at least twice this apart. */
 export const PIN_RADIUS = 22;
 
-/** Keyed by outline mission id. M2 sits at its landing, Philadelphia. */
+/**
+ * Keyed by outline mission id. `at` is the mission's own `place.lat` and `place.lon` (a unit test
+ * holds the two together), except where the map cannot use them: M2 is set in Belfast Lough,
+ * outside the frame, so it sits at its landing, Philadelphia; M14 takes the Brooklyn ferry point of
+ * docs/research/battles/brooklyn-ferry.md; M17 and M19 have no full coordinates in the data or the
+ * research and are placed approximately.
+ */
 export const SITES: Readonly<Record<string, Site>> = {
-  'a1-the-walk': { at: [-75.5, 40.62], pin: { x: 440, y: 330 } },
+  'a1-the-walk': { at: [-75.37, 40.6], pin: { x: 440, y: 330 } },
   'a1-below-deck': { at: [-75.15, 39.95], pin: { x: 470, y: 500 } },
-  'a1-road-south': { at: [-78.2, 39.2] },
-  'a2-great-meadows': { at: [-79.6, 39.8], pin: { x: 215, y: 460 } },
-  'a2-monongahela': { at: [-79.75, 40.38], pin: { x: 165, y: 345 } },
-  'a2-edge-hill': { at: [-79.62, 40.32], pin: { x: 255, y: 380 } },
-  'a3-distributor': { at: [-71.06, 42.36], pin: { x: 800, y: 170 } },
-  'a3-king-street': { at: [-71.06, 42.36], pin: { x: 800, y: 222 } },
-  'a3-teapot': { at: [-71.05, 42.35], pin: { x: 800, y: 274 } },
-  'a4-midnight-ride': { at: [-71.06, 42.37], pin: { x: 855, y: 196 } },
-  'a4-lexington-green': { at: [-71.23, 42.45], pin: { x: 690, y: 170 } },
-  'a4-north-bridge': { at: [-71.35, 42.46], pin: { x: 640, y: 215 } },
-  'a4-breeds-hill': { at: [-71.06, 42.38], pin: { x: 855, y: 248 } },
-  'a4-night-crossing': { at: [-73.99, 40.69], pin: { x: 600, y: 330 } },
-  'a5-trenton': { at: [-74.85, 40.22], pin: { x: 545, y: 470 } },
-  'a5-oriskany': { at: [-75.33, 43.16] },
+  'a1-road-south': { at: [-78.16, 39.19] },
+  'a2-great-meadows': { at: [-79.59, 39.81], pin: { x: 215, y: 460 } },
+  'a2-monongahela': { at: [-79.86, 40.4], pin: { x: 165, y: 345 } },
+  'a2-edge-hill': { at: [-79.67, 40.4], pin: { x: 255, y: 380 } },
+  'a3-distributor': { at: [-71.0589, 42.3601], pin: { x: 800, y: 170 } },
+  'a3-king-street': { at: [-71.0589, 42.3601], pin: { x: 800, y: 222 } },
+  'a3-teapot': { at: [-71.0589, 42.3601], pin: { x: 800, y: 274 } },
+  'a4-midnight-ride': { at: [-71.058, 42.3683], pin: { x: 855, y: 196 } },
+  'a4-lexington-green': { at: [-71.231, 42.4495], pin: { x: 690, y: 170 } },
+  'a4-north-bridge': { at: [-71.3506, 42.469], pin: { x: 640, y: 215 } },
+  'a4-breeds-hill': { at: [-71.0609, 42.3763], pin: { x: 855, y: 248 } },
+  'a4-night-crossing': { at: [-74.0, 40.7], pin: { x: 600, y: 330 } },
+  'a5-trenton': { at: [-74.8658, 40.2965], pin: { x: 545, y: 470 } },
+  'a5-oriskany': { at: [-75.35, 43.16] },
   'a5-bemis-heights': { at: [-73.64, 43.0] },
-  'a5-valley-forge': { at: [-75.44, 40.1], pin: { x: 395, y: 440 } },
+  'a5-valley-forge': { at: [-75.438, 40.097], pin: { x: 395, y: 440 } },
   'a5-monmouth': { at: [-74.27, 40.26], pin: { x: 610, y: 440 } },
-  'a6-camden': { at: [-80.6, 34.25] },
-  'a6-kings-mountain': { at: [-81.38, 35.14], pin: { x: 130, y: 790 } },
-  'a6-cowpens': { at: [-81.81, 35.14], pin: { x: 50, y: 780 } },
-  'a6-redoubts': { at: [-76.51, 37.24] },
-  'a6-evacuation': { at: [-74.0, 40.7], pin: { x: 640, y: 385 } },
+  'a6-camden': { at: [-80.6, 34.31] },
+  'a6-kings-mountain': { at: [-81.38, 35.142], pin: { x: 130, y: 790 } },
+  'a6-cowpens': { at: [-81.815, 35.134], pin: { x: 50, y: 780 } },
+  'a6-redoubts': { at: [-76.4975, 37.2292] },
+  'a6-evacuation': { at: [-74.0118, 40.7053], pin: { x: 640, y: 385 } },
 };
 
 export interface MapPin {
@@ -72,6 +78,13 @@ const STATE_WORDS: Record<MissionRow['state'], string> = {
   'in-production': 'in production',
 };
 
+/** The mission chosen when an act is picked: the one to play next there, else its first. */
+export function actEntry(model: SelectModel, act: number): string | null {
+  if (model.next?.act === act) return model.next.id;
+  const rows = model.rows.filter((r) => r.act === act);
+  return (rows.find((r) => r.playable && !r.completed) ?? rows[0])?.id ?? null;
+}
+
 /** One pin per mission row (rows without a site are left off, which a test forbids). */
 export function buildMapPins(model: SelectModel): MapPin[] {
   const pins: MapPin[] = [];
@@ -89,7 +102,9 @@ export function buildMapPins(model: SelectModel): MapPin[] {
       leftPct: pct(pin.x, MAP_WIDTH),
       topPct: pct(pin.y, MAP_HEIGHT),
       state: row.state,
-      label: `Mission ${row.order}, ${row.title}, ${row.place}, ${STATE_WORDS[row.state]}`,
+      label:
+        `Mission ${row.order}, ${row.title}, ${row.place}, ${STATE_WORDS[row.state]}` +
+        (row.state === 'finished' && row.bestGrade ? `, best grade ${row.bestGrade}` : ''),
       row,
     });
   }

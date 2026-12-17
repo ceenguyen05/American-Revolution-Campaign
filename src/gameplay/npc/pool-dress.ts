@@ -31,7 +31,7 @@ import type { TierId } from '../../core/assets/pack-format';
 import { log } from '../../core/log';
 import type { CharacterAsset } from '../../render/anim/assets';
 import { farTrimKeeps } from './crowd-tiers';
-import { loadPackGltf } from '../../render/pack-gltf';
+import { loadPoolFile } from './pool-files';
 import type { PoolEntry, PoolHead, PoolManifest } from './pool-source';
 
 /** An outfit mesh name: `<outfit>_LOD<n>_<part>`. */
@@ -599,10 +599,7 @@ export class PoolDresser {
     this.stats.requested++;
     const load =
       this.opts.load ??
-      (async (p: string) => {
-        const r = await loadPackGltf(this.opts.renderer, this.opts.packs, p, this.opts.tier);
-        return { scene: r.gltf.scene };
-      });
+      ((p: string) => loadPoolFile(this.opts.renderer, this.opts.packs, p, this.opts.tier));
     this.files.set(
       path,
       load(path).then(

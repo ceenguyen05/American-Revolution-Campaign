@@ -3,7 +3,9 @@
  * each of the 24 missions, and a detail panel for the one chosen. It reads the same select model as
  * the timeline and reports the same Play and History Notes presses. The drawing is plain SVG and
  * CSS (no image, nothing animated); the pins are real buttons laid over it, so focus, Enter and
- * Space work as anywhere else, and the arrow keys move along the campaign order.
+ * Space work as anywhere else, and the arrow keys move along the campaign order. Six act buttons
+ * pick out one act's pins; a finished pin carries the best grade. Loaded only when the Map view is
+ * first opened (see `select-view.ts`).
  */
 import {
   LAND,
@@ -18,12 +20,14 @@ import {
   project,
 } from './map-geo';
 import {
+  actEntry,
   buildMapPins,
   initialSelection,
   neighbourOrder,
   type MapKey,
   type MapPin,
 } from './map-model';
+import { ACTS } from './outline';
 import type { SelectModel } from './select-model';
 import './map.css';
 
@@ -150,7 +154,7 @@ function legend(doc: Document): HTMLElement {
   list.setAttribute('aria-label', 'Key to the pins');
   for (const [state, text] of [
     ['available', 'Open'],
-    ['finished', 'Finished'],
+    ['finished', 'Finished, with grade'],
     ['locked', 'Locked'],
     ['in-production', 'In production'],
   ] as const) {
@@ -158,6 +162,7 @@ function legend(doc: Document): HTMLElement {
     const swatch = doc.createElement('span');
     swatch.className = 'arc-map__pin arc-map__swatch';
     swatch.dataset['state'] = state;
+    if (state === 'finished') swatch.dataset['grade'] = 'A';
     swatch.setAttribute('aria-hidden', 'true');
     li.append(swatch, text);
     list.append(li);
@@ -183,12 +188,41 @@ export function createMissionMap(options: MissionMapOptions): MissionMapHandle {
   detail.className = 'arc-map__detail';
   detail.dataset['testid'] = 'map-detail';
   detail.setAttribute('aria-label', 'Mission details');
+  // The acts: "All", then one button for each of the six.
+  const acts = doc.createElement('div');
+  acts.className = 'arc-map__acts';
+  acts.setAttribute('role', 'group');
+  acts.setAttribute('aria-label', 'Show an act');
+  const actName = doc.createElement('p');
+  actName.className = 'arc-map__actname';
+  actName.dataset['testid'] = 'map-act-name';
+  actName.setAttribute('aria-live', 'polite');
+  const actButtons = new Map<number, HTMLButtonElement>();
+  for (const act of [0, ...ACTS.map((a) => a.act)]) {
+    const b = doc.createElement('button');
+    b.type = 'button';
+    b.className = 'arc-btn arc-btn--quiet arc-map__act';
+    b.dataset['testid'] = 'map-act';
+    b.dataset['act'] = String(act);
+    b.textContent = act === 0 ? 'All' : ROMAN[act - 1]!;
+    b.setAttribute(
+      'aria-label',
+      act === 0 ? 'All acts' : `Act ${ROMAN[act - 1]}, ${ACTS[act - 1]!.title}`,
+    );
+    b.addEventListener('click', () => pickAct(act));
+    actButtons.set(act, b);
+    acts.append(b);
+  }
+  acts.append(actName);
+
   const side = doc.createElement('div');
   side.className = 'arc-map__side';
-  side.append(detail, legend(doc));
+  side.append(detail, legend(doc), acts);
   element.append(stage, side);
 
   let selected: string | null = null;
+  /** The act picked out on the map; 0 = all of them. */
+  let actShown = 0;
   let pins: MapPin[] = [];
   const buttons = new Map<string, HTMLButtonElement>();
 
@@ -254,9 +288,31 @@ export function createMissionMap(options: MissionMapOptions): MissionMapHandle {
     if (actions.childNodes.length > 0) detail.append(actions);
   };
 
+  /** Dims the pins outside the act on show, and names it. */
+  const drawAct = (): void => {
+    for (const p of pins) {
+      const out = actShown !== 0 && p.row.act !== actShown;
+      buttons.get(p.id)?.classList.toggle('arc-map__pin--dim', out);
+    }
+    for (const el of leaders.children)
+      el.classList.toggle(
+        'arc-map__dim',
+        actShown !== 0 && el.getAttribute('data-act') !== String(actShown),
+      );
+    for (const [act, b] of actButtons) b.setAttribute('aria-pressed', String(act === actShown));
+    const info = ACTS[actShown - 1];
+    actName.textContent = info ? `${info.title}, ${info.span}` : 'All six acts';
+  };
+
   /** Chooses a pin: the detail shows it and it becomes the one Tab lands on. */
   const select = (id: string, focus: boolean): void => {
     selected = id;
+    // Walking or clicking out of the act on show moves the highlight with the choice.
+    const act = pins.find((p) => p.id === id)?.row.act;
+    if (actShown !== 0 && act !== undefined && act !== actShown) {
+      actShown = act;
+      drawAct();
+    }
     for (const [pid, b] of buttons) {
       b.tabIndex = pid === id ? 0 : -1;
       b.setAttribute('aria-current', pid === id ? 'true' : 'false');
@@ -264,6 +320,13 @@ export function createMissionMap(options: MissionMapOptions): MissionMapHandle {
     drawDetail(pins.find((p) => p.id === id));
     if (focus) buttons.get(id)?.focus();
   };
+
+  function pickAct(act: number): void {
+    actShown = act === actShown ? 0 : act;
+    const id = actShown === 0 ? null : actEntry(options.model(), actShown);
+    if (id) select(id, false);
+    drawAct();
+  }
 
   const refresh = (): void => {
     const model = options.model();
@@ -276,14 +339,20 @@ export function createMissionMap(options: MissionMapOptions): MissionMapHandle {
     for (const old of stage.querySelectorAll('.arc-map__pin')) old.remove();
     for (const p of pins) {
       if (p.led) {
+        const act = p.row.act;
         leaders.append(
           svg(
             doc,
             'line',
-            { x1: p.pin.x, y1: p.pin.y, x2: p.spot.x, y2: p.spot.y },
+            { x1: p.pin.x, y1: p.pin.y, x2: p.spot.x, y2: p.spot.y, 'data-act': act },
             'arc-map__leader',
           ),
-          svg(doc, 'circle', { cx: p.spot.x, cy: p.spot.y, r: 4 }, 'arc-map__spot'),
+          svg(
+            doc,
+            'circle',
+            { cx: p.spot.x, cy: p.spot.y, r: 4, 'data-act': act },
+            'arc-map__spot',
+          ),
         );
       }
       const b = doc.createElement('button');
@@ -293,6 +362,7 @@ export function createMissionMap(options: MissionMapOptions): MissionMapHandle {
       b.dataset['id'] = p.id;
       b.dataset['order'] = String(p.order);
       b.dataset['state'] = p.state;
+      if (p.state === 'finished' && p.row.bestGrade) b.dataset['grade'] = p.row.bestGrade;
       b.style.left = `${p.leftPct}%`;
       b.style.top = `${p.topPct}%`;
       b.textContent = String(p.order);
@@ -312,6 +382,7 @@ export function createMissionMap(options: MissionMapOptions): MissionMapHandle {
       buttons.set(p.id, b);
       stage.append(b);
     }
+    drawAct();
     if (selected) select(selected, hadFocus);
   };
   refresh();

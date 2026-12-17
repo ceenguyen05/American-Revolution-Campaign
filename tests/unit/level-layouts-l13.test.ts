@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { M2 } from '../../src/missions/data/unreleased';
+import { M2 } from '../../src/missions/data';
 import { layoutFor } from '../../src/level/layouts';
 import {
   ANCHORAGE_TERRAIN,
@@ -19,6 +19,7 @@ import {
 } from '../../src/level/layouts/below-deck-m2';
 import { distance, type Point, type SolidBox } from '../../src/level/layout';
 import { LAND_ABOVE_WATER, levelHeightmap } from '../../src/level/terrain';
+import { isWalkable, WalkSurfaces } from '../../src/gameplay/player/walk-surfaces';
 
 function kitTable(): Set<string> {
   const out = new Set<string>();
@@ -101,6 +102,26 @@ describe('M2 ship (map 1)', () => {
     // The deck beyond the stair is at the same height.
     const east = boxes.find((b) => b.x > SHIP.hatch1 && b.hx > 8 && b.y1 === SHIP_DECK)!;
     expect(east.y1).toBeCloseTo(prev, 5);
+  });
+
+  it('leaves the cast in the hold on the hold floor, not on the deck over their heads', () => {
+    const walk = new WalkSurfaces();
+    for (const b of boxes)
+      if (isWalkable(b))
+        walk.add({ x: b.x, z: b.z, hx: b.hx, hz: b.hz, rotY: b.rotY ?? 0, top: b.y1 });
+    const floorAt = (x: number, z: number): number => walk.height(x, z, g.sampleSurface(x, z));
+    const aboard = (M2.actors ?? []).filter((q) => q.spawn.position.x < SHIP.hatch0);
+    expect(aboard.length).toBeGreaterThan(0);
+    for (const a of aboard)
+      expect(floorAt(a.spawn.position.x, a.spawn.position.z), a.id).toBeCloseTo(SHIP_FLOOR, 1);
+    for (const [x, z] of [
+      [-22, 0],
+      [-14, 6.2],
+      [-4, -6.2],
+    ] as const)
+      expect(floorAt(x, z), `floor at ${x},${z}`).toBeLessThan(SHIP_FLOOR + 0.1);
+    // The deck aft of the hatch still carries the crew.
+    expect(floorAt(18, 2)).toBeCloseTo(SHIP_DECK, 5);
   });
 
   it('closes the ship in: sides, ends and no gap a person could walk through', () => {

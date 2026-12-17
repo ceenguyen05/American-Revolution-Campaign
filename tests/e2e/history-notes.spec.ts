@@ -1,8 +1,8 @@
 /**
  * UI-05: the History Notes card.
  *
- * From the mission select, every mission with data has a "History Notes" button (the 21 "In
- * production" rows do not); it opens the card with what happened, what was dramatized and the
+ * From the mission select, every unlocked mission with data has a "History Notes" button (locked
+ * rows do not); it opens the card with what happened, what was dramatized and the
  * sources, straight from the mission data; Esc closes the card and leaves the select where it
  * was. After a mission ends, the outcome screen has the same button: it opens the card, asks the
  * audio for the History Note music, and Esc or Close returns to the outcome screen.
@@ -10,12 +10,14 @@
  * Headless like every other spec (PW_GPU=1 parks the window off-screen).
  */
 import { expect, test, type Page } from '@playwright/test';
+import { M1 } from '../../src/missions/data/m01-the-walk';
+import { M2 } from '../../src/missions/data/m02-below-deck';
+import { M3 } from '../../src/missions/data/m03-road-south';
 import { M10 } from '../../src/missions/data/m10-midnight-ride';
-import { M11 } from '../../src/missions/data/m11-the-green';
-import { M12 } from '../../src/missions/data/m12-bridge-and-road';
 // Type-only: brings in the `window.__title`, `window.__mission` and `window.__game` declarations.
 import type {} from '../../src/app/main-app';
 import type {} from '../../src/app/mission-boot';
+import { pressCampaign } from './campaign-menu';
 
 const QUERY = 'preset=low&renderer=webgl2&skipIntro=1&notice=0';
 
@@ -42,8 +44,7 @@ async function openCampaign(page: Page): Promise<void> {
   );
   await page.getByTestId('title-begin').click();
   await expect(page.getByTestId('title-menu')).toBeVisible();
-  await page.getByTestId('menu-campaign').click();
-  await expect(page.getByTestId('mission-select')).toBeVisible();
+  await pressCampaign(page);
 }
 
 const row = (page: Page, id: string) =>
@@ -66,7 +67,7 @@ async function finish(page: Page, id: string): Promise<void> {
 }
 
 /** The card shows exactly the mission's data: text, dramatized lines and https sources. */
-async function expectCardFor(page: Page, m: typeof M10): Promise<void> {
+async function expectCardFor(page: Page, m: typeof M1): Promise<void> {
   const c = card(page);
   await expect(c).toBeVisible();
   await expect(c.getByRole('heading', { name: 'History Notes' })).toBeVisible();
@@ -129,23 +130,21 @@ test.describe('History Notes from the mission select', () => {
     const errors = watchErrors(page);
     await openCampaign(page);
 
-    // Only an unlocked row has the button: M10 now; M11 and M12 are locked, the 21 rows in
-    // production have none either (the notes name what a mission dramatizes).
-    await expect(row(page, M10.id).getByTestId('mission-notes')).toHaveCount(1);
-    for (const id of [M11.id, M12.id]) {
+    // Only an unlocked row has the button: M1 now; every later mission is locked and has none
+    // (the notes name what a mission dramatizes).
+    await expect(row(page, M1.id).getByTestId('mission-notes')).toHaveCount(1);
+    for (const id of [M2.id, M3.id]) {
       await expect(row(page, id).getByTestId('mission-notes')).toHaveCount(0);
     }
     await expect(page.getByTestId('mission-notes')).toHaveCount(1);
-    await expect(
-      page.locator('[data-state="in-production"]').getByTestId('mission-notes'),
-    ).toHaveCount(0);
+    await expect(page.locator('[data-state="locked"]').getByTestId('mission-notes')).toHaveCount(0);
 
-    // Finishing M10 and M11 unlocks the next rows, and each gets its button.
-    await finish(page, M10.id);
-    await finish(page, M11.id);
+    // Finishing M1 and M2 unlocks the next rows, and each gets its button.
+    await finish(page, M1.id);
+    await finish(page, M2.id);
     await expect(page.getByTestId('mission-notes')).toHaveCount(3);
 
-    for (const m of [M10, M11, M12]) {
+    for (const m of [M1, M2, M3]) {
       const button = row(page, m.id).getByTestId('mission-notes');
       await button.focus();
       await button.click();
@@ -172,11 +171,11 @@ test.describe('History Notes from the mission select', () => {
     page,
   }) => {
     await openCampaign(page);
-    const button = row(page, M10.id).getByTestId('mission-notes');
+    const button = row(page, M1.id).getByTestId('mission-notes');
     await button.click();
     await expect(card(page)).toBeVisible();
     // Focus cycles through the links and Close without leaving the card.
-    const total = M10.historyNotes.sources.length + 1;
+    const total = M1.historyNotes.sources.length + 1;
     for (let i = 0; i < total + 2; i++) {
       await page.keyboard.press('Tab');
       const inside = await page.evaluate(
@@ -196,7 +195,7 @@ test.describe('History Notes from the mission select', () => {
   test('the card follows the caption size setting', async ({ page }) => {
     await openCampaign(page);
     const sizeOf = async (): Promise<number> => {
-      await row(page, M10.id).getByTestId('mission-notes').click();
+      await row(page, M1.id).getByTestId('mission-notes').click();
       const px = await card(page)
         .locator('.arc-hist__text')
         .first()
@@ -219,7 +218,7 @@ test.describe('History Notes from the mission select', () => {
       () => (window as unknown as { __title?: unknown }).__title !== undefined,
     );
     await page.getByTestId('title-begin').click();
-    await page.getByTestId('menu-campaign').click();
+    await pressCampaign(page);
     const large = await sizeOf();
     expect(large).toBeGreaterThan(medium * 1.15);
   });

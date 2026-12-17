@@ -81,12 +81,12 @@ describe('M9 A Teapot Tonight (mission data)', () => {
     expect(A3_OUTFITS).toContain(M9.role.outfit);
   });
 
-  it('is registered for tests and the pending list, not exported to the app (ADR 0014)', () => {
-    expect(UNRELEASED_MISSIONS.map((m) => m.id)).toContain('a3-teapot');
+  it('is exported to the app and no longer pending (ADR 0014)', () => {
+    expect(UNRELEASED_MISSIONS.map((m) => m.id)).not.toContain('a3-teapot');
     const exported = Object.values(indexExports).filter(
       (x): x is MissionDef => typeof x === 'object' && x !== null && 'historyNotes' in x,
     );
-    expect(exported.map((m) => m.id)).not.toContain(M9.id);
+    expect(exported.map((m) => m.id)).toContain(M9.id);
   });
 
   it('adds its names beside the slice lists and never inside them', () => {

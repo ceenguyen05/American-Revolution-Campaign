@@ -46,6 +46,19 @@ function readPoolSpec(id) {
   return spec;
 }
 
+/** The character an outfit is fitted to: the pool's base, or a head that carries its own body (child pools, pool.ownBody). */
+function bodyOf(pid, spec, oid, ospec) {
+  const own = Object.keys(spec.heads).some((h) => h === ospec.character && readCharacterSpec(h).pool?.ownBody);
+  if (ospec.character !== spec.base && !own) throw new Error(`${pid}: outfit ${oid} is fitted to ${ospec.character}, not ${spec.base}`);
+  return ospec.character;
+}
+
+function childScale(hid) {
+  const k = readJson(path.join(ASSETS_SRC, 'work', 'characters', `${hid}.build.json`)).normalizeHips?.k;
+  if (!k) throw new Error(`${hid}: build.json has no normalizeHips factor`);
+  return Math.round((1 / k) * 1e4) / 1e4;
+}
+
 /** Head metadata, node names per LOD and bytes per tier from 70's budget report. */
 function headInfo(hid, base, hair = null) {
   const cspec = readCharacterSpec(hid);
@@ -76,8 +89,8 @@ function headInfo(hid, base, hair = null) {
     ancestry: cspec.pool.ancestry,
     skinTone: cspec.pool.skinTone,
     ageYears: cspec.pool.ageYears,
-    // ART-25: a child head (pool.scale, about 0.74) is worn by a member whose whole model the loader scales by this factor (the adult rig, a shorter body)
-    ...(cspec.pool.scale ? { scale: cspec.pool.scale } : {}),
+    // A child (spec normalizeHips): built with its own body, scaled so its hips match the base; the loader scales the whole member by 1/k
+    ...(cspec.normalizeHips ? { scale: childScale(hid) } : cspec.pool.scale ? { scale: cspec.pool.scale } : {}),
     label: cspec.name,
     bytes,
     tris: Object.fromEntries(budget.lods.map((l) => [String(l.lod), l.tris])),
@@ -103,9 +116,9 @@ function main() {
     const base = spec.base;
     const baseBudget = readJson(path.join(OUT, 'characters', base, `${base}.budget.json`));
     const outfitSpec = readJson(path.join(SPECS_DIR, 'outfits', `${spec.outfit}.json`));
-    if (outfitSpec.character !== base) throw new Error(`${pid}: outfit ${spec.outfit} is fitted to ${outfitSpec.character}, not ${base}`);
-    const outfitBudget = readJson(path.join(OUT, 'outfits', spec.outfit, base, `${spec.outfit}.budget.json`));
-    const outfitGlb = `outfits/${spec.outfit}/${base}/${spec.outfit}.glb`;
+    const body = bodyOf(pid, spec, spec.outfit, outfitSpec);
+    const outfitBudget = readJson(path.join(OUT, 'outfits', spec.outfit, body, `${spec.outfit}.budget.json`));
+    const outfitGlb = `outfits/${spec.outfit}/${body}/${spec.outfit}.glb`;
     const baseGlb = `characters/${base}/${base}.glb`;
 
     // Outfit parts: material names and fabrics (for the colour compensation).
@@ -115,15 +128,15 @@ function main() {
     const outfitInfo = (oid) => {
       if (outfitCache.has(oid)) return outfitCache.get(oid);
       const ospec = readJson(path.join(SPECS_DIR, 'outfits', `${oid}.json`));
-      if (ospec.character !== base) throw new Error(`${pid}: outfit ${oid} is fitted to ${ospec.character}, not ${base}`);
-      const obudget = readJson(path.join(OUT, 'outfits', oid, base, `${oid}.budget.json`));
+      const obody = bodyOf(pid, spec, oid, ospec);
+      const obudget = readJson(path.join(OUT, 'outfits', oid, obody, `${oid}.budget.json`));
       const fab = {};
       for (const g of ospec.garments) fab[g.material ?? g.part] = g.fabric ?? readJson(path.join(SPECS_DIR, 'garments', `${g.id}.json`)).fabric;
       const info = {
         fabricOf: fab,
-        glb: `outfits/${oid}/${base}/${oid}.glb`,
+        glb: `outfits/${oid}/${obody}/${oid}.glb`,
         outfit: {
-          glb: `outfits/${oid}/${base}/${oid}.glb`,
+          glb: `outfits/${oid}/${obody}/${oid}.glb`,
           materials: Object.fromEntries(Object.keys(fab).sort().map((p) => [p, `${oid}_${p}`])),
           lods: Object.fromEntries(obudget.lods.map((l) => [String(l.lod), [...l.nodes].sort()])),
         },

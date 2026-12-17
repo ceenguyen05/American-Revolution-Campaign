@@ -120,6 +120,7 @@ import {
   MORALE,
   RING,
   TROOP,
+  FLINCH_RADIUS,
   enemies,
   fightingSide,
   roleFightingSide,
@@ -155,6 +156,7 @@ import {
 } from './npc-tactics';
 import type { RayCaster } from '../weapons/projectiles';
 import type { FirearmItem } from '../weapons/musket-tuning';
+import { memberCharacter, seedOf, seeded } from './member-character';
 
 const DEG = Math.PI / 180;
 /** Modes moved by npc-tactics.ts. */
@@ -243,6 +245,15 @@ export interface NpcAgentState {
   shots: number;
   /** Hits taken while staying on his feet (an essential man, a wound); the view flinches on a change. */
   hits?: number;
+  /** E-15: comrades struck beside him (the view flinches on a change). */
+  flinch?: number;
+  /**
+   * E-20: seconds left crouched after a ball went by, seconds before he heeds another, and
+   * how many have gone by him. Absent until the first.
+   */
+  duck?: number;
+  duckRest?: number;
+  ducks?: number;
   /** Skirmish, ambush and crowd spot. */
   spot: boolean;
   spotX: number;
@@ -352,6 +363,10 @@ export type NpcEvent =
   /** A group's share still standing changed (in play or by script). */
   | { type: 'strength'; group: string; fraction: number }
   | { type: 'morale'; group: string; morale: Morale }
+  /** E-15: an enemy ball passed close by the player, at its closest point. */
+  | { type: 'nearMiss'; x: number; y: number; z: number; distance: number }
+  /** E-15: an NPC's ball struck the ground, a wall or timber. */
+  | { type: 'strike'; x: number; y: number; z: number }
   /** A man's musket work (a reload stage begun, the cock, a misfire): for the sound of it. */
   | { type: 'handling'; npc: string; what: string; x: number; y: number; z: number }
   | {
@@ -557,21 +572,7 @@ function armsFor(
 }
 
 /** Small string hash for per-group seeds (formation scatter). */
-export function seedOf(id: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < id.length; i++) {
-    h ^= id.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-function seeded(seed: number, n: number): number {
-  let t = (seed + Math.imul(n + 1, 0x9e3779b9)) >>> 0;
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
+export { seedOf };
 
 /**
  * Formation slots for a group's members around its spawn (slots stay fixed; faces and garments come from the pools in looks.ts).
@@ -1011,6 +1012,13 @@ export class NpcWorld implements CombatHost, TacticsHost {
     st.wounded = true;
     if (dies) st.dead = true;
     else st.down = true;
+    // E-15: the men beside him see it.
+    for (const b of this.agents) {
+      if (b === a || b.st.dead || b.st.down || b.st.yielded || enemies(b.fights, a.fights))
+        continue;
+      if (Math.hypot(b.st.x - st.x, b.st.z - st.z) <= FLINCH_RADIUS)
+        b.st.flinch = (b.st.flinch ?? 0) + 1;
+    }
     this.emit({
       type: dies ? 'died' : 'downed',
       npc: a.id,
@@ -1949,8 +1957,6 @@ export class NpcWorld implements CombatHost, TacticsHost {
     };
     this.units.set(g.id, unit);
     if (g.formation === 'ring') this.hasRings = true;
-    const pool = g.characters !== undefined && g.characters.length > 0 ? g.characters : null;
-    const poolSeed = seedOf(g.id);
     slots.forEach((p, i) => {
       const a = this.makeAgent({
         id: `${g.id}#${i}`,
@@ -1960,10 +1966,8 @@ export class NpcWorld implements CombatHost, TacticsHost {
         by: g.id,
         side: g.side,
         camp: g.camp,
-        // E-21b: a pool gives each man one look from a seeded draw (same every run).
-        character: pool
-          ? (pool[Math.floor(seeded(poolSeed, i + 211) * pool.length)] as string)
-          : g.character,
+        // E-21b: a mixed group gives each man one character from a seeded draw.
+        character: memberCharacter(g, i),
         mounted: g.mount !== undefined,
         lantern: carriesLantern && i === 0,
         x: p.x,

@@ -68,12 +68,12 @@ describe('M24 Evacuation Day (mission data)', () => {
     expect(conditions).not.toContain('playerDead');
   });
 
-  it('is registered for tests and the pending list, not exported to the app (ADR 0014)', () => {
-    expect(UNRELEASED_MISSIONS.map((m) => m.id)).toContain('a6-evacuation');
+  it('is exported to the app and no longer pending (ADR 0014)', () => {
+    expect(UNRELEASED_MISSIONS.map((m) => m.id)).not.toContain('a6-evacuation');
     const exported = Object.values(indexExports).filter(
       (x): x is MissionDef => typeof x === 'object' && x !== null && 'historyNotes' in x,
     );
-    expect(exported.map((m) => m.id)).not.toContain(M24.id);
+    expect(exported.map((m) => m.id)).toContain(M24.id);
   });
 
   it('adds its names beside the slice lists and never inside them', () => {

@@ -1,8 +1,7 @@
 /**
  * L-47: the missions that start near a map edge, on Medium and High (the edge haze in sky.ts now
  * fades in between 25 m and 90 m from the camera instead of fogging everything near the edge).
- * Opt-in: `EDGE_HAZE=1 [PW_GPU=1]`, on a build that carries every mission (the all-missions scratch
- * build, served on 4280). For each start within 160 m of an edge it keeps two shots per preset in
+ * Opt-in: `EDGE_HAZE=1 [PW_GPU=1]`. For each start within 160 m of an edge it keeps two shots per preset in
  * docs/qa/edge-haze/: at the spawn heading and turned to face the nearest edge. The test fails only
  * on a page error; the pictures are for the eye.
  */
@@ -50,7 +49,7 @@ async function settle(page: Page): Promise<void> {
 }
 
 test.describe('map-edge starts on Medium and High', () => {
-  test.skip(!ON, 'opt-in: EDGE_HAZE=1 with a build that carries every mission');
+  test.skip(!ON, 'opt-in: EDGE_HAZE=1');
   test.use({ viewport: { width: 1280, height: 720 } });
   mkdirSync(OUT, { recursive: true });
 

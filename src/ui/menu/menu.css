@@ -202,3 +202,26 @@
     grid-column: 1 / -1;
   }
 }
+
+/* The select's header switch and the map's host box. */
+.arc-sel__views {
+  display: flex;
+  gap: 0.4em;
+  margin: 0 1em 0 auto;
+}
+.arc-sel__view[aria-pressed='true'] {
+  background: rgba(139, 30, 30, 0.82);
+  border-color: #d9b665;
+}
+.arc-sel__map {
+  overflow: hidden;
+  padding: 1.2vh 0.5rem 1.4vh;
+}
+.arc-sel__scroll[hidden] {
+  display: none;
+}
+.arc-sel__mapnote {
+  margin: 2em 0 0;
+  text-align: center;
+  color: #f3ead3;
+}

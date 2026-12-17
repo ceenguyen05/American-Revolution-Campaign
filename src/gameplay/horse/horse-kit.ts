@@ -13,14 +13,20 @@
  * Coat: the shipped glb is one white-base material with the bay in COLOR_0 (no textures). A glb with
  * coat maps loads them through the real KTX2 reader of the running renderer (`setPackRenderer`,
  * registered by the render system; tier capped at 1K), and `horse.kit.json` may list coat variants
- * (`coatMaps`: variant id to a texture path in the same pack). With no renderer registered (unit tests,
- * a build with no renderer yet) the loader runs with a stub reader: any texture fails, the material
- * keeps its vertex colours and the horse still draws.
+ * (`coatMaps`: variant id to a texture path in the same pack). In a page the load waits for the renderer
+ * (the test scene builds its horse before the render system starts); without a page (unit tests) the
+ * loader runs with a stub reader: any texture fails and the horse still draws.
  */
 import type { Object3D, Texture } from 'three/webgpu';
 import { getPackLoader, type PackLoader } from '../../core/assets/pack-loader';
 import { log } from '../../core/log';
-import { loadPackGltf, loadPackTextures, packRenderer, type KtxLike } from '../../render/pack-gltf';
+import {
+  loadPackGltf,
+  loadPackTextures,
+  packRenderer,
+  whenPackRenderer,
+  type KtxLike,
+} from '../../render/pack-gltf';
 
 export const HORSE_GLB = 'horse/horse.glb';
 export const HORSE_KIT_JSON = 'horse/horse.kit.json';
@@ -157,7 +163,9 @@ export function requestHorseKit(packs: PackLoader = getPackLoader()): Promise<Ho
         return null;
       }
       const pack = packs.packFor(HORSE_KIT_JSON)!;
-      const reg = packRenderer();
+      // Loading without the renderer would lose the coat for the whole session.
+      const reg =
+        packRenderer() ?? (typeof document === 'undefined' ? null : await whenPackRenderer());
       const [json, gltf] = await Promise.all([
         packs.json<unknown>(pack, HORSE_KIT_JSON),
         loadPackGltf(

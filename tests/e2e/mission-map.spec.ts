@@ -9,6 +9,7 @@
 import { expect, test, type Page } from '@playwright/test';
 // Type-only: brings in the `window.__title` declaration.
 import type {} from '../../src/app/main-app';
+import { pressCampaign } from './campaign-menu';
 
 const TITLE = 'preset=low&renderer=webgl2&skipIntro=1&notice=0&audio=0';
 const SIZES = [
@@ -28,8 +29,7 @@ async function openSelect(page: Page): Promise<string[]> {
   await page.waitForFunction(() => window.__title !== undefined, null, { timeout: 60_000 });
   await page.getByTestId('title-begin').click();
   await expect(page.getByTestId('title-menu')).toBeVisible();
-  await page.getByTestId('menu-campaign').click();
-  await expect(page.getByTestId('mission-select')).toBeVisible();
+  await pressCampaign(page);
   return errors;
 }
 
@@ -41,6 +41,77 @@ const focusedPin = (page: Page): Promise<string | null> =>
     return el?.dataset['testid'] === 'map-pin' ? (el.dataset['order'] ?? null) : null;
   });
 
+test('the map is fetched only when its view is opened', async ({ page }) => {
+  const fetched: string[] = [];
+  page.on('request', (r) => {
+    if (/\/assets\/map-view[^/]*\.(js|css)$/.test(r.url())) fetched.push(r.url());
+  });
+  await openSelect(page);
+  await expect(page.getByTestId('mission-row')).toHaveCount(24);
+  expect(fetched, 'nothing of the map on the title or the timeline').toEqual([]);
+  await page.getByTestId('select-view-map').click();
+  await expect(page.getByTestId('mission-map')).toBeVisible();
+  expect(fetched.filter((u) => u.endsWith('.js'))).toHaveLength(1);
+});
+
+test('finished missions show their grade, and the acts can be picked out', async ({ page }) => {
+  // Two missions already passed, one of them with a grade.
+  await page.addInitScript(() => {
+    const done = { completed: true, outcomesDiscovered: ['x'] };
+    sessionStorage.setItem(
+      'arc.progress.v1',
+      JSON.stringify({
+        missions: { 'a1-the-walk': { ...done, bestGrade: 'A' }, 'a1-below-deck': done },
+      }),
+    );
+  });
+  const errors = await openSelect(page);
+  await page.getByTestId('select-view-map').click();
+  await expect(page.getByTestId('mission-map')).toBeVisible();
+
+  const badge = (n: number) =>
+    pin(page, n).evaluate((el) => getComputedStyle(el, '::after').content);
+  await expect(pin(page, 1)).toHaveAttribute('data-state', 'finished');
+  await expect(pin(page, 1)).toHaveAttribute('data-grade', 'A');
+  await expect(pin(page, 1)).toHaveAttribute('aria-label', /finished, best grade A$/);
+  expect(await badge(1)).toBe('"A"');
+  expect(await badge(2)).not.toBe('"A"');
+  await expect(pin(page, 2)).toHaveAttribute('data-state', 'finished');
+  await expect(pin(page, 2)).not.toHaveAttribute('data-grade');
+  await expect(pin(page, 3)).toHaveAttribute('data-state', 'available');
+  await page.screenshot({
+    path: 'docs/qa/ui/1280x720/e2e-mission-map-progress.jpg',
+    type: 'jpeg',
+    quality: 70,
+  });
+
+  // Act buttons: IV fades the other acts and opens its first mission; All clears it.
+  const act = (n: number) => page.locator(`[data-testid="map-act"][data-act="${n}"]`);
+  const dimmed = page.locator('.arc-map__pin--dim');
+  await act(4).click();
+  await expect(act(4)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('map-act-name')).toContainText("Heard 'Round the World");
+  await expect(dimmed).toHaveCount(19);
+  await expect(page.getByTestId('map-detail-title')).toHaveText('The Midnight Ride');
+  await page.screenshot({
+    path: 'docs/qa/ui/1280x720/e2e-mission-map-act.jpg',
+    type: 'jpeg',
+    quality: 70,
+  });
+  // The keyboard works them too, and walking out of the act moves the highlight.
+  await act(2).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('map-act-name')).toContainText('French and Indian War');
+  await expect(pin(page, 4)).toHaveAttribute('aria-current', 'true');
+  await pin(page, 6).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(act(3)).toHaveAttribute('aria-pressed', 'true');
+  await act(0).click();
+  await expect(dimmed).toHaveCount(0);
+  await expect(page.getByTestId('map-act-name')).toHaveText('All six acts');
+  expect(errors).toEqual([]);
+});
+
 test('the choice of view is remembered, and the timeline is still there', async ({ page }) => {
   await openSelect(page);
   await expect(page.getByTestId('mission-row')).toHaveCount(24);
@@ -51,6 +122,8 @@ test('the choice of view is remembered, and the timeline is still there', async 
   await page.getByTestId('select-back').click();
   await page.getByTestId('menu-campaign').click();
   await expect(page.getByTestId('mission-map')).toBeVisible();
+  // The map arrives a moment after the select opens; focus still ends on the next mission's pin.
+  await expect.poll(() => focusedPin(page)).toBe('1');
   await page.getByTestId('select-view-timeline').click();
   await expect(page.getByTestId('mission-row').first()).toBeVisible();
   await expect(page.getByTestId('mission-map')).toBeHidden();
@@ -60,21 +133,21 @@ for (const size of SIZES) {
   test.describe(`${size.width}x${size.height}`, () => {
     test.use({ viewport: size });
 
-    test('slice open, the rest In production; pins are clear targets inside the drawing', async ({
+    test('the first mission open, the rest locked; pins are clear targets inside the drawing', async ({
       page,
     }) => {
       const errors = await openSelect(page);
       await page.getByTestId('select-view-map').click();
       await expect(page.getByTestId('mission-map')).toBeVisible();
       await expect(page.getByTestId('map-pin')).toHaveCount(24);
-      await expect(pin(page, 10)).toHaveAttribute('data-state', 'available');
-      await expect(pin(page, 11)).toHaveAttribute('data-state', 'locked');
-      await expect(pin(page, 12)).toHaveAttribute('data-state', 'locked');
+      await expect(pin(page, 1)).toHaveAttribute('data-state', 'available');
+      await expect(pin(page, 2)).toHaveAttribute('data-state', 'locked');
+      await expect(page.locator('[data-testid="map-pin"][data-state="locked"]')).toHaveCount(23);
       await expect(page.locator('[data-testid="map-pin"][data-state="in-production"]')).toHaveCount(
-        21,
+        0,
       );
       // It opens on the mission Continue would start, with Play ready.
-      await expect(page.getByTestId('map-detail-title')).toHaveText('The Midnight Ride');
+      await expect(page.getByTestId('map-detail-title')).toHaveText('The Walk');
       await expect(page.getByTestId('mission-play')).toBeVisible();
 
       const geo = await page.evaluate(() => {
@@ -132,23 +205,23 @@ for (const size of SIZES) {
       // Only the chosen pin is in the Tab order.
       const tabbable = await page.locator('[data-testid="map-pin"][tabindex="0"]').count();
       expect(tabbable).toBe(1);
-      await pin(page, 10).focus();
+      await pin(page, 1).focus();
       await page.keyboard.press('ArrowRight');
-      expect(await focusedPin(page)).toBe('11');
-      await expect(page.getByTestId('map-detail-title')).toHaveText('The Green');
-      await expect(page.getByTestId('mission-status')).toContainText('Finish The Midnight Ride');
+      expect(await focusedPin(page)).toBe('2');
+      await expect(page.getByTestId('map-detail-title')).toHaveText('Eight Weeks Below Deck');
+      await expect(page.getByTestId('mission-status')).toContainText('Finish The Walk');
       await expect(page.getByTestId('mission-play')).toHaveCount(0);
 
       await page.keyboard.press('End');
       expect(await focusedPin(page)).toBe('24');
-      await expect(page.getByTestId('mission-status')).toHaveText('In production');
+      await expect(page.getByTestId('mission-status')).toContainText('Finish ');
       await page.keyboard.press('Home');
       expect(await focusedPin(page)).toBe('1');
       await page.keyboard.press('ArrowDown');
       expect(await focusedPin(page)).toBe('2');
 
       // Back to the open mission: Tab leaves the pins for the Play button.
-      await pin(page, 10).focus();
+      await pin(page, 1).focus();
       await page.keyboard.press('Tab');
       const next = await page.evaluate(
         () => (document.activeElement as HTMLElement | null)?.dataset['testid'] ?? null,
@@ -158,7 +231,7 @@ for (const size of SIZES) {
 
       // A click selects too.
       await pin(page, 13).click();
-      await expect(page.getByTestId('map-detail-title')).toHaveText('Breed’s Hill');
+      await expect(page.getByTestId('map-detail-title')).toHaveText(/^Breed.s Hill$/);
     });
   });
 }

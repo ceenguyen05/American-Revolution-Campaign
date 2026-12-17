@@ -102,8 +102,8 @@ export interface TitleShipOptions {
   fps?: number;
   /** Gives up (null) when the ship has not loaded in this many ms. Default 40000. */
   timeoutMs?: number;
-  /** True for a calm sea (reduced motion). */
-  calm?: boolean;
+  /** True for a calm sea (reduced motion). Asked every frame, so the setting takes at once. */
+  calm?: () => boolean;
 }
 
 export interface TitleShipHandle {
@@ -268,7 +268,9 @@ export async function startTitleShip(options: TitleShipOptions): Promise<TitleSh
       cleanup.push(() => window.removeEventListener('resize', fit));
 
       const draw = (seconds: number): void => {
-        const p = shipPose(seconds, options.calm === true);
+        const still = options.calm?.() === true;
+        if (still) seconds = 0;
+        const p = shipPose(seconds, still);
         pivot.rotation.y = TITLE_SHIP.heading + p.yaw;
         rig.position.y = p.y;
         rig.rotation.set(p.roll, 0, p.pitch);

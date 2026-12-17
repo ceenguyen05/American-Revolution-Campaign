@@ -40,7 +40,7 @@ async function stubWait(page: Page, mode: 'hold' | 'never' | 'reject'): Promise<
 function watchErrors(page: Page): string[] {
   const logged: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error') logged.push(m.text());
+    if (m.type() === 'error' || m.type() === 'warning') logged.push(m.text());
   });
   return logged;
 }

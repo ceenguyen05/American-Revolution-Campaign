@@ -91,12 +91,12 @@ describe('M18 The Winter Camp (mission data)', () => {
     expect(switches).toEqual(['seg-laundress', 'main']);
   });
 
-  it('is registered for tests and the pending list, not exported to the app (ADR 0014)', () => {
-    expect(UNRELEASED_MISSIONS.map((m) => m.id)).toContain('a5-valley-forge');
+  it('is exported to the app and no longer pending (ADR 0014)', () => {
+    expect(UNRELEASED_MISSIONS.map((m) => m.id)).not.toContain('a5-valley-forge');
     const exported = Object.values(indexExports).filter(
       (x): x is MissionDef => typeof x === 'object' && x !== null && 'historyNotes' in x,
     );
-    expect(exported.map((m) => m.id)).not.toContain(M18.id);
+    expect(exported.map((m) => m.id)).toContain(M18.id);
   });
 
   it('adds four sound names beside the slice lists and plays each one', () => {

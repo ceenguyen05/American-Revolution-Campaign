@@ -277,6 +277,64 @@ export const BODY = {
 /** NPC balls: flight capped to what matters past the farthest target (row 33). */
 export const NPC_BALLS = { maxBalls: 128, maxRange: 320, maxFlightSeconds: 1.4 } as const;
 
+/** E-15: a ball passing close to the player (the flinch and the crack of it). */
+export const NEAR_MISS = {
+  /** Closest approach to the player's head that counts, m. */
+  radius: 2,
+  /** A ball must have flown this far first (a friend's muzzle beside you is not a miss), m. */
+  minFlight: 5,
+  /** At most one in this many seconds, so a volley is one flinch and not twenty. */
+  cooldown: 0.25,
+} as const;
+
+/** E-15: a comrade struck this close makes a man flinch, m. */
+export const FLINCH_RADIUS = 3;
+
+/** E-20: a man ducks when an enemy ball cracks past him: he crouches and stops what he is doing. */
+export const DUCK = {
+  /** Closest approach to his head that counts, m. */
+  radius: 1.2,
+  /** A ball must have flown this far first, m. */
+  minFlight: 5,
+  /** He stays down this long, plus up to `jitter`, s. */
+  seconds: 0.6,
+  jitter: 0.5,
+  /** After one ball has gone by he heeds no other for this long, s. */
+  rest: 6,
+  /** Chance he goes down: the drilled stand up to it better. */
+  chance: {
+    regular: 0.35,
+    continental: 0.45,
+    militia: 0.65,
+    rifle: 0.55,
+    unarmed: 0.9,
+  } as Readonly<Record<Troop, number>>,
+} as const;
+
+/** E-15: skirmishers and men lying in wait look for a spot they can fire over. */
+export const COVER = {
+  /** Spots tried before the first one is taken as it is. */
+  tries: 6,
+  /** Only against an enemy inside this distance, m. */
+  maxThreat: 150,
+  /** With none in sight, fire is expected from this far ahead of the way the unit faces, m. */
+  expected: 60,
+  /** Men ordered together pick their spots over this many steps (the rays are spread). */
+  stagger: 8,
+  /** Eye height of the threat, and the kneeling man's muzzle and chest, over the ground, m. */
+  threatEye: 1.5,
+  muzzle: 0.95,
+  chest: 0.75,
+} as const;
+
+/** E-15: how broken men scatter instead of running in ranks. */
+export const ROUT = {
+  /** Most a man's line of flight leans off straight away from the enemy, radians. */
+  scatter: 0.5,
+  /** The fastest man outruns the running pace by this share (none is slower). */
+  pace: 0.25,
+} as const;
+
 /**
  * Arms by character when the data gives no loadout (actors have none). Officers, drummers,
  * sergeants with halberds and civilians are unarmed unless `npc.troop` says otherwise.

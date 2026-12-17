@@ -34,6 +34,7 @@ import { SkyDome } from './sky-dome';
 import { azElToDir, decodeStars, type Look } from './sky-data';
 import { loadSkySource, loadSkyTextures } from './sources';
 import { PrecipLayer } from './weather-layer';
+import { disposeGraph } from '../dispose-graph';
 import { stepShelter } from './shelter-fade';
 import {
   SOUND_SPEED,
@@ -184,7 +185,8 @@ export async function attachEnvironment(
   const group = new Group();
   group.name = 'environment';
   render.scene.add(group);
-  disposers.push(() => group.removeFromParent());
+  // disposeGraph, not removeFromParent: the renderer keeps a render object per placed mesh (E-21).
+  disposers.push(() => disposeGraph(group));
 
   // --- kits (small JSON tables; the glbs load when something is placed) ---------------
   const kits = options.kits === false ? null : await loadKits(packs);

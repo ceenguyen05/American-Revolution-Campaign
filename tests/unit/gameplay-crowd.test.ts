@@ -993,6 +993,25 @@ describe('the dressed crowd', () => {
     expect(Math.abs(ch.model.rotation.x)).toBeLessThanOrEqual(Math.PI / 2);
   });
 
+  it('a man dressed after a casualty beside him does not flinch for it; the next one still does', async () => {
+    const { world, crowd, added } = setup(8);
+    await settle();
+    const men = world.agents.filter((a) => a.group === 'g-militia-line');
+    const a = men[1]!;
+    world.hitAgent(men[0]!, 'test', true);
+    expect(a.st.flinch).toBe(1);
+    crowd.sync(world, 0, { x: 0, z: 20 });
+    crowd.sync(world, 0, { x: 0, z: 20 });
+    const ch = crowd.character(a.id)!;
+    const flinch = vi.spyOn(ch.life!, 'flinch');
+    const { driver } = added.find((x) => x.ch === ch)!;
+    driver(ch, DT);
+    expect(flinch).not.toHaveBeenCalled();
+    world.hitAgent(men[2]!, 'test', true);
+    driver(ch, DT);
+    expect(flinch).toHaveBeenCalledTimes(1);
+  });
+
   it('governs detail by rank: the budget sets the floors, nearest first', async () => {
     const { world, crowd } = setup(30, { fullRig: 5, midLod: 10, shadows: 7 });
     await settle();
@@ -1027,6 +1046,13 @@ describe('the dressed crowd', () => {
     crowd.sync(world, 0, { x: 0, z: 20 });
     const a = world.agents.find((x) => x.group === 'g-militia-line')!;
     const ch = crowd.character(a.id)!;
+    // As made (at far detail), before any change of detail: already clothed.
+    expect(
+      ch.parts
+        .filter((p) => p.mesh.visible)
+        .map((p) => p.part)
+        .sort(),
+    ).toEqual(['body', 'cloth']);
     ch.setLod(2);
     const visible = ch.parts.filter((p) => p.mesh.visible).map((p) => p.mesh.name);
     expect(visible.some((n) => n.endsWith('_cloth'))).toBe(true);
@@ -1037,6 +1063,23 @@ describe('the dressed crowd', () => {
     const bare = new AnimatedCharacter(baseAsset(), { footIk: false });
     bare.setLod(2);
     expect(bare.parts.filter((p) => p.mesh.visible).every((p) => p.part === 'body')).toBe(true);
+  });
+
+  it('a dropped man lets the renderer go of every mesh (E-21)', async () => {
+    const { world, crowd } = setup(3);
+    await settle();
+    crowd.sync(world, 0, { x: 0, z: 20 });
+    const a = world.agents.find((x) => x.group === 'g-militia-line')!;
+    const ch = crowd.character(a.id)!;
+    const told = new Set<unknown>();
+    for (const p of ch.parts) p.mesh.addEventListener('dispose', () => told.add(p.mesh));
+    expect(ch.parts.length).toBeGreaterThan(0);
+    ch.dispose();
+    expect(told.size).toBe(ch.parts.length);
+    // Geometry and materials are shared with the asset: they stay usable.
+    expect(ch.parts.every((p) => p.mesh.geometry.getAttribute('position') !== undefined)).toBe(
+      true,
+    );
   });
 
   it('removes a despawned group and re-dresses men the world rebuilt', async () => {

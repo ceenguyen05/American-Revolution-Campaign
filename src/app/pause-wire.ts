@@ -12,13 +12,20 @@
  * Resume undoes it and asks for the pointer again (the click on Resume is the gesture; a
  * browser may still refuse right after Esc, and then the next click on the game locks it).
  *
- * Not opened: before the mission runs, while a choice card is open (the card owns Esc and
- * the cursor) and after the mission ended (the outcome screen is up).
+ * A choice card can be paused too (L-51): its timer holds, its number keys are ignored while
+ * the menu is up, and Resume leaves the pointer free for the card.
+ *
+ * Not opened: before the mission runs and after the mission ended (the outcome screen is up).
  */
 import type { Engine } from '../core/engine';
 import { createPauseMenu, type ObjectiveLike, type PauseMenuHandle } from '../ui/pause';
 import type { PauseMenuOptions } from '../ui/pause/pause-view';
-import type { ControlsControl, GraphicsControl, SettingsController } from '../ui/settings';
+import type {
+  ControlsControl,
+  DifficultyControl,
+  GraphicsControl,
+  SettingsController,
+} from '../ui/settings';
 import type { FrontContext } from '../ui/front';
 import type { BindingTable } from '../ui/front/text-utils';
 
@@ -33,6 +40,7 @@ export interface PauseWireOptions {
   root: HTMLElement;
   settings: SettingsController;
   graphics?: GraphicsControl | null;
+  difficulty?: DifficultyControl | null;
   clearDownloaded?: () => Promise<number>;
   /** Key rebinding for Settings > Controls (UI-09). */
   controls?: ControlsControl | null;
@@ -83,6 +91,7 @@ export function attachPause(options: PauseWireOptions): PauseWire {
     doc,
     settings: options.settings,
     graphics: options.graphics ?? null,
+    difficulty: options.difficulty ?? null,
     controls: options.controls ?? null,
     ...(options.clearDownloaded ? { clearDownloaded: options.clearDownloaded } : {}),
     ...(options.subtitle ? { subtitle: options.subtitle } : {}),
@@ -105,6 +114,8 @@ export function attachPause(options: PauseWireOptions): PauseWire {
     onClose: () => {
       engine.controls.set(PAUSE_LOCK, null);
       engine.setPaused(false);
+      // A card still waiting for its answer keeps the cursor.
+      if (choiceWaiting()) return;
       const canvas = root.querySelector('canvas');
       if (canvas && 'requestPointerLock' in canvas) {
         try {
@@ -120,13 +131,12 @@ export function attachPause(options: PauseWireOptions): PauseWire {
     ...(options.hasCheckpoint ? { hasCheckpoint: options.hasCheckpoint } : {}),
   });
 
-  const canOpen = (): boolean =>
-    !menu.isOpen() && phase() === 'play' && !options.choiceOpen() && !isChoiceActive();
+  const canOpen = (): boolean => !menu.isOpen() && phase() === 'play';
 
-  const isChoiceActive = (): boolean => {
+  function choiceWaiting(): boolean {
     const s = engine.command('mission.summary') as { choice?: string | null } | null | undefined;
-    return !!s?.choice;
-  };
+    return options.choiceOpen() || !!s?.choice;
+  }
 
   const open = (): boolean => {
     if (!canOpen()) return false;

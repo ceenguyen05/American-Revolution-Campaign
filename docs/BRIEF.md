@@ -14,7 +14,7 @@ You are the **Lead Architect** for this project. You have full creative and tech
 | Price / cost | **The whole game is free.** Free to play: no ads, no purchases, no accounts. Build it with **free tools and assets only**: no paid AI keys, paid asset stores or paid services. Hosting must stay at **$0/month** (see §9) |
 | Violence | **Mature / realistic**: blood, wounds, brutal melee and cannon effects. Add a "Blood & Gore" toggle in Settings (default **on**) and a content notice on first launch. The player's horse can be shot down: shown briefly, counts as a loss (ADR 0016) |
 | Realism | **Accurate but game-paced**: real events, people and uniforms, with faster reloads and compressed travel. Dramatized moments are flagged in History Notes |
-| Platform | **Desktop/laptop only** (keyboard+mouse and gamepad). No mobile/touch |
+| Platform | **Desktop/laptop only** (keyboard and mouse; gamepad dropped by user decision 2026-12-17). No mobile/touch |
 | Performance baseline | My dev laptop is **Windows, Intel Core i7, integrated graphics, no dedicated GPU**. The game **must run on weak integrated-GPU laptops** (Low preset, WebGL2 fallback) and **scale up automatically** on stronger GPUs/CPUs (WebGPU, higher presets). Test on Low every time |
 | Dev machine | Windows (use PowerShell commands). No CUDA, so **skip local image→3D generation**. Blender runs on the CPU |
 | AI media | **No paid keys.** Use OpenGame's no-key modes (procedural sprites, Web Audio music) plus CC0/free assets (Poly Haven, ambientCG, Freesound CC0, MPFB2, Mixamo, open-source models) |
@@ -288,15 +288,15 @@ A cinematic **title screen** for **American Revolution: Campaign**:
 - **Main menu buttons:**
   - **Continue** (only if a save exists): resumes a mission left partway at its last checkpoint, otherwise opens the last unlocked mission (ADR 0016)
   - **Play / Campaign**: opens the **mission select** screen, a timeline grouped by Act (an illustrated period map replaces it in Polish, ADR 0014). Each mission shows its title, date, place, role, lock state, best grade, outcomes discovered, and Play/Replay. Before a mission: a briefing screen and male/female pick where allowed
-  - **Settings**: Graphics (preset, resolution scale, shadows, vegetation density, post FX, FPS cap, WebGPU/WebGL), Audio (master/music/SFX/ambient), Controls (mouse sensitivity, invert Y, remappable keys, gamepad), Gameplay (difficulty, choice timer on/off/length (default 15 s), HUD elements, crosshair, **Blood & Gore** on/off (default on)), Captions/Accessibility (caption size, background opacity, speaker colors, colorblind modes, reduce motion/camera shake)
-  - **How to Play**: controls diagram (keyboard/mouse and gamepad), and short illustrated pages on movement, horses, musket loading, the choice system, objectives, grades and pass/fail
+  - **Settings**: Graphics (preset, resolution scale, shadows, vegetation density, post FX, FPS cap, WebGPU/WebGL), Audio (master/music/SFX/ambient), Controls (mouse sensitivity, invert Y, remappable keys), Gameplay (difficulty, choice timer on/off/length (default 15 s), HUD elements, crosshair, **Blood & Gore** on/off (default on)), Captions/Accessibility (caption size, background opacity, speaker colors, colorblind modes, reduce motion/camera shake)
+  - **How to Play**: controls diagram (keyboard and mouse), and short illustrated pages on movement, horses, musket loading, the choice system, objectives, grades and pass/fail
   - **About**: what the game is, its historical-accuracy approach, a note on respectful depiction, and a short list of sources
   - **Credits**: the game's creator (ask me what name to show), then every third-party asset/library and its license, generated from `CREDITS.md`. **No mention of AI, Claude, or Anthropic.**
 - **Version footer:** `v1.0.0` in a corner of the title screen (from `package.json`).
   - **Codex / History** (unlocks as you play): people, events, uniforms and weapons from the research docs
   - **Quit / Exit fullscreen**, as appropriate for a browser
 - **Also needed:** a loading screen with a progress bar and rotating historical facts; an in-game **pause menu** (Resume, Restart Mission, Objectives, Settings, How to Play, Quit to Title); a mission complete/failed screen (grade, stats, choices made and their effects, History Notes, Retry/Next); a "your browser/GPU isn't supported" fallback screen; a first-launch graphics auto-detect with a recommended preset; and a fullscreen + pointer-lock prompt.
-- **Style:** parchment, ink, wax seals, Caslon-style serif type, and a subtle flag/drum motif, with smooth transitions. Full keyboard, mouse and gamepad navigation.
+- **Style:** parchment, ink, wax seals, Caslon-style serif type, and a subtle flag/drum motif, with smooth transitions. Full keyboard and mouse navigation.
 
 ---
 

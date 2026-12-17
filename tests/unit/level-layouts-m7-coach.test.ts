@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { M7 } from '../../src/missions/data/unreleased';
+import { M7 } from '../../src/missions/data';
 import { DISTRIBUTOR_SUMMER, DISTRIBUTOR_WINTER } from '../../src/level/layouts/distributor-m7';
 
 /** Bounding box of the coach house model, from the newest Lexington pack kit. */

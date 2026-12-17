@@ -100,6 +100,8 @@ export const FRONTIER_M1: LevelLayout = {
   packs: ['set-03-frontier', 'set-11-props', 'set-08-saratoga'],
   relief: 0.2,
   seed: 'terrain-frontier-m1',
+  // A summer morning in the woods.
+  beds: [{ sound: 'snd-woods-day' }],
 
   // The ravine: a chain of 28 overlapping pits (r 60, spaced 30 m) along the creek line x = -40 sums to a
   // uniform 11 m drop between rims at x = -100 and 20, with no water surface and no step at the rim.
@@ -227,11 +229,11 @@ export const FRONTIER_M1: LevelLayout = {
       prompt: 'Look at the south side of the road',
     } satisfies PropPlacement,
     // The camp: cooking fires and parked wagons (15 in the script: 7 here, 8 at the rim park).
-    { kind: 'brazier', x: 246, z: -6 },
-    { kind: 'brazier', x: 270, z: -10 },
-    { kind: 'brazier', x: 278, z: 22 },
-    { kind: 'brazier', x: 240, z: 30 },
-    { kind: 'brazier', x: 262, z: 40 },
+    { kind: 'fire', x: 246, z: -6 },
+    { kind: 'fire', x: 270, z: -10 },
+    { kind: 'fire', x: 278, z: 22 },
+    { kind: 'fire', x: 240, z: 30 },
+    { kind: 'fire', x: 262, z: 40 },
     { kind: 'cart', x: 232, z: -20, rotY: 1.4 },
     { kind: 'cart', x: 288, z: -18, rotY: 1.7 },
     { kind: 'cart', x: 290, z: 34, rotY: 1.5 },

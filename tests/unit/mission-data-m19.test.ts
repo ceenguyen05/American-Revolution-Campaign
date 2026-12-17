@@ -97,12 +97,12 @@ describe('M19 The Hottest Day (mission data)', () => {
       expect(line.text, line.text).not.toMatch(/\b(sir|miss|madam|lad|lass|boy|girl)\b/i);
   });
 
-  it('is registered for tests and the pending list, not exported to the app (ADR 0014)', () => {
-    expect(UNRELEASED_MISSIONS.map((m) => m.id)).toContain('a5-monmouth');
+  it('is exported to the app and no longer pending (ADR 0014)', () => {
+    expect(UNRELEASED_MISSIONS.map((m) => m.id)).not.toContain('a5-monmouth');
     const exported = Object.values(indexExports).filter(
       (x): x is MissionDef => typeof x === 'object' && x !== null && 'historyNotes' in x,
     );
-    expect(exported.map((m) => m.id)).not.toContain(M19.id);
+    expect(exported.map((m) => m.id)).toContain(M19.id);
   });
 
   it('adds five sound names beside the slice lists, plays each, and uses no music', () => {

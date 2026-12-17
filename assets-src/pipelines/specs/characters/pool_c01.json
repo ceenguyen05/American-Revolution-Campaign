@@ -1,5 +1,5 @@
 {
-  "$comment": "ART-25 child pool head (civilian-boy); see pool_m01.json for how pool heads inherit hero_m. Cloned from pool_m04, age macro lowered, worn on the adult rig scaled by pool.scale. Art pass 2026-12-16: head-scale targets (+0.7 on all three axes) give the child proportions a large head on the 0.74-scaled adult rig.",
+  "$comment": "Child body and head (civilian-boy), art round 5: a boy of about 9 built with his own body (MPFB age 0.15), not an adult rig scaled down. normalizeHips scales it so the hips sit at hero_m height, which keeps the adult clips and engine exact; the pool manifest carries scale 1/k back to the real size. Outfit child-farmer is fitted to this character, so neck and hands match the head.",
   "extends": "hero_m",
   "id": "pool_c01",
   "budgetTier": "pool",
@@ -21,18 +21,7 @@
     "nose-point-up": 0.3,
     "l-cheek-volume-incr": 0.3,
     "r-cheek-volume-incr": 0.3,
-    "chin-prominent-decr": 0.3,
-    "head-scale-vert-incr": 0.7,
-    "head-scale-horiz-incr": 0.7,
-    "head-scale-depth-incr": 0.7
-  },
-  "bodyFrom": {
-    "character": "hero_m",
-    "headRings": 3,
-    "rampRings": 5,
-    "lodBodies": [
-      1
-    ]
+    "chin-prominent-decr": 0.3
   },
   "skin": "young_caucasian_male/young_caucasian_male.mhmat",
   "skinTextureFixes": [
@@ -158,6 +147,16 @@
         "eyelashes": 1,
         "teeth": 0.12
       }
+    },
+    {
+      "lod": 2,
+      "body": "proxy:male1591/male1591.proxy",
+      "parts": {}
+    },
+    {
+      "lod": 3,
+      "body": "proxy:proxy741/proxy741.proxy",
+      "parts": {}
     }
   ],
   "materials": {
@@ -193,9 +192,9 @@
     "ancestry": "european",
     "skinTone": 1,
     "ageYears": 9,
-    "scale": 0.74,
-    "seamTolerance": {
-      "1": 3
-    }
+    "ownBody": true
+  },
+  "normalizeHips": {
+    "to": "hero_m"
   }
 }

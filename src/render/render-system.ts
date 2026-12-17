@@ -21,7 +21,7 @@ import { texture } from 'three/tsl';
 import type { Engine } from '../core/engine';
 import type { BackendChoice } from '../core/flags';
 import { log } from '../core/log';
-import type { PresetId, QualityPreset } from '../core/presets';
+import { PRESETS, type PresetId, type QualityPreset } from '../core/presets';
 import { CHOICE_FREEZE_SCALE, type FrameTime } from '../core/time';
 import { CameraDirector, type CameraClaim } from './camera-director';
 import { guardCompile } from './compile-guard';
@@ -35,6 +35,7 @@ import {
   type PostPipeline,
   bloomTune,
 } from './pipeline';
+import { warmPost } from './post-warm';
 import { createRenderer, type ActiveBackend } from './renderer';
 import { installAsyncPipelines, type AsyncPipelines } from './async-pipelines';
 import { tierForSize } from '../core/assets/pack-format';
@@ -178,6 +179,8 @@ export class RenderSystem {
    * in a few frames later (a blank first picture).
    */
   private syncFrames = 1;
+  /** E-19: set while the post chain links in the background; the frame loop holds until then. */
+  private postWarm: Promise<void> | null = null;
 
   constructor(
     private readonly engine: Engine,
@@ -216,10 +219,18 @@ export class RenderSystem {
     await this.buildRenderer();
     this.disposers.push(this.engine.addFrameSystem('render', (_alpha, t) => this.frame(t)));
     this.disposers.push(this.engine.addStateSection('render', () => this.state()));
+    // E-21c: the player's resolution scale applies at once (Settings > Graphics).
+    this.disposers.push(
+      this.engine.bus.on('graphics.changed', (e) => {
+        if (e.resolutionScale !== undefined) this.setPlayerScale(e.resolutionScale);
+      }),
+    );
     this.disposers.push(this.engine.addCommand('camera', (op, ...a) => this.cameraCommand(op, a)));
     this.disposers.push(
       this.engine.addCommand('render', (op, ms, v) => {
         if (op === 'throttle') this.setLoadThrottle(Number(ms ?? 0));
+        else if (op === 'scale')
+          this.setPlayerScale(ms === null || ms === undefined ? null : Number(ms));
         else if (op === 'diag') return this.diag(ms, v);
         else throw new Error(`render: unknown op ${String(op)}`);
         return undefined;
@@ -246,9 +257,9 @@ export class RenderSystem {
   /**
    * Compiles shaders for objects added after start() (characters loaded later). Objects
    * are drawn once their shaders are ready either way (async-pipelines.ts); this only
-   * makes that happen before they are first in view. It compiles for the default target:
-   * compiling against the scene pass's own target (E-12b trial) left the headless
-   * software-GL picture blank, so it stays as it was.
+   * makes that happen before they are first in view. It compiles for the targets the frame
+   * draws into (the scene pass with its MRT, and the particle layer): a shader built for the
+   * canvas has other outputs, so the frame would build every one of them again.
    *
    * Once the frame loop runs it also waits for the shadow pass (E-12c): three's
    * `compileAsync` builds the main pass only, so the shadow-depth pipelines of new objects
@@ -261,16 +272,20 @@ export class RenderSystem {
     // E-24: bounded and never rejecting, so a loading step that awaits it cannot hang. A compile
     // that outlives the wait keeps running; the next caller queues behind it and is bounded too.
     return guardCompile(run, { timeoutMs }).then((result) => {
+      // A level asks once per building and they share one run: say it once, not a hundred times.
+      if (result.outcome === 'done' || this.reported.has(run)) return;
+      this.reported.add(run);
       if (result.outcome === 'timed-out') {
         this.warm.compileTimeouts++;
         log.warn(`shader compile gave up after ${timeoutMs} ms; shaders build as they are drawn`);
-      } else if (result.outcome === 'failed') {
+      } else {
         this.warm.compileFailures++;
         log.warn('shader compile failed; shaders build as they are drawn', result.error);
       }
     });
   }
 
+  private readonly reported = new WeakSet<Promise<void>>();
   private compileChain: Promise<void> = Promise.resolve();
   /** The compile that is waiting its turn (not yet started), shared by everyone who asks. */
   private queuedCompile: Promise<void> | null = null;
@@ -303,10 +318,58 @@ export class RenderSystem {
 
   private async compileNow(): Promise<void> {
     const r = this.renderer;
-    if (!r) return;
-    await r.compileAsync(this.scene, this.camera);
-    if (this.particles && this.renderer === r) await r.compileAsync(this.particles, this.camera);
+    const post = this.post;
+    if (!r || !post) return;
+    // PassNode.compileAsync() points the renderer at the pass's target for as long as it runs;
+    // frame() points it back at the canvas before it draws.
+    await post.scenePass.compileAsync(r);
+    // Not if the chain was rebuilt meanwhile: compiling its disposed pass would allocate it again.
+    if (post.particlePass && this.renderer === r && this.post === post)
+      await post.particlePass.compileAsync(r);
+    // The picture is complete only with the post chain linked, and no frame is drawn before.
+    if (this.postWarm) await this.postWarm;
     if (this.status === 'running' && this.renderer === r) await this.settleShadowPass(r);
+  }
+
+  /**
+   * E-19: links the post chain's shaders without blocking, while the mission's assets load.
+   * Low's chain (one quad and FXAA) is left to the first frame as before.
+   */
+  private warmPostChain(renderer: WebGPURenderer): void {
+    const hook = this.asyncPipelines;
+    const post = this.post;
+    if (!hook || !post || !this.asyncCompileOn || this.options.preset.id === 'low') return;
+    const t0 = performance.now();
+    const run: Promise<void> = warmPost({
+      pipelines: hook,
+      render: () => {
+        renderer.setRenderTarget(null);
+        renderer.setMRT(null);
+        this.sky.follow(this.camera);
+        // The temporal resolve copies its history here, and three reads GL state back for a
+        // copy: that waits for every program queued before it (0.6 s of the 0.8 s this
+        // render took on the baseline). This picture is never seen, so its history is left.
+        const copy = renderer.copyTextureToTexture;
+        renderer.copyTextureToTexture = () => undefined;
+        try {
+          post.render();
+        } finally {
+          renderer.copyTextureToTexture = copy;
+        }
+      },
+      cancelled: () => this.renderer !== renderer || this.post !== post,
+      timeoutMs: COMPILE_TIMEOUT_MS,
+    }).then((outcome) => {
+      if (this.postWarm !== run) return;
+      this.postWarm = null;
+      this.warm.postMs = Math.round(performance.now() - t0);
+      performance.measure('arc:post-warm', { start: t0 });
+      if (outcome === 'failed' || outcome === 'timed-out')
+        log.warn(`post shaders: background link ${outcome}; they build as they are drawn`);
+      // What was added while frames were held pops in; a blocking first frame would link it all.
+      if (outcome !== 'failed' && outcome !== 'cancelled') this.syncFrames = 0;
+    });
+    this.postWarm = run;
   }
 
   private debugClaim: CameraClaim | null = null;
@@ -361,7 +424,14 @@ export class RenderSystem {
   }
 
   /** Warm-up results for the debug panel and `state().render.warm`. */
-  private warm = { runs: 0, lastMs: 0, timedOut: 0, compileTimeouts: 0, compileFailures: 0 };
+  private warm = {
+    runs: 0,
+    lastMs: 0,
+    timedOut: 0,
+    compileTimeouts: 0,
+    compileFailures: 0,
+    postMs: 0,
+  };
 
   /**
    * Waits for the frame loop to start (and finish building) the shadow-pass pipelines of
@@ -573,10 +643,13 @@ export class RenderSystem {
     this.resize();
     // Compile during loading so the first real frame doesn't hitch (KHR_parallel_shader_compile).
     await this.compile();
+    // Not awaited: the level loads meanwhile.
+    this.warmPostChain(renderer);
   }
 
   private teardownRenderer(): void {
     setPackRenderer(null);
+    this.postWarm = null;
     try {
       this.post?.dispose();
     } catch (error) {
@@ -634,9 +707,30 @@ export class RenderSystem {
   }
   private readonly loadHold = new LoadHold(LOAD_THROTTLE_MAX_MS);
 
+  /**
+   * The player's resolution scale (0.5 to 1; null goes back to the preset's range). The scale is
+   * also the most the dynamic resolution may use, so the pick never costs more than it says.
+   */
+  setPlayerScale(scale: number | null): void {
+    const base = PRESETS[this.options.preset.id];
+    if (scale === null) {
+      this.dynres.configure({ min: base.dynamicResolution.min, max: base.dynamicResolution.max });
+      this.dynres.reset(base.resolutionScale);
+    } else {
+      const s = Math.min(1, Math.max(0.5, scale));
+      this.dynres.configure({ min: Math.min(base.dynamicResolution.min, s), max: s });
+      this.dynres.reset(s);
+    }
+    this.applyScale();
+  }
+
   private frame(t: FrameTime): void {
-    if (this.status !== 'running' || !this.renderer || !this.post) return;
+    if (this.status !== 'running' || !this.renderer || !this.post || this.postWarm) return;
     if (this.loadHold.skip(performance.now())) return;
+    // A frame cap below the display rate makes every frame longer on purpose: the target follows it.
+    const cap = this.engine.limiter.cap;
+    const target = Math.max(this.options.preset.dynamicResolution.targetMs, cap ? 1000 / cap : 0);
+    if (target !== this.dynres.targetMs) this.dynres.configure({ targetMs: target });
     if (this.dynres.update(t.realDt * 1000, t.realDt, this.engine.stats.cpuMs)) this.applyScale();
 
     // The choice freeze greys the picture as sim time slows.
@@ -654,8 +748,14 @@ export class RenderSystem {
     if (this.asyncPipelines) {
       this.asyncPipelines.enabled = this.asyncCompileOn && this.syncFrames <= 0;
     }
+    // A compile in flight leaves the renderer on a pass's target between its steps (compileNow).
+    if (this.renderer.getRenderTarget() !== null) this.renderer.setRenderTarget(null);
+    if (this.renderer.getMRT() !== null) this.renderer.setMRT(null);
+    const firstAt = this.framesRendered === 0 ? performance.now() : null;
     try {
       this.post.render();
+      // Load profiling: what the first picture cost the main thread.
+      if (firstAt !== null) performance.measure('arc:first-frame', { start: firstAt });
     } finally {
       this.cameras.restore(this.camera);
     }
@@ -1008,6 +1108,8 @@ export class RenderSystem {
     this.post.setGrade(this.gradeValue);
     this.applyScale();
     this.syncFrames = 1;
+    // A warm-up of the replaced chain no longer holds the frames.
+    this.postWarm = null;
   }
 
   private makePipeline(renderer: WebGPURenderer): PostPipeline {
@@ -1100,6 +1202,7 @@ export class RenderSystem {
         'shadow warm runs / last ms / timeouts',
         () => `${this.warm.runs} / ${this.warm.lastMs} / ${this.warm.timedOut}`,
       );
+      shaders.number('post chain background link, ms (E-19)', () => this.warm.postMs);
       shaders.text(
         'compile timeouts / failures (E-24)',
         () => `${this.warm.compileTimeouts} / ${this.warm.compileFailures}`,

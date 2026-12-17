@@ -11,6 +11,7 @@
  * `options.search`: `skipIntro=1`, `stubUi=1`, `audio=0`, `hud=0`, `captionSpeed=N`.
  */
 import type { Engine } from '../core/engine';
+import { leavePage } from '../core/leave-page';
 import type { GraphicsChoice, GraphicsService } from '../core/capabilities/graphics';
 import type { CheckpointData } from '../missions/runtime-api';
 import type { CaptionLine, MissionDef } from '../missions/schema';
@@ -300,6 +301,7 @@ export async function bootMission(options: MissionBootOptions): Promise<MissionP
     root,
     settings,
     graphics: options.graphicsService ? wire.graphicsControl(options.graphicsService) : null,
+    difficulty: wire.difficultyControl(engine),
     clearDownloaded: wire.clearDownloadedMissions,
     controls: wire.controlsControl(settings),
     subtitle: missionDef.title,
@@ -320,7 +322,7 @@ export async function bootMission(options: MissionBootOptions): Promise<MissionP
       }));
     },
     choiceOpen: () => (ui ? ui.currentChoice() !== null : false),
-    onQuit: options.onQuit ?? (() => location.assign(location.pathname)),
+    onQuit: options.onQuit ?? (() => leavePage(location.pathname)),
     ...(options.onRestart ? { onRestart: options.onRestart } : {}),
     ...(options.hasCheckpoint ? { hasCheckpoint: options.hasCheckpoint } : {}),
   });

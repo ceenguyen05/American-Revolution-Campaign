@@ -185,4 +185,15 @@ describe('mission host (engine adapter)', () => {
     expect(engine.debug.entries().some(([name]) => name === 'Mission')).toBe(false);
     expect(engine.state().sections['mission']).toBeUndefined();
   });
+
+  it('answers mission.npcReady as soon as a mission is loaded, before the NPC chunk', async () => {
+    const { engine } = hooked();
+    expect(engine.command('mission.npcReady')).toBeNull(); // nothing loaded
+    engine.command('mission.load', sampleMission(), { skipIntro: true });
+    // The npc command is not there yet: the wait still ends with the crowd's own answer.
+    const ready = engine.command('mission.npcReady', 2000) as Promise<unknown>;
+    expect(await ready).toEqual({ dressed: 0, waiting: 0, timedOut: false });
+    engine.command('mission.unload');
+    expect(engine.command('mission.npcReady')).toBeNull();
+  });
 });

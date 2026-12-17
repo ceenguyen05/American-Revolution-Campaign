@@ -108,12 +108,12 @@ describe('M16 Oriskany (mission data)', () => {
     expect(M16_REGISTRIES.outfits).toContain('haudenosaunee-trade-cloth-f');
   });
 
-  it('is registered for tests and the pending list, not exported to the app (ADR 0014)', () => {
-    expect(UNRELEASED_MISSIONS.map((m) => m.id)).toContain('a5-oriskany');
+  it('is exported to the app and no longer pending (ADR 0014)', () => {
+    expect(UNRELEASED_MISSIONS.map((m) => m.id)).not.toContain('a5-oriskany');
     const exported = Object.values(indexExports).filter(
       (x): x is MissionDef => typeof x === 'object' && x !== null && 'historyNotes' in x,
     );
-    expect(exported.map((m) => m.id)).not.toContain(M16.id);
+    expect(exported.map((m) => m.id)).toContain(M16.id);
   });
 
   it('adds its sound names beside the slice lists and never inside them, with none for Native music', () => {

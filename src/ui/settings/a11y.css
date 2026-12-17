@@ -12,6 +12,19 @@
   background: rgba(14, 10, 6, 0.96);
 }
 
+/* The sound cue lines follow the caption backing. */
+:root[data-arc-caption-bg='light'] .arc-cue {
+  background: rgba(14, 10, 6, 0.5);
+}
+:root[data-arc-caption-bg='solid'] .arc-cue {
+  background: rgba(14, 10, 6, 0.96);
+}
+
+/* One colour per speaker (mission-ui.ts sets --speaker on each name). */
+:root[data-arc-speaker-colors='true'] .arc-cap__name {
+  color: var(--speaker, var(--tone));
+}
+
 /* Colour-safe palette: blue and orange stay apart under red-green colour blindness. */
 :root[data-arc-color-safe='true'] .arc-hud__ammo[data-tone='ready'] .arc-hud__status {
   color: #8fd0f0;

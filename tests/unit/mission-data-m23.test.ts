@@ -115,12 +115,12 @@ describe('M23 Redoubt 10 (mission data)', () => {
     expect(M23.segments![0]!.role.loaded).toBeUndefined();
   });
 
-  it('is registered for tests, not exported to the app (ADR 0014)', () => {
+  it('is exported to the app and no longer pending (ADR 0014)', () => {
     const exported = Object.values(indexExports).filter(
       (x): x is MissionDef => typeof x === 'object' && x !== null && 'historyNotes' in x,
     );
-    expect(exported.map((m) => m.id)).not.toContain(M23.id);
-    expect(UNRELEASED_MISSIONS.map((m) => m.id)).toContain('a6-redoubts');
+    expect(exported.map((m) => m.id)).toContain(M23.id);
+    expect(UNRELEASED_MISSIONS.map((m) => m.id)).not.toContain('a6-redoubts');
   });
 
   it('adds five sound names beside the slice lists, plays each, and has no music', () => {

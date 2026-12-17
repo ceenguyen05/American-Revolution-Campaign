@@ -232,6 +232,21 @@ describe('crowdReadiness', () => {
     expect(crowdReadiness(engineWith({}))).toBeNull();
   });
 
+  it('asks the loaded mission first, so a crowd still loading is waited for', async () => {
+    const calls: unknown[][] = [];
+    const ready = crowdReadiness(
+      engineWith({
+        // No `npc` command yet: the chunk has not attached.
+        'mission.npcReady': (...a) => {
+          calls.push(a);
+          return Promise.resolve({ dressed: 3, timedOut: false });
+        },
+      }),
+    )!;
+    expect(await ready(2000)).toEqual({ dressed: 3, timedOut: false });
+    expect(calls).toEqual([[2000]]);
+  });
+
   it('asks the npc command for its ready op, with the timeout only when given', async () => {
     const calls: unknown[][] = [];
     const ready = crowdReadiness(

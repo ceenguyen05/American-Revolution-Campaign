@@ -17,10 +17,13 @@ import {
 import {
   PIN_RADIUS,
   SITES,
+  actEntry,
   buildMapPins,
   initialSelection,
   neighbourOrder,
 } from '../../src/ui/menu/map-model';
+import * as released from '../../src/missions/data';
+import type { MissionDef } from '../../src/missions/schema';
 import { OUTLINE } from '../../src/ui/menu/outline';
 import {
   buildSelectModel,
@@ -116,6 +119,56 @@ describe('map sites', () => {
   });
 });
 
+describe('map positions come from the mission data', () => {
+  const data = new Map(
+    Object.values(released)
+      .filter((v): v is MissionDef => typeof v === 'object' && v !== null && 'objectives' in v)
+      .map((d) => [d.id, d]),
+  );
+  // Belfast Lough is outside the frame (M2 sits at its landing). The other three have no
+  // coordinates in the data.
+  const OWN_SPOT = ['a1-below-deck', 'a4-night-crossing', 'a5-bemis-heights', 'a5-monmouth'];
+
+  it('has data for all 24', () => {
+    expect([...data.keys()].sort()).toEqual(OUTLINE.map((m) => m.id).sort());
+  });
+
+  it('puts every other mission on its own place.lat and place.lon', () => {
+    for (const [id, d] of data) {
+      if (OWN_SPOT.includes(id)) continue;
+      expect(SITES[id]!.at, id).toEqual([d.place.lon, d.place.lat]);
+    }
+  });
+
+  it('keeps the exception list honest', () => {
+    for (const id of OWN_SPOT.slice(1)) expect(data.get(id)!.place.lat, id).toBeUndefined();
+    expect(data.get('a1-below-deck')!.place.lon!).toBeGreaterThan(FRAME.east);
+  });
+});
+
+describe('acts on the map', () => {
+  it('picks the mission to play next in its act, else the first of the act', () => {
+    expect(actEntry(model(), 4)).toBe('a4-midnight-ride');
+    expect(actEntry(model(), 1)).toBe('a1-the-walk');
+    expect(actEntry(model(), 6)).toBe('a6-camden');
+    const passed = model({
+      missions: { 'a4-midnight-ride': { completed: true, outcomesDiscovered: ['p'] } },
+    });
+    expect(actEntry(passed, 4)).toBe('a4-lexington-green');
+  });
+
+  it('says the best grade of a finished mission', () => {
+    const pins = buildMapPins(
+      model({
+        missions: {
+          'a4-midnight-ride': { completed: true, outcomesDiscovered: ['p'], bestGrade: 'A' },
+        },
+      }),
+    );
+    expect(pins.find((p) => p.order === 10)!.label).toMatch(/finished, best grade A$/);
+  });
+});
+
 describe('map pins follow the select model', () => {
   it('slice build: M10 open, M11 and M12 locked, the other 21 In production', () => {
     const pins = buildMapPins(model());
@@ -173,8 +226,16 @@ describe('map files stay cheap', () => {
     expect(css).not.toMatch(/animation|transition|@keyframes/);
   });
 
-  it('keep the drawing data small (it ships in the select chunk)', () => {
+  it('keep the map chunk small', () => {
     expect(readFileSync('src/ui/menu/map-geo.ts', 'utf8').length).toBeLessThan(9_000);
-    expect(readFileSync('src/ui/menu/map-view.ts', 'utf8').length).toBeLessThan(14_000);
+    expect(readFileSync('src/ui/menu/map-view.ts', 'utf8').length).toBeLessThan(18_000);
+  });
+
+  it('are loaded on demand: the select imports the map only when the view is opened', () => {
+    const select = readFileSync('src/ui/menu/select-view.ts', 'utf8');
+    expect(select).toContain("import('./map-view')");
+    expect(select).not.toMatch(/^import (?!type )[^;]*'\.\/map[^']*';/m);
+    // The header switch is on the screen before the map arrives, so its style is the menu's.
+    expect(readFileSync('src/ui/menu/menu.css', 'utf8')).toContain('.arc-sel__view');
   });
 });

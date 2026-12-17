@@ -75,6 +75,7 @@ import { InputDevice } from './input';
 import { Player } from './player';
 import { createTerrainSwap } from './terrain-swap';
 import { PlayerBody } from './player-body';
+import { attachPlayerDress } from './player-dress';
 
 /** One obstacle of the test course. Heights are above the ground at the item's centre. */
 export interface CourseItem {
@@ -316,6 +317,7 @@ export async function startPlayerTestScene(
         s.render.addStats('musket', () => ({
           smokePuffs: m.smoke.puffs.length,
           smokeBlobs: visuals.smokeBlobs(),
+          ballStrikes: visuals.strikes(),
           ballsInFlight: m.projectiles.active,
         }));
       }
@@ -642,6 +644,15 @@ async function attachAnimation(
     s.render.scene.add(body.character.root);
     body.attach(anim);
     faces.push(['player', body.character]);
+    // The body is the bare base character: it wears the role's outfit once a mission names one.
+    attachPlayerDress(engine, {
+      character: body.character,
+      rigId: opts.rig.id,
+      renderer,
+      tier: tierForSize(effectivePreset(choice).textureTier),
+      preset: effectivePreset(choice),
+      compile: () => s.render.compile(),
+    });
     // E-08b: the partner registers after the body (it is placed from the body's pose).
     if (opts.pair) {
       const partner = addPairWalk(engine, s, anim, asset, body, player, opts.pair);

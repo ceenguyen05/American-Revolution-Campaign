@@ -26,6 +26,8 @@ export const LEXINGTON_M2: LevelLayout = {
   // has about 25 m of relief and a stream valley, so a quarter of it, with the Green levelled.
   relief: 0.22,
   seed: 'terrain-lexington-m2',
+  // Before dawn: crickets and one far bird, no daytime chorus.
+  beds: [{ sound: 'snd-woods-evening' }],
 
   landmarks: [
     ...BOULDERS,
@@ -146,10 +148,9 @@ export const LEXINGTON_M2: LevelLayout = {
   ],
 
   props: [
-    // The muster ground at the tavern (script intro shots 2 and 3): a brazier, a bench by the
-    // door with the company roll on it, a horse trough, a barrel. Placeholders until the
-    // mission-unique pack has the real ones.
-    { kind: 'brazier', x: 143, z: -66 },
+    // The muster ground at the tavern (script intro shots 2 and 3): a bench by the door with
+    // the company roll on it, a horse trough, a barrel. Placeholders until the mission-unique
+    // pack has the real ones. The brazier there is the tavern model's own.
     { kind: 'bench', x: 150, z: -60, rotY: -0.55 },
     {
       kind: 'roll',

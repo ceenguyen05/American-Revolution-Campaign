@@ -112,6 +112,13 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.arc-set__mute {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: 0.85em;
+  cursor: pointer;
+}
 .arc-set__check {
   width: 1.2em;
   height: 1.2em;

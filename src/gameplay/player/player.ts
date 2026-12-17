@@ -219,6 +219,9 @@ export class Player {
       // Checkpoints (E-35): where the player stands and faces, and putting them back there.
       e.addCommand('player.pose', () => this.poseNow()),
       e.addCommand('player.place', (pose) => this.place(pose as PlayerPose)),
+      // E-15: being shot at is felt: a flinch for a ball going by, a knock for one that hits.
+      e.bus.on('npc.nearMiss', (at) => this.rig.nearMiss(this.sideOf(at.x, at.z))),
+      e.bus.on('npc.playerHit', (at) => this.rig.struck(this.sideOf(at.x, at.z))),
       e.debug.register('Player', (ui) => this.buildPanel(ui)),
     ];
     // Show the spawn pose before the first frame.
@@ -226,6 +229,13 @@ export class Player {
     return () => {
       for (const d of disposers) d();
     };
+  }
+
+  /** E-15: which side of the view a place lies on: 1 right, -1 left. */
+  private sideOf(x: number, z: number): 1 | -1 {
+    const f = this.controller.state.feet;
+    const h = this.rig.pose.heading;
+    return (x - f.x) * Math.cos(h) + (z - f.z) * Math.sin(h) >= 0 ? 1 : -1;
   }
 
   /**

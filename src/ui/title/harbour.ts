@@ -117,6 +117,10 @@ function stars(count: number): Array<{ x: number; y: number; a: number }> {
   return out;
 }
 
+/** Reduced motion, from Settings or the system (`a11y-apply.ts` keeps the attribute). */
+export const sceneHeldStill = (doc: Document = document): boolean =>
+  doc.documentElement.getAttribute('data-arc-reduce-motion') === 'true';
+
 export function startHarbour(options: HarbourOptions): HarbourHandle | null {
   const canvas = options.canvas;
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -131,6 +135,8 @@ export function startHarbour(options: HarbourOptions): HarbourHandle | null {
   let last = -Infinity;
   let disposed = false;
   let shipOn = true;
+  /** The still frame on the canvas is up to date (reduced motion). */
+  let resting = false;
   const start = performance.now();
 
   const fit = (): void => {
@@ -141,6 +147,7 @@ export function startHarbour(options: HarbourOptions): HarbourHandle | null {
     W = Math.max(2, Math.round(H * Math.min(2.4, Math.max(1.2, aspect))));
     canvas.width = W;
     canvas.height = H;
+    resting = false;
   };
   fit();
   const onResize = (): void => fit();
@@ -288,6 +295,13 @@ export function startHarbour(options: HarbourOptions): HarbourHandle | null {
     raf = requestAnimationFrame(loop);
     if (document.hidden || now - last < frameMs - 1) return;
     last = now;
+    if (sceneHeldStill()) {
+      // One still picture, redrawn only after a resize or a change of the ship.
+      if (!resting) draw(0);
+      resting = true;
+      return;
+    }
+    resting = false;
     draw((now - start) / 1000);
   };
   draw(0);
@@ -295,9 +309,10 @@ export function startHarbour(options: HarbourOptions): HarbourHandle | null {
 
   return {
     draw,
-    seconds: () => (performance.now() - start) / 1000,
+    seconds: () => (sceneHeldStill() ? 0 : (performance.now() - start) / 1000),
     setShip(visible) {
       shipOn = visible;
+      resting = false;
     },
     frames: () => frames,
     dispose() {

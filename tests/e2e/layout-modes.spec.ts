@@ -3,8 +3,8 @@
  * reduced-motion modes, at 1280x720 and 1920x1080, with the largest caption size and a solid
  * caption backing (the worst case for room).
  *
- * A real mission is loaded (the slice missions of the main build: M10 horse, boat and night,
- * M11 musket line, M12 firefight; more with `LAYOUT_MISSIONS=<id,id>` on a build that has them).
+ * A real mission is loaded, one for each kind of HUD: M10 (horse, night), M11 (musket line, fever
+ * meter), M12 (firefight), M2 (no weapon) and M14 (in the boat). `LAYOUT_MISSIONS=<id,id>` picks.
  * Into its real UI go the words of every one of the 24 missions: the two longest caption lines,
  * the objectives and the choice node with the longest text. The HUD gets a long notice and two
  * meters. For each mission's words, in each of the four modes (default, colour-safe, reduce motion,
@@ -37,10 +37,14 @@ const MODES = [
 ] as const;
 
 const LOAD = (
-  process.env['LAYOUT_MISSIONS'] ?? 'a4-midnight-ride,a4-lexington-green,a4-north-bridge'
+  process.env['LAYOUT_MISSIONS'] ??
+  'a4-midnight-ride,a4-lexington-green,a4-north-bridge,a1-below-deck,a4-night-crossing'
 )
   .split(',')
   .filter(Boolean);
+
+/** Missions whose HUD is checked from the boat: the route the player is put on. */
+const BOAT_ROUTE: Record<string, string> = { 'a4-night-crossing': 'p-crossing' };
 
 const ALL = new Map<string, MissionDef>();
 for (const mod of [released, unreleased])
@@ -237,6 +241,17 @@ async function openMission(page: Page, id: string): Promise<void> {
     null,
     { timeout: 180_000 },
   );
+  const route = BOAT_ROUTE[id];
+  if (route) {
+    await page.evaluate((r) => void window.__game!.command('boat.board', { route: r }), route);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window.__game!.command('boat.state') as { aboard?: boolean } | null)?.aboard,
+        ),
+      )
+      .toBe(true);
+  }
 }
 
 for (const size of SIZES) {
@@ -250,19 +265,26 @@ for (const size of SIZES) {
       page.on('pageerror', (e) => errors.push(e.message));
       await openMission(page, id);
       // Worst case for room: the largest captions, a solid backing.
-      await page.evaluate((label) => {
-        const root = document.documentElement;
-        root.setAttribute('data-arc-caption-bg', 'solid');
-        window.__mission!.ui?.setCaptionScale(1.6);
-        window.__mission!.hud?.hud.setCaptions({ scale: 1.6, speed: 1 });
-        const hud = window.__mission!.hud?.hud;
-        // A mission has one meter; the longest label any mission gives it.
-        hud?.setMeter('zz-a', label, 0.9);
-        hud?.notice(
-          'The musket will not fire with the pan wet; prime again before the line comes up.',
-          600_000,
-        );
-      }, METER_LABEL);
+      const own = ALL.get(id)?.meters?.[0]?.id ?? 'zz-a';
+      await page.evaluate(
+        ({ label, meter }) => {
+          const root = document.documentElement;
+          root.setAttribute('data-arc-caption-bg', 'solid');
+          window.__mission!.ui?.setCaptionScale(1.6);
+          window.__mission!.hud?.hud.setCaptions({ scale: 1.6, speed: 1 });
+          const hud = window.__mission!.hud?.hud;
+          // A mission has one meter (its own id, so it is not doubled); the longest label any
+          // mission gives it. The mission's own objectives are cleared for the fed ones.
+          hud?.setMeter(meter, label, 0.9);
+          const ui = window.__mission!.ui!;
+          for (const o of ui.objectives()) ui.setObjective(o.id, o.text, 'hidden', o.optional);
+          hud?.notice(
+            'The musket will not fire with the pan wet; prime again before the line comes up.',
+            600_000,
+          );
+        },
+        { label: METER_LABEL, meter: own },
+      );
 
       const failures: string[] = [];
       const only = chosenTexts();

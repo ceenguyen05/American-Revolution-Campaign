@@ -768,3 +768,36 @@ Decisions applied: location plan 11 (`PACK_BUDGETS.counts.location`), `set-02-ph
 - 2026-12-16 2K faces for all heads: ETC1S (BasisLZ clevel 4, qlevel 255) on the 2k tier of pool_m01..m08 skin basecolor measures ~45 dB PSNR against the source at ~0.54 MB, smaller than the 1k UASTC map it replaces, so common does not need other textures cut. Implemented as materials.skin.codec2k in 70_optimize.mjs (512/1k tiers unchanged). Re-running 70 for the eight heads (m03 hit a transient Blender probe timeout).
 
 - 2026-12-16 (finished) 2K faces: 17/17 shipped heads at 2048 on the 2k tier. pool_m01..m08 moved to 2k ETC1S q255 (0.43 to 0.63 MB each). common High 29.54 -> 28.04 MB of 30; Low (13.46), 1k and all other packs unchanged; campaign 307.83 MB; Low playthrough 64.39 MB; verify 14/14; pack and pool tests 90 passed. No other textures cut. Sheets docs/qa/art-pass/faces-common-high-1k-vs-2k.jpg and faces-common-high-all-before-after.jpg. Full unit run: 3407 passed, 3 failed (gameplay-e28 real-glb test and two in gameplay-e33-horses), all "setKTX2Loader must be called" from the textured horse glb; typecheck green.
+
+## Round 5 (started 2026-12-16)
+- Tasks: (1) child body for civilian-boy, (2) 42nd blue facings, (3) LOD2/LOD3 stockings on uniform outfits, (4) salmon cone on a black pot near Buckman Tavern (M11).
+- Round 5 progress: child body = pool_c01 builds its own body (age 0.15, 1.214 m), scaled by 1.518 so hips match hero_m (spec normalizeHips; clips and engine unchanged), outfit child-farmer fitted to it, pool scale 1/k. Far stockings = lofted tube and foot per leg at LOD2/3 (21_fit_outfit far_stockings), replaces the drop. 42nd: blue facings (material facing; buttons share the white cloth to stay at 6 materials). M11 salmon cone: code-built brazier flame in src/level/props.ts (level owner).
+- Round 5 resumed 2026-12-16 15:00 after the rate limit. Fixes: far stockings under gaiters are now only the band above the gaiter (the full tube showed through the decimated gaiter); bare shoes drawn 10 % proud; vertex groups recreated on the lofted mesh. Refitting all uniform outfits (second loop).
+- 2026-12-16 (finished) Round 5: child body, 42nd blue facings, LOD2/LOD3 stockings (64/24 tris under gaiters, 224/120 bare), sheets child-body-, far-stockings-, highland-facings-before-after.jpg. 98_check_outfit OK on the 10 refit outfits, tsc clean, vitest 3445/3445, 80_pack --verify 14/14. Low playthrough 65.38 MB, common 13.46 Low / 28.04 High, campaign 308.80 MB. french-grenadier, hessian-musketeer and loyalist-provincial (in no pack) not refit.
+
+## 2026-12-16 – Round 6 (real period shoes; started)
+- Replace the painted feet (toes visible) with shoe meshes at LOD0 to LOD3 on uniform, civilian and native outfits (moccasins for the latter).
+- Lead hold: no repack, no change to public/packs, CREDITS or tracked runtime files until the round-5 commit is done. Built as new scripts only (common/shoes.py, tools/shoes_review.py) writing to assets-src/work/shoes; 21_fit_outfit and the specs are unchanged so round-5 packs reproduce.
+- 2026-12-16 Round 6 build and review finished: shoes and moccasins at LOD0 to LOD3 on 18 outfits (assets-src/work/shoes, not packed). Triangle caps hold on all four LODs. 80_pack --verify 14/14. Sheets docs/qa/art-pass/shoes-*.jpg. Pending the round-5 commit: wire common/shoes.py into 21_fit_outfit behind a spec key, 21/72/98, repack, CREDITS row.
+- 2026-12-16 Round 6 integration. Bug first: the unclothed figure in the M18 shot was the player's own first-person body (bare hero_m, never dressed since 0.0.2). Fix: src/gameplay/player/player-dress.ts wears the role's outfit from the pool packs (neck dropped, trunk skin drawn as shirt), hooked in test-scene.ts; shared file cache src/gameplay/npc/pool-files.ts; engine review items (skeleton disposal, live skin material, A-B-A race, shared loads, tests/unit/player-dress.test.ts) done. Shoes wired into 21_fit_outfit step 4b (on wherever there is a footCover); refitting 15 packed outfits.
+- 2026-12-16 (finished) Round 6: shoes and moccasins at LOD0 to LOD3 on the 15 packed outfits with a footCover, repacked. 80_pack --verify 14/14; common 13.41 Low / 27.99 High, cast 15.53 / 24.25, cast-m10 11.74 / 26.77, Low playthrough 64.93 MB, campaign 308.35 MB. public/packs final. Player body dressed and checked headless on Low (docs/qa/art-pass/player-body-dressed-look-down.jpg). french-grenadier, hessian-musketeer and loyalist-provincial (in no pack) still not refit.
+- 2026-12-16 (finished) Player colourways: each role wears the colourway that matches its first-person sleeves, and the M12 private of the 23rd now has blue facings (the pool's first entry was the 10th's yellow). Checks: tsc, eslint, vitest 206 files / 3470 tests, 80_pack --verify. My dev servers are stopped.
+
+## 2026-12-17 Round 7 (started)
+- Tasks: (1) women's neckline opening looking down, jagged gaiter heel, ragged LOD2/3 shoe edge, ridge on the women's moccasin; (2) assess High/Ultra hero LOD0 detail (size against 600 MB, visible gain); one repack at the end.
+- 2026-12-17 milestone: neckline (under-shirt added for the dressed player; it had been drawn 260 m away because three keeps
+  SkinnedMesh.bindMatrixInverse at the inverse world matrix, and the neck is now drawn shut), shoes (level mouth cut,
+  straight last, level heel counter, rounded gaiter tongue laid on the built upper), shirt closed under the stock
+  (common/neckline.py, was bare chest between the lapels). Refitting all outfits with shoes or stocks, then one repack.
+- 2026-12-17 High-only hero LOD0 assessed and not built: one level of subdivision (4x triangles) at 1.2 m, 1080p, shows no
+  useful difference; no engine change needed.
+- 2026-12-17 Round 7 finished. 15 outfits refitted (21, 72, 98), pools rebuilt (78, 99), one repack: common/e9ce205ebe05,
+  cast/b535e14c0e39, cast-m10/e008ab139870; 80_pack --verify 14/14. common 13.43 Low / 28.00 High MB, cast 15.64 / 24.35,
+  cast-m10 11.81 / 26.83; Low playthrough 65.11 MB, campaign 308.54 MB. tsc and eslint clean; vitest 3509/3510 (one pack
+  re-hash test timed out on a busy machine, 17/17 on rerun). All 33 role-outfit dressings load on both rigs. Sheets in
+  docs/qa/art-pass/: shoes-round7-before-after.jpg, neckline-before-after.jpg, shirt-front-before-after.jpg.
+
+## 2026-12-17 Round 8 (small)
+- M9 woman player: WOMAN_CUTS civilian-artisan now maps to civilian-woman-working (brown gown, blue petticoat, white apron; cast-m10), was civilian-gown (best black gown). player-dress.ts only; no pack change.
+- docs/research/highland-tartan-check.md is not present on the laptop (not in docs/research, git or jetson-transfer); 42nd comparison pending the file.
+- Crowd audit: every character of every multi-character group (and every actor) in all 24 missions has a manifest in the packed pools; none missing.

@@ -61,6 +61,16 @@ let registered: { renderer: WebGPURenderer; tier: TierId } | null = null;
 
 export function setPackRenderer(renderer: WebGPURenderer | null, tier: TierId = '512'): void {
   registered = renderer ? { renderer, tier } : null;
+  if (registered) for (const done of waiting.splice(0)) done(registered);
+}
+
+const waiting: Array<(r: { renderer: WebGPURenderer; tier: TierId }) => void> = [];
+
+/** The registered renderer, now or as soon as one is (a load asked for before the render system starts). */
+export function whenPackRenderer(): Promise<{ renderer: WebGPURenderer; tier: TierId }> {
+  return registered
+    ? Promise.resolve(registered)
+    : new Promise((resolve) => void waiting.push(resolve));
 }
 
 /** The registered renderer and the tier it asks background assets for, or null. */

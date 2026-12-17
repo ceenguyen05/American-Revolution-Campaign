@@ -18,11 +18,13 @@ import { clearHudMeters, setHudMeter } from '../hud/api';
 import {
   CaptionDirector,
   captionNotes,
+  speakerColor,
   speakerLabel,
   type ActiveCaption,
   type SpeakerNames,
 } from './caption-model';
 import { CardQueue, ToastTimer, type ActiveCard } from './card-model';
+import { CueFeed, onSoundCue, type SoundCue } from './sound-cues';
 import { ChoiceController, choiceIndexForKey, choiceToneTag } from './choice-model';
 import { ObjectiveBoard } from './objective-model';
 import { outcomeChoiceRows, outcomeHeading, outcomeStatRows, outcomeText } from './outcome-model';
@@ -91,6 +93,12 @@ export interface MissionUiHandle extends MissionUi {
   currentChoice(): OpenChoice | null;
   setCaptionScale(scale: number): void;
   setCaptionSpeed(speed: number): void;
+  /** Turns the bracketed sound-cue lines on or off (Settings > Captions). Off by default. */
+  setSoundCues(on: boolean): void;
+  /** Shows a sound cue now (when the setting is on). The audio side reaches this through `announceSoundCue`. */
+  cue(cue: SoundCue): void;
+  /** The cue lines on screen, oldest first (plain text, for tests). */
+  activeCues(): string[];
   /** The objectives on the tracker now (the pause menu lists them). */
   objectives(): ObjectiveEntry[];
   /**
@@ -128,6 +136,8 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
   const cardsModel = new CardQueue();
   const toastModel = new ToastTimer();
   const board = new ObjectiveBoard();
+  const cues = new CueFeed();
+  let cuesOn = false;
   const seenNodes = new Map<string, ChoiceNodeDef>();
   let choice: ChoiceController | null = null;
   let disposed = false;
@@ -164,6 +174,12 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
   captionsEl.setAttribute('role', 'log');
   captionsEl.setAttribute('aria-live', 'polite');
 
+  const cuesEl = make(doc, 'div', 'arc-cues');
+  cuesEl.dataset['testid'] = 'sound-cues';
+  cuesEl.setAttribute('role', 'log');
+  cuesEl.setAttribute('aria-live', 'polite');
+  cuesEl.hidden = true;
+
   const choiceEl = make(doc, 'div', 'arc-choice');
   choiceEl.dataset['testid'] = 'choice';
   choiceEl.hidden = true;
@@ -180,7 +196,7 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
   // (or its History Notes card) would reach the player's input and take pointer lock, hiding the
   // cursor. Presses stay inside the screen instead.
   outcomeEl.addEventListener('mousedown', (e) => e.stopPropagation());
-  host.append(objectivesEl, toastEl, captionsEl, choiceEl, cardEl, outcomeEl);
+  host.append(objectivesEl, toastEl, captionsEl, cuesEl, choiceEl, cardEl, outcomeEl);
   root.append(host);
 
   // The HUD notices sit just above the caption stack. The stack grows with the size setting and
@@ -204,6 +220,7 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
     cardsModel.busy ||
     toastModel.busy ||
     board.busy ||
+    cues.busy ||
     (choice !== null && !choice.resolved);
 
   const requestFrame = (cb: FrameRequestCallback): number =>
@@ -236,7 +253,9 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
     cardsModel.tick(dt);
     toastModel.tick(dt);
     board.tick(dt);
+    cues.tick(dt);
     choice?.tick(dt);
+    renderCues();
     renderCaptions();
     renderCard();
     renderToast();
@@ -244,8 +263,34 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
     renderChoiceTimer();
   }
 
+  // ---- sound cues ----
+  let cueKey = '';
+  function renderCues(): void {
+    const list = cues.snapshot();
+    const key = list.map((c) => c.id).join(',');
+    if (key === cueKey) return;
+    cueKey = key;
+    cuesEl.replaceChildren(
+      ...list.map((c) => {
+        const line = make(doc, 'p', 'arc-cue', c.text);
+        line.dataset['testid'] = 'sound-cue';
+        return line;
+      }),
+    );
+    cuesEl.hidden = list.length === 0;
+  }
+  const showCue = (cue: SoundCue): void => {
+    if (disposed || !cuesOn) return;
+    cues.show(cue);
+    renderCues();
+    ensureRunning();
+  };
+  const offCue = onSoundCue(showCue);
+
   // ---- captions ----
   const captionEls = new Map<number, { el: HTMLElement; index: number }>();
+  /** Who has which name colour in this mission. */
+  const speakerSeen = new Map<string, string>();
 
   function fillCaption(el: HTMLElement, line: CaptionLine): void {
     const label = speakerLabel(line.speaker, names);
@@ -255,7 +300,10 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
     const body = make(doc, 'p', 'arc-cap__body');
     if (label) {
       const who = make(doc, 'span', 'arc-cap__who');
-      who.append(make(doc, 'span', 'arc-cap__name', label));
+      const name = make(doc, 'span', 'arc-cap__name', label);
+      const color = speakerColor(line.speaker, speakerSeen);
+      if (color) name.style.setProperty('--speaker', color);
+      who.append(name);
       const notes = captionNotes(line);
       if (notes.length > 0)
         who.append(make(doc, 'span', 'arc-cap__notes', ` (${notes.join(', ')})`));
@@ -414,6 +462,8 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
   const onKeyDown = (e: KeyboardEvent): void => {
     const c = choice;
     if (!c || c.resolved || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+    // Under the pause menu the card waits: a number typed there is not an answer.
+    if (opts.isPaused?.()) return;
     const index = choiceIndexForKey(e, c.options.length);
     if (index === null) return;
     // The number row also selects weapons; while a card is open it only answers the card.
@@ -468,7 +518,9 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
       timerBox.append(track, timerText);
       panel.append(timerBox);
     }
-    panel.append(make(doc, 'p', 'arc-choice__hint', `Press 1 to ${c.options.length}, or click.`));
+    panel.append(
+      make(doc, 'p', 'arc-choice__hint', `Press 1 to ${c.options.length}, or click. Esc pauses.`),
+    );
     choiceEl.replaceChildren(panel);
     choiceEl.hidden = false;
     host.classList.add('arc-mui--choosing');
@@ -635,6 +687,8 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
     rootStyle.removeProperty('--arc-caps-top');
     captionsModel.clear();
     cardsModel.clear();
+    offCue();
+    cues.clear();
     host.parentElement?.classList.remove('arc-mission-ended');
     host.remove();
   }
@@ -689,6 +743,16 @@ export function createMissionUi(root: HTMLElement, opts: MissionUiOptions = {}):
     activeCaptions: (): ActiveCaption[] => (disposed ? [] : captionsModel.snapshot()),
     setCaptionSpeed: (speed: number): void => {
       captionsModel.speed = speed > 0 && Number.isFinite(speed) ? speed : 1;
+      cues.speed = captionsModel.speed;
     },
+    setSoundCues: (on: boolean): void => {
+      cuesOn = on;
+      if (!on) {
+        cues.clear();
+        renderCues();
+      }
+    },
+    cue: showCue,
+    activeCues: (): string[] => cues.snapshot().map((c) => c.text),
   };
 }

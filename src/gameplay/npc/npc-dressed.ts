@@ -559,7 +559,8 @@ export class DressedCrowd {
       floor: 0,
       pose: null,
       spawnLying: a.behavior === COLLAPSE_BEHAVIOR,
-      seenHits: a.st.hits ?? 0,
+      // What has happened already: a man dressed late does not flinch for it.
+      seenHits: (a.st.hits ?? 0) + (a.st.flinch ?? 0),
     };
     slot.remove = this.o.anim.add(ch, (c) => this.drive(slot, c));
     this.slots.set(a.id, slot);
@@ -613,7 +614,7 @@ export class DressedCrowd {
     ch.workAction = !fallen && isGunAction(st.drill) ? st.drill : null;
     ch.workT = st.drillT;
     // A hit taken on his feet: flinch away from the blow's side (a stable pick per hit).
-    const hits = st.hits ?? 0;
+    const hits = (st.hits ?? 0) + (st.flinch ?? 0);
     if (hits !== slot.seenHits) {
       slot.seenHits = hits;
       if (!fallen) ch.life?.flinch(hits & 1 ? slot.fallSign : -slot.fallSign);

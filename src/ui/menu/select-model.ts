@@ -6,9 +6,9 @@
  *
  * Unlock rule (D-29): a mission is playable when its data exists and it is unlocked. A mission is
  * unlocked when it is the first mission with data, or when the closest earlier mission with data
- * has been finished (a pass). In the slice that makes M10 open, M11 follow M10 and M12 follow M11.
- * Once Acts I to III exist the same rule reads "finishing N unlocks N+1, from mission 1", with no
- * change here. "In production" comes only from the data being absent, never from a fixed list.
+ * has been finished (a pass), or when it has been finished itself. With all 24 released that reads
+ * "finishing N unlocks N+1, from mission 1". "In production" comes only from the data being
+ * absent, never from a fixed list.
  */
 import type { Grade, MissionCatalogEntry } from '../../missions/schema';
 import { hasHistoryNotes, type HistoryNotesLike } from '../history/history-model';
@@ -151,8 +151,10 @@ export function buildSelectModel(
     const data = catalog.get(o.id);
     const prog = progress.missions[o.id];
     const dataPresent = data !== undefined;
-    const unlocked = dataPresent && (gate === null || gate.completed);
     const completed = prog?.completed ?? false;
+    // A mission already passed stays open, so a save from an earlier release (M10 passed before
+    // M9 had data) never loses its replay.
+    const unlocked = dataPresent && (gate === null || gate.completed || completed);
     const state: RowState = !dataPresent
       ? 'in-production'
       : !unlocked

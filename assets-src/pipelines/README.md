@@ -352,8 +352,16 @@ node assets-src/pipelines/fp_run.mjs [--force] [--only guns,drill,textures,optim
   shoulder bones that show through the outer layers in any listed pose (bind, idle, walk, musket crouch, aim, ram) are deleted with
   one ring around them (`mode: exposed`); a second pass in `mode: poke` only takes faces that were covered in the bind pose.
   `dropAtLod` removes a layer at the far LODs (stockings under gaiters at LOD2/3, where decimation lifted them out as shards).
-  `footCover` gives the stocking faces weighted to the foot bones the black leather material (no shoe model yet). Specs for the
-  British outfits come from `tools/gen_british_outfits.py`.
+  `footCover` names the part that covers the foot and the leather it takes. Every outfit with a `footCover` also gets a
+  lofted shoe per foot at all four LODs (`common/shoes.py`, step 4b of 21, after the fit test): a buckled shoe, or a
+  moccasin when the part is `leggings`. The shoe is built on the uncut body on a straight last (one centre line from
+  heel to ball); the skin, stockings, leggings and gaiters are cut level inside its mouth (a per-face delete left jagged
+  edges) and pulled inside the leather, and at LOD2/3 the skin under hose below the calf is removed. A gaiter gets a
+  rounded tongue over the instep. `"shoes": false` in the outfit spec turns it off. Specs for the British outfits come
+  from `tools/gen_british_outfits.py`.
+- **Shirt front (21 step 4c, `common/neckline.py`).** The shirt pattern has an open V neck. In an outfit with a `stock`,
+  the chest skin still bare between the lapels is handed to the shirt (same vertices and weights, cloth UVs at the
+  shirt's own density), so it follows the body in every pose.
 
 ## Royal Artillery, 5th Foot colours and arm skin (ART-16, R-23)
 
@@ -520,3 +528,7 @@ Source list: `docs/ART-NEEDS.md`. Generators (idempotent, Blender's Python for t
 - **Leftovers:** oar (tapered loom, leather button, lens-section blade), ice floe (rubble blocks and slush lip) and split-rail fences (bowed rails, pointed stakes with a lashing) in `common/envkit4.py` and `common/envkit.py`, LOD0 only.
 
 2K face maps (2026-12-16): every shipped head has a 2048 px skin map on the 2K tier. pool_m01..m08 (pack common) use `materials.skin.maxSize2k: 2048` with `codec2k: "etc1s-hq"` (BasisLZ clevel 4, qlevel 255, about 0.55 MB, smaller than the 1K UASTC map it replaces), so common stays under its 30 MB High ceiling without cutting other textures. The 512 and 1K tiers are unchanged. Close-up sheets: docs/qa/art-pass/faces-common-high-*.jpg.
+
+Child bodies (round 5): a character spec with `normalizeHips: {to}` is built at its real size, then scaled about the origin so its hips sit at the other character's height (factor k in work/characters/<id>.build.json). The adult clips then drive it unchanged, 21_fit_outfit fits garments on it with the same factor, and 78 publishes head `scale` 1/k. A head that carries its own body sets `pool.ownBody` (pool_c01, outfit child-farmer).
+
+Far stockings (round 5): a part `stockings` listed in `dropAtLod` is not dropped but lofted per leg by 21_fit_outfit far_stockings. Without gaiters that is a tube and closed foot (224 tris at LOD2, 120 at LOD3); under gaiters only the band above the gaiter is built (64 and 24), because a full tube shows through the decimated gaiter.

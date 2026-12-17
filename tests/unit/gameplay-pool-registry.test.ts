@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { STAND_IN_POOLS } from '../../src/gameplay/npc/looks';
 import { M10, M11, M12 } from '../../src/missions/data';
-import { M1, M2, M3, M4, M5, M6, M7, M8, M9 } from '../../src/missions/data/unreleased';
+import { M1, M2, M3, M4, M5, M6, M7, M8, M9 } from '../../src/missions/data';
 import { M13 } from '../../src/missions/data/m13-breeds-hill';
 import { M14 } from '../../src/missions/data/m14-night-crossing';
 import { M15 } from '../../src/missions/data/m15-crossing-the-ice';

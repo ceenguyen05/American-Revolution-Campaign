@@ -37,6 +37,7 @@ export const PANEL_BACKGROUND = '#140e08';
 export interface DisplayAttributes {
   'data-arc-caption-bg': CaptionBackdrop;
   'data-arc-color-safe': 'true' | 'false';
+  'data-arc-speaker-colors': 'true' | 'false';
   'data-arc-reduce-motion': 'true' | 'false';
 }
 
@@ -49,12 +50,13 @@ export function effectiveReduceMotion(
 }
 
 export function displayAttributes(
-  s: Pick<PlayerSettings, 'captionBackdrop' | 'colorSafe' | 'reduceMotion'>,
+  s: Pick<PlayerSettings, 'captionBackdrop' | 'colorSafe' | 'speakerColors' | 'reduceMotion'>,
   systemPrefersReducedMotion: boolean,
 ): DisplayAttributes {
   return {
     'data-arc-caption-bg': s.captionBackdrop,
     'data-arc-color-safe': s.colorSafe ? 'true' : 'false',
+    'data-arc-speaker-colors': s.speakerColors ? 'true' : 'false',
     'data-arc-reduce-motion': effectiveReduceMotion(s, systemPrefersReducedMotion)
       ? 'true'
       : 'false',

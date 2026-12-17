@@ -590,6 +590,8 @@ describe('per-group hold fire', () => {
 
   it('a held group fires nothing at combat alertness while its neighbour fires; release lets it fire', () => {
     const w = twoLines(40);
+    // Ducking (E-20) changes who falls, and this seed's militia would break before the release.
+    w.combat.duckOn = false;
     w.holdFire('g-pat', true);
     const ev = run(w, 12);
     expect(by(ev, 'g-brit')).toBeGreaterThan(0);

@@ -33,6 +33,7 @@
 import type { AudioHost, AudioProbe } from '../audio';
 import type { GraphicsChoice, GraphicsService } from '../core/capabilities/graphics';
 import type { Engine } from '../core/engine';
+import { leavePage } from '../core/leave-page';
 import type { SaveService } from '../core/save';
 import { GAME_TITLE, versionLabel } from '../core/version';
 import type { MissionDef } from '../missions/schema';
@@ -183,7 +184,7 @@ export async function startMainApp(
   };
   /** Leaves for another page once every save write has been tried. */
   const leaveTo = (url: string): void => {
-    void saves.flush().finally(() => location.assign(url));
+    void saves.flush().finally(() => leavePage(url));
   };
 
   /** True once a mission boot has begun and failed: its scene is still in the page. */
@@ -439,7 +440,8 @@ export async function startMainApp(
       packs: getPackLoader(),
       backend: choice.backend,
       pan: () => driftAt(BOSTON_HARBOUR, harbour.seconds()) * 2 * 1.08,
-      calm: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
+      // The page attribute covers both the Settings switch and the system setting.
+      calm: () => document.documentElement.getAttribute('data-arc-reduce-motion') === 'true',
     });
     if (!ship || title !== owner) {
       ship?.dispose();
@@ -474,6 +476,7 @@ export async function startMainApp(
       settings: {
         settings,
         graphics: service ? wire.graphicsControl(service) : null,
+        difficulty: wire.difficultyControl(engine),
         controls: wire.controlsControl(settings),
         clearDownloaded: wire.clearDownloadedMissions,
         character: {

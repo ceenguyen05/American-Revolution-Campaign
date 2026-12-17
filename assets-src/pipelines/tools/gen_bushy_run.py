@@ -76,9 +76,12 @@ def outfit_highland():
             continue
         if x["id"] == "waistcoat_wool":
             continue  # the outfit tier allows 6 materials: the open short coat shows the linen shirt (G)
+        if x["part"] in ("facing", "collar"):  # the 42nd as a royal regiment (1759 on): blue facings and collar, their own material
+            x = {**x, "tint": "#2B4A8B", "material": "facing", "r08": f"{DOC}: the 42nd's facings were blue after 1759 (search only; historian check: docs/research/highland-tartan-check.md)"}
         g.append(x)
     o["garments"] = g
-    o["r08Check"] = [f"{DOC}: Highland dress is the kilt (V [35]); the 42nd's facings were blue after 1759 (search only)",
+    o["buttonsMaterialFrom"] = "shirt"  # the tier allows 6 materials: the small pewter buttons take the white cloth material, which leaves one for the facings
+    o["r08Check"] = [f"{DOC}: Highland dress is the kilt (V [35]); the 42nd's facings are blue (royal regiment after 1759, search only)",
                      "Not modelled: plaid, tartan pattern, sporran, badge, feather, claymore; the cap stands in for the bonnet (G); the line dress of the 60th and 77th is the british-line-infantry outfit"]
     sx = o["fitGate"]["maxSelfIntersections"]
     sx.pop("breeches", None)
@@ -107,10 +110,10 @@ def outfit_driver():
 
 def pools():
     cw_hi = {
-        "cw-42nd-a": cw("42nd: red coat, tartan kilt", f"{DOC}: kilt (V [35]); the 42nd's blue facings (after 1759, search only) are not modelled: facing and collar share the coat material (the tier allows 6); colours G",
-                        {"coat": "#9E3B2F", "tartan": "#FFFFFF", "white": "#DDD6C4", "black": "#1E1C1A"}, 1.6),
+        "cw-42nd-a": cw("42nd: red coat, tartan kilt", f"{DOC}: kilt (V [35]); blue facings and collar (royal regiment after 1759, search only); colours G",
+                        {"coat": "#9E3B2F", "facing": "#2B4A8B", "tartan": "#FFFFFF", "white": "#DDD6C4", "black": "#1E1C1A"}, 1.6),
         "cw-42nd-b": cw("42nd: faded red coat, sun-faded tartan kilt", f"{DOC}: as above, sun-faded wool, a dark blue kilt (G)",
-                        {"coat": "#8C4A3C", "tartan": "#CFC6B8", "white": "#CBBFA3", "black": "#1E1C1A"}, 1.0),
+                        {"coat": "#8C4A3C", "facing": "#3A4C74", "tartan": "#CFC6B8", "white": "#CBBFA3", "black": "#1E1C1A"}, 1.0),
     }
     for k, v in cw_hi.items():
         v["outfit"] = "highland-42nd"

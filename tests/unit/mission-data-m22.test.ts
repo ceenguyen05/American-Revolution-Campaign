@@ -81,11 +81,11 @@ describe('M22 Cowpens (mission data)', () => {
     expect(M22.role.loadout).not.toContain('bayonet');
   });
 
-  it('is registered for tests, not exported to the app (ADR 0014)', () => {
+  it('is exported to the app and no longer pending (ADR 0014)', () => {
     const exported = Object.values(indexExports).filter(
       (x): x is MissionDef => typeof x === 'object' && x !== null && 'historyNotes' in x,
     );
-    expect(exported.map((m) => m.id)).not.toContain(M22.id);
+    expect(exported.map((m) => m.id)).toContain(M22.id);
   });
 
   it('adds four sound names beside the slice lists, plays each, and has no music in the fight', () => {

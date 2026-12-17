@@ -4,11 +4,48 @@
  * 0 is north (-z), angles grow clockwise, so +x is east.
  */
 
+/**
+ * Whose mark this is. Shape and a word say it, never colour alone: a diamond is a place (the
+ * default), a circle a friend, a triangle a foe.
+ */
+export type TargetSide = 'friend' | 'foe';
+
 export interface CompassTarget {
   id: string;
   label: string;
   x: number;
   z: number;
+  /** Absent for a place or an objective. */
+  side?: TargetSide;
+}
+
+/** The compass target for a mission marker standing at `p`; the marker's `side` carries over. */
+export function compassTargetFor(
+  marker: { id: string; label: string; side?: TargetSide },
+  p: { x: number; z: number },
+): CompassTarget {
+  return {
+    id: marker.id,
+    label: marker.label,
+    x: p.x,
+    z: p.z,
+    ...(marker.side ? { side: marker.side } : {}),
+  };
+}
+
+/** The glyph drawn on the strip for a target. */
+export const SIDE_GLYPH: Readonly<Record<TargetSide | 'place', string>> = {
+  place: '\u25C6',
+  friend: '\u25CF',
+  foe: '\u25B2',
+};
+
+/** The word that goes with the glyph, in the goal line and the pip's title. */
+export const SIDE_WORD: Readonly<Record<TargetSide, string>> = { friend: 'Friend', foe: 'Foe' };
+
+/** "Foe: Redcoat patrol", or the plain label for a place. */
+export function targetLabel(t: Pick<CompassTarget, 'label' | 'side'>): string {
+  return t.side ? `${SIDE_WORD[t.side]}: ${t.label}` : t.label;
 }
 
 export type CompassSource = () => readonly CompassTarget[];

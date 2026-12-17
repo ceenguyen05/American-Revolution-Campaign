@@ -1,9 +1,15 @@
 # STATUS
 
 **Phase:** 4 – Production, with the Phase 3 sign-off still open (QA gate Q-SLICE, first deploy, feedback).
-**Act / Mission:** M10 to M12 released. M1 to M9 and M13 to M24 are written but not exported (`src/missions/data/index.ts`).
-**Overall:** about 65% (estimate, weighted by phase). Current work and next steps: `docs/HANDOFF.md`.
+**Act / Mission:** all 24 missions released for playtesting (not deployed).
+**Overall:** about 78% of the whole project (estimate). Current work and next steps: `docs/HANDOFF.md`.
 
+
+## 2026-12-16 evening: all 24 released
+- COMMIT POINT: all 24 missions released, combat feel, faster loads, art rounds 5 and 6, dressed first-person body. Build: green. Suggested message: "feat: release all 24 missions, combat feel, period shoes, dressed first-person body, faster loads"
+- Gate on the final tree: typecheck, lint, 206 test files / 3470 tests, build, 80_pack --verify, release smoke 24/24, Low perf guard 24/24 within budget (55.6 to 56 fps).
+- Full e2e on the final tree (2026-12-17 00:45): 215 passed, 81 skipped, 33 failed in a 1.5 h run; run alone, 31 of the 33 passed and 2 were outdated expectations (start-failed retry mission, High texture pack), now fixed and passing. Jetson-only specs not run here.
+- Not done: nobody has played the new combat feel.
 
 ## Resumed 2026-12-15 (laptop, two-machine split)
 - Resume checks: `git ls-files assets-src` = 322 (repair done), tree clean, tsc clean, eslint clean after ignoring the stray scratch file `zz-viewer.ts` (`zz-*.ts` added to eslint ignores; the user may delete the tracked file). Laptop GPU: Intel UHD 620.
@@ -456,3 +462,13 @@ Gate: typecheck green, lint green, 3411/3411 unit tests (200 files), build green
 Open: Medium/High loads take about 60 s with "shader compile gave up" warnings (next engine task). civilian-boy body still adult-shaped. High-only hero geometry needs an engine path.
 
 COMMIT POINT: mission map, performance and leak fixes, art pass with 2K heads. Build: green. Suggested message: "feat: mission map, performance and leak fixes, horse coats and 2K head maps"
+
+## 2026-12-16 after the 0.0.6 merge
+Gate on the merged tree and again after minor `npm update` (TypeScript stays 6.0.3): typecheck, lint, 3437/3437 tests, build green. Uncommitted: `package-lock.json`.
+In progress: E-14 (Medium/High load time), L-48 (ambient beds, M10 n3-doors, full e2e), art round 5 (child body, 42nd facings, far stockings, Buckman Tavern prop).
+
+## 2026-12-17 COMMIT POINT: laptop round (all 24 released, art round 7/8, E-20/E-21, L-49 to L-53)
+Build: green. Gate: typecheck 0, lint 0, vitest 212 files / 3550 tests, build 0, `80_pack --verify` ok (14/14), release smoke 24/24 (7.5-14 s to play), Low perf guard 24/24 (59.4-59.9 fps).
+Includes: grey-capsule crowd fix (per-member character looks), mission switches replace history (no page stacking), stage-swap leak fixes, men duck (E-20), campaign map grades and act filter, settings and accessibility (volumes with mute, mouse/FOV, head bob strength, speaker colours, sound-cue captions, friend/foe compass shapes, frame cap, resolution scale, shadows, grass, post FX, difficulty), M9 messenger outfit, neckline/shoe fixes and repacked art (new pack folders common/e9ce205ebe05, cast/b535e14c0e39, cast-m10/e008ab139870; old folders deleted: commit adds and deletions together). Gamepad dropped from BRIEF (user decision).
+Watch: pause-screen Low fps sample 30.1 on a busy machine (recheck idle); native renderer memory +12-30 MB per stage swap in some missions; Low dips 38-42 fps in M4/M5 missions in E-21 probes (guard passes).
+Suggested message: "feat: release all 24 missions, settings and accessibility, crowd and memory fixes, art repack"

@@ -26,7 +26,34 @@ export interface DetectedGraphics {
   benchmark?: BenchmarkRecord;
 }
 
-export interface GraphicsSettings {
+/**
+ * The player's own picks on top of the preset (E-21c). Every field is null for "the preset's".
+ * They only ever lower cost, except the resolution scale, which is the player's call.
+ */
+export interface PlayerGraphics {
+  /** Frames per second ceiling; null follows the preset (Low 60, the rest the display). */
+  frameCap: 30 | 60 | null;
+  /** Internal resolution as a fraction of the output, 0.5 to 1; null follows the preset. */
+  resolutionScale: number | null;
+  /** 'off' draws no shadows; null follows the preset. */
+  shadows: 'off' | null;
+  /** 0.5 halves the grass blades; null follows the preset. */
+  grass: 0.5 | null;
+  /** false turns the post effects off (bloom, occlusion, depth of field); null follows the preset. */
+  postFx: false | null;
+}
+
+export const NO_PLAYER_GRAPHICS: Readonly<PlayerGraphics> = {
+  frameCap: null,
+  resolutionScale: null,
+  shadows: null,
+  grass: null,
+  postFx: null,
+};
+
+export const MIN_PLAYER_SCALE = 0.5;
+
+export interface GraphicsSettings extends PlayerGraphics {
   version: 1;
   /** The player's preset; null means Auto (use the detected one). */
   preset: PresetId | null;
@@ -42,7 +69,7 @@ export interface GraphicsSettingsStore {
 }
 
 export function defaultGraphicsSettings(): GraphicsSettings {
-  return { version: 1, preset: null, backend: 'auto', detected: null };
+  return { version: 1, preset: null, backend: 'auto', detected: null, ...NO_PLAYER_GRAPHICS };
 }
 
 function isBackendChoice(v: unknown): v is BackendChoice {
@@ -104,6 +131,12 @@ export function sanitizeGraphicsSettings(raw: unknown): GraphicsSettings {
   if (typeof r.preset === 'string' && isPresetId(r.preset)) out.preset = r.preset;
   if (isBackendChoice(r.backend)) out.backend = r.backend;
   out.detected = sanitizeDetected(r.detected);
+  if (r.frameCap === 30 || r.frameCap === 60) out.frameCap = r.frameCap;
+  if (typeof r.resolutionScale === 'number' && Number.isFinite(r.resolutionScale))
+    out.resolutionScale = Math.min(1, Math.max(MIN_PLAYER_SCALE, r.resolutionScale));
+  if (r.shadows === 'off') out.shadows = 'off';
+  if (r.grass === 0.5) out.grass = 0.5;
+  if (r.postFx === false) out.postFx = false;
   return out;
 }
 

@@ -239,6 +239,10 @@ async function main() {
   if (outfit.footCover?.tint && !fabricOf[outfit.footCover.material]) {  // ART-29: the foot material of an outfit with no shoe group
     fabricOf[outfit.footCover.material] = { fabric: outfit.footCover.fabric ?? 'wool_broadcloth', tint: outfit.footCover.tint };
   }
+  // Moccasins of an outfit with no leather group (common/shoes.py, 21 step 4b): the men's belt leather.
+  if (outfit.footCover?.part === 'leggings' && outfit.footCover.material !== 'belt' && (outfit.shoes ?? true)) {
+    fabricOf.moccasin = { fabric: 'wool_broadcloth', tint: '#4A3A2C' };
+  }
   const texCache = new Map();
   const texture = (fabric, slot) => {
     const own = fabricLib.fabrics[fabric];

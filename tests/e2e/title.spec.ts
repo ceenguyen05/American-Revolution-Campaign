@@ -3,8 +3,8 @@
  *
  * The title loads with the live night-harbour backdrop and the version footer; the first click
  * ("Click to begin") starts the title music (checked through the audio probe, no real sound is
- * needed); the menu opens the Campaign timeline grouped by Act: M10 is playable, M11 and M12
- * are locked until the one before is finished, the other 21 are listed as "In production";
+ * needed); the menu opens the Campaign timeline grouped by Act: all 24 missions are released, M1
+ * is playable and each later one is locked until the one before is finished;
  * Play starts the mission through the shared boot and stops the title music. `?mission=<id>`
  * goes straight in. A Low-preset frame-rate check covers the backdrop.
  *
@@ -14,6 +14,7 @@ import { expect, test, type Page } from '@playwright/test';
 // Type-only: brings in the `window.__title` and `window.__mission` declarations.
 import type {} from '../../src/app/main-app';
 import type {} from '../../src/app/mission-boot';
+import { pressCampaign } from './campaign-menu';
 
 // `notice=0`: the first-launch content notice has its own spec (front-matter.spec.ts).
 const QUERY = 'preset=low&renderer=webgl2&skipIntro=1&notice=0';
@@ -51,8 +52,7 @@ async function begin(page: Page): Promise<void> {
 
 async function openCampaign(page: Page): Promise<void> {
   await begin(page);
-  await page.getByTestId('menu-campaign').click();
-  await expect(page.getByTestId('mission-select')).toBeVisible();
+  await pressCampaign(page);
 }
 
 const row = (page: Page, id: string) =>
@@ -137,7 +137,7 @@ test.describe('title screen', () => {
 });
 
 test.describe('mission select timeline', () => {
-  test('lists the acts and all 24 missions; M10 is playable, M11 and M12 locked, 21 in production', async ({
+  test('lists the acts and all 24 missions; M1 is playable, the rest locked in order', async ({
     page,
   }) => {
     await openTitle(page);
@@ -151,34 +151,48 @@ test.describe('mission select timeline', () => {
       );
     expect(counts).toEqual([3, 3, 3, 5, 5, 5]);
 
-    const m10 = row(page, 'a4-midnight-ride');
-    await expect(m10).toHaveAttribute('data-state', 'available');
-    await expect(m10.getByTestId('mission-play')).toHaveText('Play');
-    await expect(m10).toContainText('The Midnight Ride');
+    const first = row(page, 'a1-the-walk');
+    await expect(first).toHaveAttribute('data-state', 'available');
+    await expect(first.getByTestId('mission-play')).toHaveText('Play');
+    await expect(first).toContainText('The Walk');
 
-    for (const id of ['a4-lexington-green', 'a4-north-bridge']) {
-      await expect(row(page, id)).toHaveAttribute('data-state', 'locked');
-      await expect(row(page, id).getByTestId('mission-play')).toHaveCount(0);
-    }
-    await expect(row(page, 'a4-lexington-green').getByTestId('mission-status')).toHaveText(
-      'Finish The Midnight Ride to unlock',
+    await expect(row(page, 'a1-below-deck').getByTestId('mission-status')).toHaveText(
+      'Finish The Walk to unlock',
     );
-
-    const rest = page.locator('[data-testid="mission-row"][data-state="in-production"]');
-    await expect(rest).toHaveCount(21);
-    for (const s of await rest
-      .getByTestId('mission-status')
-      .evaluateAll((els) => els.map((e) => e.textContent))) {
-      expect(s).toBe('In production');
-    }
+    const rest = page.locator('[data-testid="mission-row"][data-state="locked"]');
+    await expect(rest).toHaveCount(23);
     await expect(rest.getByTestId('mission-play')).toHaveCount(0);
+    await expect(page.locator('[data-state="in-production"]')).toHaveCount(0);
   });
 
-  test('finishing M10 unlocks M11, then M12; Continue appears; Back and Escape return', async ({
+  test('finishing M1 unlocks M2, then M3; Continue appears; Back and Escape return', async ({
     page,
   }) => {
     await openTitle(page);
     await openCampaign(page);
+    await page.evaluate(() =>
+      window.__title!.progress.record({
+        missionId: 'a1-the-walk',
+        outcome: 'pass',
+        kind: 'pass',
+        grade: 'A',
+      }),
+    );
+    await expect(row(page, 'a1-the-walk').getByTestId('mission-play')).toHaveText('Replay');
+    await expect(row(page, 'a1-the-walk').getByTestId('mission-grade')).toHaveText('A');
+    await expect(row(page, 'a1-below-deck')).toHaveAttribute('data-state', 'available');
+    await expect(row(page, 'a1-road-south')).toHaveAttribute('data-state', 'locked');
+    await page.evaluate(() =>
+      window.__title!.progress.record({
+        missionId: 'a1-below-deck',
+        outcome: 'pass',
+        kind: 'pass',
+        grade: 'B',
+      }),
+    );
+    await expect(row(page, 'a1-road-south')).toHaveAttribute('data-state', 'available');
+
+    // A save from the first release (M10 passed, nothing before it) keeps M10 and opens M11.
     await page.evaluate(() =>
       window.__title!.progress.record({
         missionId: 'a4-midnight-ride',
@@ -188,19 +202,7 @@ test.describe('mission select timeline', () => {
       }),
     );
     await expect(row(page, 'a4-midnight-ride').getByTestId('mission-play')).toHaveText('Replay');
-    await expect(row(page, 'a4-midnight-ride').getByTestId('mission-grade')).toHaveText('A');
     await expect(row(page, 'a4-lexington-green')).toHaveAttribute('data-state', 'available');
-    await expect(row(page, 'a4-north-bridge')).toHaveAttribute('data-state', 'locked');
-    await page.evaluate(() =>
-      window.__title!.progress.record({
-        missionId: 'a4-lexington-green',
-        outcome: 'pass',
-        kind: 'pass',
-        grade: 'B',
-      }),
-    );
-    await expect(row(page, 'a4-north-bridge')).toHaveAttribute('data-state', 'available');
-    await expect(page.locator('[data-state="in-production"]')).toHaveCount(21);
 
     await page.getByTestId('select-back').click();
     await expect(page.getByTestId('title-menu')).toBeVisible();
@@ -218,16 +220,50 @@ test.describe('mission select timeline', () => {
   });
 });
 
+test.describe('the character select of a new game', () => {
+  test('Campaign asks once; Back returns to the menu; Begin needs a pick', async ({ page }) => {
+    const errors = watchErrors(page);
+    await openTitle(page);
+    await begin(page);
+    await page.getByTestId('menu-campaign').click();
+    const picker = page.getByTestId('character-select');
+    await expect(picker).toBeVisible();
+    await expect(page.getByTestId('character-begin')).toBeDisabled();
+    await page.getByTestId('character-back').click();
+    await expect(picker).toHaveCount(0);
+    await expect(page.getByTestId('title-menu')).toBeVisible();
+    await expect(page.getByTestId('mission-select')).toHaveCount(0);
+
+    await page.getByTestId('menu-campaign').click();
+    await page.getByTestId('character-female').click();
+    await page.getByTestId('character-begin').click();
+    await expect(page.getByTestId('mission-select')).toBeVisible();
+    await expect(picker).toHaveCount(0);
+
+    // Kept in the save: the next visit goes straight to the select.
+    await page.evaluate(() => window.__title!.saves.flush());
+    await page.reload();
+    await page.waitForFunction(() => window.__title !== undefined);
+    await begin(page);
+    await page.getByTestId('menu-campaign').click();
+    await expect(page.getByTestId('mission-select')).toBeVisible();
+    await expect(picker).toHaveCount(0);
+    const picks = await page.evaluate(() => window.__title!.saves.campaign().sexPick);
+    expect(picks['a1-the-walk']).toBe('female');
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('starting a mission from the main build', () => {
   test('Play reaches a running mission and the title music stops', async ({ page }) => {
     const errors = watchErrors(page);
     await openTitle(page, TESTING);
     await openCampaign(page);
     await page.waitForFunction(() => window.__title!.music()?.current === 'title');
-    await row(page, 'a4-midnight-ride').getByTestId('mission-play').click();
+    await row(page, 'a1-the-walk').getByTestId('mission-play').click();
     await expect.poll(() => missionPhase(page), { timeout: 60_000 }).toBe('play');
     await expect(page.getByTestId('title')).toHaveCount(0);
-    expect(await page.evaluate(() => window.__mission!.id)).toBe('a4-midnight-ride');
+    expect(await page.evaluate(() => window.__mission!.id)).toBe('a1-the-walk');
     // The title cue is gone (faded out); the mission's own audio may have asked for others.
     await page.waitForFunction(
       () => {

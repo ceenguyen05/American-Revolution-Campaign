@@ -1,4 +1,5 @@
 import './styles/main.css';
+import { registerDifficulty } from './core/difficulty';
 import { startEngine } from './core/engine';
 import { GAME_TITLE } from './core/version';
 import { startServiceWorker } from './ui/sw/register';
@@ -12,6 +13,7 @@ startServiceWorker(engine);
 // Capability detection + preset pick, after the first paint (lazy chunk; cheap: one adapter
 // request and one throwaway context). The gate makes the test hook's ready() wait for it.
 // The Settings screen gets the service from `graphics`.
+registerDifficulty(engine);
 const graphics = import('./core/capabilities/graphics').then((m) => m.startGraphics(engine));
 const graphicsChoice = graphics.then((g) => g.ready);
 engine.addReadyGate(graphicsChoice);

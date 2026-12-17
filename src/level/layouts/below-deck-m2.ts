@@ -66,16 +66,23 @@ const column = (
   y1,
 });
 
+/**
+ * A box nobody is put on top of: physics still holds it, but the men's floor (walk surfaces)
+ * ignores it. Without this the deck over the hold, being the highest top there, lifted the
+ * whole cast out of the hold and onto the weather deck above the player.
+ */
+const solid = (b: SolidBox): SolidBox => ({ ...b, walk: false });
+
 function shipBoxes(): SolidBox[] {
   const { x0, x1, half, hatch0, hatch1, hatchHalf } = SHIP;
   const out: SolidBox[] = [
     // Sides and ends, from under the waterline to above the rail.
-    column(x0, x1, -half - 0.5, -half, 0.3, SHIP_DECK + 3),
-    column(x0, x1, half, half + 0.5, 0.3, SHIP_DECK + 3),
-    column(x0 - 0.5, x0, -half, half, 0.3, SHIP_DECK + 3),
-    column(x1, x1 + 0.5, -half, half, 0.3, SHIP_DECK + 3),
-    // The deck over the hold (walkable on top, the ceiling below it).
-    column(x0, hatch0, -half, half, SHIP_DECK - DECK_THICK, SHIP_DECK),
+    solid(column(x0, x1, -half - 0.5, -half, 0.3, SHIP_DECK + 3)),
+    solid(column(x0, x1, half, half + 0.5, 0.3, SHIP_DECK + 3)),
+    solid(column(x0 - 0.5, x0, -half, half, 0.3, SHIP_DECK + 3)),
+    solid(column(x1, x1 + 0.5, -half, half, 0.3, SHIP_DECK + 3)),
+    // The deck over the hold: the player can stand on it, and it is the hold's ceiling.
+    solid(column(x0, hatch0, -half, half, SHIP_DECK - DECK_THICK, SHIP_DECK)),
     // Aft of the hatch the deck is solid down to the keel: the hold ends at the stair.
     column(hatch1, x1, -half, half, 0.3, SHIP_DECK),
     // Either side of the hatch.

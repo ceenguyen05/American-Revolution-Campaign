@@ -147,6 +147,35 @@ export function prettifyId(id: string): string {
   return spaced.replace(/\b[a-z]/g, (c) => c.toUpperCase());
 }
 
+/**
+ * Name colours for "Colour names by speaker" (L-51). All read on the dark caption panel and stay
+ * apart under the common kinds of colour blindness; the name is written out either way.
+ */
+export const SPEAKER_COLORS: readonly string[] = [
+  '#f3ead3',
+  '#8fd0f0',
+  '#ffb347',
+  '#f2a1d0',
+  '#f0e442',
+  '#7fd6b0',
+  '#c3b1ff',
+];
+
+/**
+ * The colour a speaker keeps for the mission: the player has the first, everyone else takes the
+ * next in order of first speaking (`seen` remembers). Narration has no name, so no colour.
+ */
+export function speakerColor(speaker: string, seen: Map<string, string>): string | null {
+  if (speaker === 'narrator') return null;
+  if (speaker === 'player') return SPEAKER_COLORS[0]!;
+  let color = seen.get(speaker);
+  if (!color) {
+    color = SPEAKER_COLORS[1 + (seen.size % (SPEAKER_COLORS.length - 1))]!;
+    seen.set(speaker, color);
+  }
+  return color;
+}
+
 export interface SpeakerNames {
   /** Actor or group id to display name. */
   names?: Readonly<Record<string, string>>;

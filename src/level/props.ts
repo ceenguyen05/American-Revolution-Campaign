@@ -7,13 +7,16 @@
 import {
   BoxGeometry,
   BufferGeometry,
-  ConeGeometry,
   CylinderGeometry,
+  SphereGeometry,
   DoubleSide,
   Float32BufferAttribute,
   Group,
   Mesh,
   MeshStandardNodeMaterial,
+  Shape,
+  ShapeGeometry,
+  Vector2,
   type Material,
 } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -44,6 +47,53 @@ function part(geo: BufferGeometry, material: Material, x: number, y: number, z: 
   m.castShadow = true;
   m.receiveShadow = true;
   return m;
+}
+
+/** x, z and radius of the coals in a brazier bowl. */
+const EMBER_LUMPS: ReadonlyArray<readonly [number, number, number]> = [
+  [0, 0, 0.09],
+  [0.17, 0.08, 0.07],
+  [-0.15, 0.12, 0.08],
+  [-0.11, -0.16, 0.07],
+  [0.14, -0.14, 0.06],
+];
+
+/** The outline of one flame tongue, base at y = 0, about 0.26 m wide and 0.42 m high. */
+const FLAME_OUTLINE: ReadonlyArray<readonly [number, number]> = [
+  [-0.11, 0],
+  [-0.13, 0.1],
+  [-0.07, 0.17],
+  [-0.085, 0.29],
+  [-0.02, 0.21],
+  [0.015, 0.42],
+  [0.055, 0.23],
+  [0.11, 0.3],
+  [0.085, 0.16],
+  [0.13, 0.09],
+  [0.1, 0],
+];
+
+/**
+ * A fire's flames at height `y`: flat tongues crossed through each other, a smaller and paler
+ * set inside, so the outline is ragged from every side and never a solid shape.
+ */
+function flames(g: Group, y: number, scale: number): void {
+  const flame = mat('flame', 0x2a0c02, 0.9, { color: 0xff5204, intensity: 1.1 });
+  const core = mat('flame-core', 0x3a2004, 0.9, { color: 0xff9a14, intensity: 1.2 });
+  for (const [material, turn, size] of [
+    [flame, 0, scale],
+    [core, Math.PI / 6, scale * 0.6],
+  ] as const) {
+    material.side = DoubleSide;
+    const shape = new Shape(FLAME_OUTLINE.map(([x, h]) => new Vector2(x * size, h * size)));
+    for (let i = 0; i < 3; i++) {
+      const card = part(new ShapeGeometry(shape), material, 0, y, 0);
+      card.rotation.y = turn + (i / 3) * Math.PI;
+      card.castShadow = false;
+      card.receiveShadow = false;
+      g.add(card);
+    }
+  }
 }
 
 /** House and furniture shapes (M7's house and its interior). */
@@ -158,12 +208,13 @@ function buildProp(kind: PropKind, len: number, wid: number, gap?: number, hgt =
         );
         g.add(leg);
       }
-      const ember = mat('ember', 0x3a1204, 0.6, { color: 0xff5a12, intensity: 1.3 });
-      g.add(part(new CylinderGeometry(0.38, 0.38, 0.05, 14), ember, 0, 0.8, 0));
-      const flame = mat('flame', 0xff7a22, 0.5, { color: 0xff6a18, intensity: 1.4 });
-      const f = part(new ConeGeometry(0.18, 0.5, 8), flame, 0, 1.08, 0);
-      f.castShadow = false;
-      g.add(f);
+      const ember = mat('ember', 0x1c0a04, 0.9, { color: 0xc23606, intensity: 0.9 });
+      // Narrower than the bowl at this height, so no coals show through its side.
+      g.add(part(new CylinderGeometry(0.33, 0.33, 0.05, 14), ember, 0, 0.8, 0));
+      // Coals heaped in the bowl, so the glow has a broken top.
+      for (const [x, z, r] of EMBER_LUMPS)
+        g.add(part(new SphereGeometry(r, 5, 3), ember, x, 0.83, z));
+      flames(g, 0.82, 1);
       break;
     }
     case 'rail': {
@@ -179,9 +230,18 @@ function buildProp(kind: PropKind, len: number, wid: number, gap?: number, hgt =
       break;
     }
     case 'bundle': {
-      // A bundle in linen, tied: a squat bale.
-      g.add(part(new BoxGeometry(0.55, 0.32, 0.4), mat('linen', 0xb9ad92, 0.95), 0, 0.16, 0));
-      g.add(part(new BoxGeometry(0.58, 0.04, 0.06), mat('cord', 0x4f4333, 0.9), 0, 0.2, 0));
+      // A bundle in linen, tied: a squat sack with a cord round it and a knot on top.
+      const linen = mat('linen', 0xb3a587, 0.95);
+      const cord = mat('cord', 0x4f4333, 0.9);
+      const sack = part(new SphereGeometry(0.28, 9, 6), linen, 0, 0.16, 0);
+      sack.scale.set(1.1, 0.6, 0.82);
+      g.add(sack);
+      // The cord: an open band, its axis along the sack, pressed to the sack's oval.
+      const band = part(new CylinderGeometry(1, 1, 0.045, 10, 1, true), cord, 0, 0.16, 0);
+      band.rotation.z = Math.PI / 2;
+      band.scale.set(0.174, 1, 0.236);
+      g.add(band);
+      g.add(part(new BoxGeometry(0.09, 0.05, 0.07), cord, 0, 0.335, 0));
       break;
     }
     case 'trunk': {
@@ -386,12 +446,9 @@ function buildProp(kind: PropKind, len: number, wid: number, gap?: number, hgt =
         log.rotation.y = a;
         g.add(log);
       }
-      const ember = mat('ember', 0x3a1204, 0.6, { color: 0xff5a12, intensity: 1.3 });
+      const ember = mat('ember', 0x1c0a04, 0.9, { color: 0xc23606, intensity: 0.9 });
       g.add(part(new CylinderGeometry(0.36, 0.36, 0.04, 12), ember, 0, 0.2, 0));
-      const flame = mat('flame', 0xff7a22, 0.5, { color: 0xff6a18, intensity: 1.4 });
-      const f = part(new ConeGeometry(0.2, 0.55, 8), flame, 0, 0.48, 0);
-      f.castShadow = false;
-      g.add(f);
+      flames(g, 0.2, 1.3);
       break;
     }
     case 'log': {

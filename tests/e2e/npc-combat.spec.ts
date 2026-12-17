@@ -150,11 +150,21 @@ test('a sub-division volleys at the player in range; the balls strike him', asyn
   expect(c.playerHits).toBe(0);
   // Invulnerable, so the mission does not end on his death (wounds are unit-tested).
   await npc(page, 'god', true);
+  // The HUD flashes the screen edge when he is struck; the flash is short, so watch for it.
+  await page.evaluate(() => {
+    const edge = document.querySelector<HTMLElement>('[data-testid="hud-hit"]')!;
+    new MutationObserver(() => {
+      if (edge.dataset['on'] === '1') edge.dataset['seen'] = '1';
+    }).observe(edge, { attributeFilter: ['data-on'] });
+  });
   await npc(page, 'alertness', 3);
   await page.evaluate(() => window.__game!.step(600));
   c = await npc<CombatView>(page, 'combat');
   expect(c.shots).toBeGreaterThanOrEqual(24);
   expect(c.playerHits).toBeGreaterThanOrEqual(1);
+  const edge = page.getByTestId('hud-hit');
+  await expect(edge).toHaveAttribute('data-seen', '1');
+  await expect(edge).toHaveAttribute('data-on', '0');
   // The volleys puffed into the musket's smoke (the senses and the renderer see it).
   const puffs = await page.evaluate(
     () => (window.__game!.state().sections.musket as { smokePuffs: number }).smokePuffs,

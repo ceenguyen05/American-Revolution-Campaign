@@ -24,6 +24,21 @@ describe('disposeGraph', () => {
     expect(level.parent).toBeNull();
   });
 
+  it("fires each object's own dispose event, so its render object is let go (E-21)", () => {
+    const level = new Group();
+    const inner = new Group();
+    const meshes = [
+      new Mesh(new BoxGeometry(), new MeshBasicMaterial()),
+      new Mesh(new BoxGeometry(), new MeshBasicMaterial()),
+    ];
+    level.add(inner, meshes[0]!);
+    inner.add(meshes[1]!);
+    const told = new Set<unknown>();
+    for (const o of [level, inner, ...meshes]) o.addEventListener('dispose', () => told.add(o));
+    disposeGraph(level);
+    expect(told.size).toBe(4);
+  });
+
   it('copes with objects that have no geometry', () => {
     const g = new Group();
     g.add(new Group());

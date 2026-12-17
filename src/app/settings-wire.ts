@@ -3,7 +3,10 @@
  * (src/ui/settings); this module, outside src/ui because it touches audio and gameplay objects
  * (ADR 0005 s7), applies them at once and again on every change:
  *
- *   music, effects      audio bus levels (`AudioBackend.setBusGain`)
+ *   master, music,      audio bus levels (`AudioBackend.setBusGain`)
+ *   effects, ambience
+ *   mouse sensitivity,  `Player.applySettings`
+ *   invert, view angle
  *   hud                 `setHudElements` (and the HUD's own changes are saved back)
  *   captions size/speed `MissionUiHandle.setCaptionScale / setCaptionSpeed`
  *   crouch              `Player.applySettings({ crouchToggle })`
@@ -31,11 +34,15 @@ import {
   applyDisplayPreferences,
   CAPTION_SCALE,
   CAPTION_SPEED,
+  HEAD_BOB_SCALE,
   effectiveReduceMotion,
   type PlayerSettings,
   type SettingsController,
 } from '../ui/settings';
-import type { ControlsControl, GraphicsControl } from '../ui/settings';
+import type { ControlsControl, DifficultyControl, GraphicsControl } from '../ui/settings';
+import { currentDifficulty, setDifficultyLevel } from '../core/difficulty';
+import { effectivePreset } from '../core/capabilities/graphics';
+import { NO_PLAYER_GRAPHICS } from '../core/settings/graphics-settings';
 
 /** The graphics service seen as the Settings screen's preset control. */
 export function graphicsControl(service: GraphicsService): GraphicsControl {
@@ -43,6 +50,29 @@ export function graphicsControl(service: GraphicsService): GraphicsControl {
     preset: () => service.settings.preset,
     recommended: () => service.recommendation?.preset ?? null,
     setPreset: (preset) => void service.setPreset(preset),
+    detail: () => ({ ...service.choice.player }),
+    presetScale: () =>
+      effectivePreset({ ...service.choice, player: NO_PLAYER_GRAPHICS }).resolutionScale,
+    setFrameCap: (cap) => void service.setFrameCap(cap),
+    setResolutionScale: (scale) => void service.setResolutionScale(scale),
+    setShadows: (shadows) => void service.setShadows(shadows),
+    setGrass: (grass) => void service.setGrass(grass),
+    setPostFx: (postFx) => void service.setPostFx(postFx),
+  };
+}
+
+/** The engine's `difficulty` command seen as the Settings screen's Difficulty row. */
+export function difficultyControl(engine: {
+  hasCommand(name: string): boolean;
+  command(name: string, ...args: unknown[]): unknown;
+}): DifficultyControl {
+  return {
+    level: () => currentDifficulty(),
+    set(level) {
+      // The command also reaches the running NPCs and musket; without it (a bare page) only the level is kept.
+      if (engine.hasCommand('difficulty')) engine.command('difficulty', level);
+      else setDifficultyLevel(level);
+    },
   };
 }
 
@@ -127,12 +157,17 @@ export function wireKeybinds(
 /** "Clear downloaded missions": deletes the stored mission packs, resolves how many. */
 export const clearDownloadedMissions = (): Promise<number> => getPackLoader().clearDownloaded();
 
-/** Applies `music` and `effects` to the audio buses now and on every change. */
+/** Applies the four volume sliders and their mute boxes to the audio buses, now and on change. */
 export function wireAudioSettings(settings: SettingsController, host: AudioHost): () => void {
   const apply = (s: PlayerSettings): void => {
+    host.backend.setMuted('master', s.muted.master);
+    host.backend.setMuted('music', s.muted.music);
+    host.backend.setMuted('sfx', s.muted.effects);
+    host.backend.setMuted('ambient', s.muted.ambient);
+    host.backend.setBusGain('master', s.master);
     host.backend.setBusGain('music', s.music);
     host.backend.setBusGain('sfx', s.effects);
-    host.backend.setBusGain('ambient', s.effects);
+    host.backend.setBusGain('ambient', s.ambient);
   };
   apply(settings.get());
   return settings.subscribe(apply);
@@ -169,17 +204,33 @@ export function wireDisplaySettings(settings: SettingsController): void {
 
 export interface MissionSettingsTargets {
   /** The mission UI (null with `?stubUi=1`). */
-  ui: { setCaptionScale(s: number): void; setCaptionSpeed(s: number): void } | null;
-  /** The player (crouch mode). */
-  player: { applySettings(patch: { crouchToggle?: boolean; headBob?: boolean }): void } | null;
+  ui: {
+    setCaptionScale(s: number): void;
+    setCaptionSpeed(s: number): void;
+    setSoundCues?(on: boolean): void;
+  } | null;
+  /** The player (crouch mode, head bob, mouse look and field of view). */
+  player: {
+    applySettings(patch: {
+      crouchToggle?: boolean;
+      headBob?: boolean;
+      bobScale?: number;
+      mouseSensitivity?: number;
+      invertY?: boolean;
+      fov?: number;
+    }): void;
+  } | null;
   /** True when the page's query fixed the caption speed (a playtest switch); settings leave it alone. */
   captionSpeedFixed: boolean;
 }
 
+/** `DEFAULT_PLAYER_SETTINGS.mouseSensitivity` (a unit test holds the two together). */
+export const BASE_MOUSE_DEG_PER_PX = 0.08;
+
 const systemPrefersReducedMotion = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Applies caption size and speed, crouch mode and head bob to the running mission, now and on change. */
+/** Applies the caption, control and view settings to the running mission, now and on change. */
 export function wireMissionSettings(
   settings: SettingsController,
   targets: MissionSettingsTargets,
@@ -191,9 +242,15 @@ export function wireMissionSettings(
     });
     targets.ui?.setCaptionScale(CAPTION_SCALE[s.captionSize]);
     if (!targets.captionSpeedFixed) targets.ui?.setCaptionSpeed(CAPTION_SPEED[s.captionSpeed]);
+    targets.ui?.setSoundCues?.(s.soundCues);
+    const bob = effectiveReduceMotion(s, systemPrefersReducedMotion()) ? 'off' : s.headBob;
     targets.player?.applySettings({
       crouchToggle: s.crouch === 'toggle',
-      headBob: !effectiveReduceMotion(s, systemPrefersReducedMotion()),
+      headBob: bob !== 'off',
+      bobScale: HEAD_BOB_SCALE[bob],
+      mouseSensitivity: BASE_MOUSE_DEG_PER_PX * s.lookSensitivity,
+      invertY: s.invertY,
+      fov: s.fov,
     });
   };
   apply(settings.get());

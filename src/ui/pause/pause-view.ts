@@ -7,6 +7,7 @@
 import {
   createSettingsView,
   type ControlsControl,
+  type DifficultyControl,
   type GraphicsControl,
   type SettingsViewHandle,
 } from '../settings/settings-view';
@@ -29,6 +30,8 @@ export interface PauseMenuOptions {
   doc?: Document;
   settings: SettingsController;
   graphics?: GraphicsControl | null;
+  /** The Difficulty row in Settings > Gameplay (L-53). */
+  difficulty?: DifficultyControl | null;
   clearDownloaded?: () => Promise<number>;
   /** Key rebinding for Settings > Controls (UI-09). Without it Settings has no Controls tab. */
   controls?: ControlsControl | null;
@@ -219,6 +222,7 @@ export function createPauseMenu(root: HTMLElement, options: PauseMenuOptions): P
         ? { contentNotice: () => void openFront('notice').catch(() => undefined) }
         : {}),
       graphics: options.graphics ?? null,
+      difficulty: options.difficulty ?? null,
       controls: options.controls ?? null,
       ...(options.character
         ? {

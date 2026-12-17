@@ -390,11 +390,25 @@ export class AnimatedCharacter {
   /** From this LOD on only the far parts draw (eyes and brows are a few pixels). */
   bodyOnlyFromLod = 2;
 
+  private farFilter: (part: string) => boolean = (part) => part === 'body';
+
   /**
    * Which parts still draw from `bodyOnlyFromLod` on. Default: the body mesh alone (the bare
-   * rig). Dressed pool members (E-11c) keep every garment and drop only the face parts.
+   * rig). Dressed pool members (E-11c) keep every garment and drop only the face parts. Setting
+   * it applies to the detail already shown: a man made far off is set after his first LOD, and
+   * would otherwise stand undressed until he changed detail.
    */
-  farPart: (part: string) => boolean = (part) => part === 'body';
+  get farPart(): (part: string) => boolean {
+    return this.farFilter;
+  }
+
+  set farPart(keeps: (part: string) => boolean) {
+    this.farFilter = keeps;
+    const shown = this.lod;
+    if (shown < 0) return;
+    this.lod = -1;
+    this.setLod(shown);
+  }
 
   /**
    * E-11c crowd budget: the lowest detail this character may draw at (the animation system
@@ -601,5 +615,13 @@ export class AnimatedCharacter {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.model);
     this.root.removeFromParent();
+    // The renderer keeps a render object per mesh and lets it go only on the mesh's own
+    // `dispose` event; geometry and materials are shared with the asset and stay. Without this
+    // every man the crowd dropped (a stage swap, the cap, a despawn) kept his meshes, skeleton and
+    // bones alive for the page's life (E-21: about 650 skinned meshes a swap in M15).
+    for (const p of this.parts) {
+      p.mesh.dispose();
+      p.mesh.skeleton.dispose();
+    }
   }
 }

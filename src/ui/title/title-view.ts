@@ -320,7 +320,9 @@ export function createTitleScreen(
       const saved = options.inProgress?.() ?? null;
       const target = continueTarget({
         inProgress: saved,
-        resumable: saved !== null && m.byId.get(saved.missionId)?.playable === true,
+        // A checkpoint proves the player was in that mission, so it resumes even when the
+        // unlock order no longer reaches it (a save made before the earlier missions had data).
+        resumable: saved !== null && m.byId.get(saved.missionId)?.dataPresent === true,
         nextMissionId: m.next?.id ?? null,
       });
       if (target?.kind === 'resume') options.onPlay(target.missionId, { resume: true });

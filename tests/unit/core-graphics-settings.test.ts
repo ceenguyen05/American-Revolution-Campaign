@@ -14,6 +14,7 @@ import {
   LocalGraphicsSettingsStore,
   MemoryGraphicsSettingsStore,
   defaultGraphicsSettings,
+  NO_PLAYER_GRAPHICS,
   sanitizeGraphicsSettings,
 } from '../../src/core/settings/graphics-settings';
 
@@ -190,8 +191,26 @@ describe('GraphicsService', () => {
     expect(store.load().preset).toBe('high');
     g.setBackend('webgpu');
     expect(events.slice(-2)).toEqual([
-      ['graphics.changed', { preset: 'high', backend: 'webgl2', reloadNeeded: false }],
-      ['graphics.changed', { preset: 'high', backend: 'webgpu', reloadNeeded: true }],
+      [
+        'graphics.changed',
+        {
+          preset: 'high',
+          backend: 'webgl2',
+          reloadNeeded: false,
+          frameCap: null,
+          resolutionScale: null,
+        },
+      ],
+      [
+        'graphics.changed',
+        {
+          preset: 'high',
+          backend: 'webgpu',
+          reloadNeeded: true,
+          frameCap: null,
+          resolutionScale: null,
+        },
+      ],
     ]);
     // A new page with the same store starts from the saved choice.
     const next = service(store).g;
@@ -276,6 +295,7 @@ describe('graphics settings stores', () => {
         detected: { fingerprint: 'x', preset: 'high', backend: 'webgpu', reasons: ['a', 3] },
       }),
     ).toEqual({
+      ...NO_PLAYER_GRAPHICS,
       version: 1,
       preset: null,
       backend: 'auto',

@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { M21, M22, M23, M24 } from '../../src/missions/data/unreleased';
+import { M21, M22, M23, M24 } from '../../src/missions/data';
 import type { MapDef, MissionDef } from '../../src/missions/schema';
 import { allLayouts, layoutFor } from '../../src/level/layouts';
 import { COWPENS_M22 } from '../../src/level/layouts/cowpens-m22';
@@ -407,8 +407,8 @@ describe('M22 Cowpens', () => {
 
   it('lights the mess fire where the script puts it and ties the horses among trees', () => {
     const fire = zone(M22.map, 'z-fire');
-    const braziers = COWPENS_M22.props.filter((p) => p.kind === 'brazier');
-    expect(braziers.some((b) => distance(b, fire) < 3)).toBe(true);
+    const fires = COWPENS_M22.props.filter((p) => p.kind === 'fire');
+    expect(fires.some((b) => distance(b, fire) < 3)).toBe(true);
     const horse = M22.map.markers.find((m) => m.id === 'm-horses')!;
     const at = horse.at as { x: number; z: number };
     const trees = COWPENS_M22.trees.find((t) => t.seed === 'horse-trees')!;

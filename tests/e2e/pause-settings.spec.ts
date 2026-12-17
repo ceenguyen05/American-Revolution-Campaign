@@ -187,7 +187,10 @@ test.describe('settings', () => {
     await page.getByTestId('settings-effects').fill('55');
     const b = await buses(page);
     expect(b['sfx']!.gain).toBeCloseTo(0.55, 2);
-    expect(b['ambient']!.gain).toBeCloseTo(0.55, 2);
+    // Ambience has its own slider since L-51; the effects slider no longer moves it.
+    expect(b['ambient']!.gain).toBeCloseTo(0.9, 2);
+    await page.getByTestId('settings-ambient').fill('40');
+    expect((await buses(page))['ambient']!.gain).toBeCloseTo(0.4, 2);
 
     await page.getByTestId('settings-hud-compass').uncheck();
     expect((await hudElements(page))?.compass).toBe(false);

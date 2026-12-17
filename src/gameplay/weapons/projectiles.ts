@@ -64,6 +64,20 @@ export class ProjectileSystem {
   private readonly prev: Vec3Like = { x: 0, y: 0, z: 0 };
   private readonly dir: Vec3Like = { x: 0, y: 0, z: 0 };
   readonly stats: ProjectileStats = { active: 0, fired: 0, impacts: 0, expired: 0 };
+  /**
+   * E-15: told of every stretch a ball flies in a step (from `from` along unit `dir` for
+   * `length` m, shortened to the strike when `hit`), so a near miss can be felt.
+   */
+  onFlight:
+    | ((
+        owner: string,
+        origin: Vec3Like,
+        from: Vec3Like,
+        dir: Vec3Like,
+        length: number,
+        hit: RayHit | null,
+      ) => void)
+    | null = null;
 
   constructor(
     private readonly cast: RayCaster,
@@ -120,6 +134,7 @@ export class ProjectileSystem {
         this.dir.y = dy / len;
         this.dir.z = dz / len;
         hit = this.cast(p, this.dir, len);
+        this.onFlight?.(b.owner, b.origin, p, this.dir, hit ? hit.distance : len, hit);
       }
       if (hit) {
         const point = {

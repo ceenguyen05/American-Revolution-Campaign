@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 // Type-only: brings in the `window.__game` declaration.
 import type {} from '../../src/core/test-hook';
 
@@ -29,6 +31,26 @@ interface RenderState {
   internal: string | null;
 }
 
+// The 1K and 2K textures live on the storage origin (ADR 0010), not in the build. With the
+// staging folder they are answered from it; without it the right result is the static 512.
+const BLOB = 'https://blob.test';
+const BLOB_STAGING = path.resolve(import.meta.dirname, '../../assets-src/blob-packs');
+const STAGED = existsSync(BLOB_STAGING);
+const served = (tier: '1k' | '2k'): string => (STAGED ? tier : '512');
+
+async function serveBlob(page: Page): Promise<void> {
+  await page.route(`${BLOB}/**`, (route) => {
+    const url = new URL(route.request().url());
+    const file = path.join(BLOB_STAGING, ...url.pathname.replace(/^\/packs\//, '').split('/'));
+    if (!existsSync(file)) return route.fulfill({ status: 404 });
+    return route.fulfill({
+      status: 200,
+      body: readFileSync(file),
+      headers: { 'content-type': 'image/ktx2', 'access-control-allow-origin': '*' },
+    });
+  });
+}
+
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('console', (m) => {
@@ -48,7 +70,8 @@ const render = (page: Page): Promise<RenderState> =>
 
 /** Opens the test scene and waits until the hero wears the skin and frames are drawing. */
 async function open(page: Page, query: string): Promise<SkinState> {
-  await page.goto(`/?scene=test&test=1&${query}`);
+  if (STAGED) await serveBlob(page);
+  await page.goto(`/?scene=test&test=1&${query}${STAGED ? `&packblob=${BLOB}` : ''}`);
   await page.waitForFunction(() => window.__game !== undefined);
   await page.evaluate(() => window.__game!.ready());
   await page.waitForFunction(
@@ -109,7 +132,8 @@ for (const requested of ['webgl2', 'webgpu'] as const) {
 
     s = await command(page, 'preset', 'high');
     expect(s.preset).toBe('high');
-    expect(s.tier).toBe('2k');
+    expect(s.wantedTier).toBe('2k');
+    expect(s.tier).toBe(served('2k'));
     expect(Object.keys(s.wearing)).toEqual(['high:lit']);
     await frames(page, 10);
     await page.screenshot({ path: info.outputPath(`face-high-${requested}.png`) });
@@ -123,9 +147,9 @@ for (const requested of ['webgl2', 'webgpu'] as const) {
 test('first-person body keeps the skin through a preset rebuild', async ({ page }) => {
   const errors = watchErrors(page);
   await open(page, 'preset=low&renderer=webgl2');
-  // Template + the player body, once the shader warm-up copy is gone again.
+  // Template, the player body and the first-person arms, once the warm-up copy is gone again.
   await page.waitForFunction(
-    () => (window.__game!.state().sections.skin as SkinState).targets === 2,
+    () => (window.__game!.state().sections.skin as SkinState).targets >= 2,
     null,
     { timeout: 60_000 },
   );
@@ -133,7 +157,8 @@ test('first-person body keeps the skin through a preset rebuild', async ({ page 
   const low = s.wearing['low:lit']!;
   expect(low).toBeGreaterThan(0);
   s = await command(page, 'preset', 'medium');
-  expect(s.tier).toBe('1k');
+  expect(s.wantedTier).toBe('1k');
+  expect(s.tier).toBe(served('1k'));
   // Every skin mesh, the first-person body copy included, moved to the new preset.
   expect(s.wearing).toEqual({ 'medium:lit': low });
   await frames(page, 10);

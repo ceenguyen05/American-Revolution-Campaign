@@ -25,6 +25,7 @@
  */
 import type { DebugControls } from '../../core/debug/registry';
 import type { Engine } from '../../core/engine';
+import { currentDifficulty } from '../../core/difficulty';
 import type { PhysicsWorld } from '../../physics/world';
 import { CollisionGroups } from '../../physics/groups';
 import type { Weather } from '../../missions/schema';
@@ -208,6 +209,10 @@ export interface MusketVisuals {
   /** Test hook: keep the muzzle flash lit (`musket.holdFlash`). */
   holdFlash?(on: boolean): void;
   panFlashNow(): void;
+  /** E-15: dirt where a ball landed; absent on views without it. */
+  strike?(at: { x: number; y: number; z: number }): void;
+  /** E-15: strikes shown so far (debug). */
+  strikes?(): number;
   frame(m: PlayerMusket, realDt: number, simDt: number): void;
   /** Draws on screen from this system (stats). */
   smokeBlobs(): number;
@@ -397,7 +402,7 @@ export class PlayerMusket {
       rounds: options.rounds ?? this.item.defaultRounds,
     };
     if (this.item.tuning) musketOptions.tuning = this.item.tuning;
-    if (options.difficulty) musketOptions.difficulty = options.difficulty;
+    musketOptions.difficulty = options.difficulty ?? currentDifficulty();
     this.buttTuning = this.butt.tuning;
     this.musket = new Musket(rng.fork('lock'), musketOptions);
     this.smoke = new SmokeField(rng.fork('smoke'));
@@ -414,6 +419,18 @@ export class PlayerMusket {
       const i = this.meleeLayers.indexOf(layer);
       if (i >= 0) this.meleeLayers.splice(i, 1);
     };
+  }
+
+  /**
+   * E-20: told each stretch a ball of the player's flies (the men it passes may duck);
+   * returns the remover.
+   */
+  addFlightListener(
+    fn: (origin: Vec3Like, from: Vec3Like, dir: Vec3Like, length: number) => void,
+  ): () => void {
+    this.projectiles.onFlight = (_owner, origin, from, dir, length) =>
+      fn(origin, from, dir, length);
+    return () => (this.projectiles.onFlight = null);
   }
 
   /** Adds a target layer (NPC bodies); returns the remover. */
@@ -448,6 +465,12 @@ export class PlayerMusket {
         if (v.viewDipDeg !== undefined) this.player.rig.setViewDip(v.viewDipDeg);
       }),
       e.addStateSection('musket', () => this.view()),
+      // E-15: NPC balls landing near the player throw up dirt too.
+      e.bus.on('npc.ballStruck', (at) => this.visuals?.strike?.(at)),
+      // E-15: a strike thrown up at a place (debug, shot reviews).
+      e.addCommand('musket.strike', (x, y, z) =>
+        this.visuals?.strike?.({ x: Number(x), y: Number(y), z: Number(z) }),
+      ),
       // E-33: mission meters strain the player (run speed, aim); a mission's end lifts it.
       e.bus.on('mission.meter', (m) => this.strain.set(m.id, m.value)),
       e.bus.on('mission.ended', () => this.strain.reset()),
@@ -1135,6 +1158,8 @@ export class PlayerMusket {
     this.lastImpact = hit;
     const layer = hit.handle < 0 ? this.layerHits.get(hit.handle) : undefined;
     const target = layer ? layer.struck(hit.handle, hit) : (this.targets.get(hit.handle) ?? null);
+    // E-15: anything but a body (bodies are the layers' negative handles) throws up dirt.
+    if (hit.handle >= 0) this.visuals?.strike?.(hit.point);
     const shot = this.balls.get(hit.ball);
     this.balls.delete(hit.ball);
     if (shot) {
@@ -1401,6 +1426,7 @@ export class PlayerMusket {
       'smoke',
       () => `${this.smoke.puffs.length} puffs, ${this.visuals?.smokeBlobs() ?? 0} blobs`,
     );
+    ui.text('ball strikes (E-15)', () => String(this.visuals?.strikes?.() ?? 0));
     ui.text('powder damp (0 dry, 1 soaked)', () => this.musket.damp.toFixed(2));
     ui.text('locked (S-41)', () => (this.engine.controls.fireLocked ? 'yes' : 'no'));
     // E-21a: mission weapon locks (the `weaponLock` action), for trying the hold-fire cue.

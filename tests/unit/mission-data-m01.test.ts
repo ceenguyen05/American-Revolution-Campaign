@@ -68,12 +68,12 @@ describe('M1 The Walk (mission data)', () => {
     expect(M1.date.label).toContain('September 30 by our calendar');
   });
 
-  it('is registered for tests and the pending list, not exported to the app (ADR 0014)', () => {
-    expect(UNRELEASED_MISSIONS.map((m) => m.id)).toContain('a1-the-walk');
+  it('is exported to the app and no longer pending (ADR 0014)', () => {
+    expect(UNRELEASED_MISSIONS.map((m) => m.id)).not.toContain('a1-the-walk');
     const exported = Object.values(indexExports).filter(
       (x): x is MissionDef => typeof x === 'object' && x !== null && 'historyNotes' in x,
     );
-    expect(exported.map((m) => m.id)).not.toContain(M1.id);
+    expect(exported.map((m) => m.id)).toContain(M1.id);
   });
 
   it('adds its names beside the slice lists and never inside them', () => {

@@ -7,8 +7,9 @@ import { sampleMission } from '../unit/fixtures/sample-mission';
 /**
  * E-11d: the dressed crowd attach hitch. Loads the S-24 layout (24 militia within 25 m, 55
  * farmers beyond) into a running test scene and logs every animation frame from the mission
- * load until all 79 men are dressed (plus a settle), so the frames over 50 ms can be counted.
- * Headless: the attach reaches 79 men with no console errors and the capsules cover the wait.
+ * load until the men are dressed (79 in the mission; Low dresses at most 48), plus a settle, so
+ * the frames over 50 ms can be counted.
+ * Headless: the attach reaches the cap with no console errors and the capsules cover the wait.
  * PW_GPU=1: the hitch numbers on both backends (Low). `ATTACH_PROFILE=1` adds a CDP CPU profile
  * of the attach window (top self-time functions).
  */
@@ -57,6 +58,9 @@ function s24Mission(): MissionDef {
   return m;
 }
 
+/** Low dresses at most 48 men at once (`crowdCapFor`); the other 31 stay capsules. */
+const DRESSED = 48;
+
 async function open(page: Page, query: string): Promise<void> {
   await page.goto(`/?scene=test&test=1&seed=7&preset=low${query}`);
   await page.waitForFunction(() => window.__game !== undefined);
@@ -83,7 +87,7 @@ interface FrameStats {
 interface AttachRun {
   backend: string;
   mode: 'play' | 'loading' | 'legacy';
-  /** ms from the mission load to the first dressed man / to all 79 / to `whenReady()`. */
+  /** ms from the mission load to the first dressed man / to the full cap / to `whenReady()`. */
   firstDressedMs: number | null;
   allDressedMs: number | null;
   readyMs: number | null;
@@ -108,7 +112,7 @@ async function runAttach(
   settleMs: number,
 ): Promise<AttachRun> {
   const out = await page.evaluate(
-    async ([def, how, settle]) => {
+    async ([def, how, settle, want]) => {
       const g = window.__game!;
       const times: Array<[number, number]> = [];
       const slow: Array<Record<string, number>> = [];
@@ -161,7 +165,7 @@ async function runAttach(
               );
             }
             if (first === null && c.dressed > 0) first = performance.now() - t0;
-            if (all === null && c.dressed >= 79) {
+            if (all === null && c.dressed >= want) {
               all = performance.now() - t0;
               doneAt = performance.now();
             }
@@ -231,7 +235,7 @@ async function runAttach(
         crowd: g.command('crowd') as unknown,
       };
     },
-    [s24Mission(), mode, settleMs] as const,
+    [s24Mission(), mode, settleMs, DRESSED] as const,
   );
   return out as unknown as AttachRun;
 }
@@ -245,7 +249,7 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 
-test('a loading screen awaiting npc.whenReady() sees all 79 men dressed (headless)', async ({
+test('a loading screen awaiting npc.whenReady() sees the Low crowd cap dressed (headless)', async ({
   page,
 }) => {
   test.setTimeout(150_000);
@@ -255,7 +259,7 @@ test('a loading screen awaiting npc.whenReady() sees all 79 men dressed (headles
   console.log(`attach-headless ${JSON.stringify(r)}`);
   expect(r.readyMs).not.toBeNull();
   // Ready means dressed: nobody is still waiting at the reveal.
-  expect(r.crowd.dressed).toBe(79);
+  expect(r.crowd.dressed).toBe(DRESSED);
   expect(r.crowd.files.failed).toBe(0);
   expect(r.crowd.queued).toBe(0);
   expect(r.crowd.ready).toBe(true);
@@ -271,7 +275,7 @@ test('without a loading screen the men attach on their own, capsules until dress
   const r = await runAttach(page, 'play', 1000);
   console.log(`attach-headless-play ${JSON.stringify(r)}`);
   expect(r.allDressedMs).not.toBeNull();
-  expect(r.crowd.dressed).toBe(79);
+  expect(r.crowd.dressed).toBe(DRESSED);
   expect(r.crowd.files.failed).toBe(0);
   expect(errors).toEqual([]);
 });
@@ -287,7 +291,7 @@ test.describe('Crowd attach hitch on Low (PW_GPU=1)', () => {
         const r = await runAttach(page, mode, 3000);
         info.annotations.push({ type: 'attach', description: JSON.stringify(r) });
         console.log(`attach-${requested}-${mode} ${JSON.stringify(r)}`);
-        expect(r.crowd.dressed).toBe(79);
+        expect(r.crowd.dressed).toBe(DRESSED);
         expect(r.crowd.files.failed).toBe(0);
         expect(errors).toEqual([]);
         // The goal of E-11d: behind a loading screen, nothing the player sees is over about 50 ms

@@ -65,7 +65,7 @@ function mpfbVersion(blenderVersion) {
 
 function preflight() {
   const blenderExe = process.env.BLENDER_EXE || DEFAULT_BLENDER;
-  const blender = existsSync(blenderExe) ? probe(blenderExe, ['--version']) : null;
+  const blender = existsSync(blenderExe) ? (probe(blenderExe, ['--version']) ?? probe(blenderExe, ['--version'], { timeout: 240_000 })) : null; // a loaded machine can miss the first probe
   const ktx = findKtx();
   const tools = {
     node: process.version,
@@ -227,9 +227,9 @@ function garmentSteps() {
         id: oid,
         kind: 'blender',
         script: '21_fit_outfit.py',
-        inputs: () => [P('21_fit_outfit.py'), P('common/state.py'), P('common/garment.py'), specFile, ...gspecs,
+        inputs: () => [P('21_fit_outfit.py'), P('common/state.py'), P('common/garment.py'), P('common/shoes.py'), specFile, ...gspecs,
           ...spec.garments.flatMap((g) => [GWORK(g.id, `${g.id}.mhclo`), GWORK(g.id, `${g.id}.obj`), GWORK(g.id, `${g.id}.trims.json`)]),
-          WORK(`${cid}.blend`), ...sets.map((s) => path.join(ASSETS_SRC, 'work', 'anim', `${s}.blend`))],
+          WORK(`${cid}.blend`), WORK(`${cid}.build.json`), ...sets.map((s) => path.join(ASSETS_SRC, 'work', 'anim', `${s}.blend`))],
         params: (tools) => ({ blender: tools.blender, mpfb: tools.mpfb }),
       },
       {
@@ -453,7 +453,7 @@ function poolSteps() {
       for (const oid of new Set([spec.outfit, ...Object.values(spec.colorways ?? {}).map((c) => c.outfit).filter(Boolean)])) {
         const outfit = readJson(path.join(SPECS_DIR, 'outfits', `${oid}.json`));
         files.push(path.join(SPECS_DIR, 'outfits', `${oid}.json`), OUT(spec.base, `${spec.base}.budget.json`),
-          path.join(ASSETS_SRC, 'out', 'outfits', oid, spec.base, `${oid}.budget.json`),
+          path.join(ASSETS_SRC, 'out', 'outfits', oid, outfit.character, `${oid}.budget.json`),
           ...outfit.garments.map((g) => path.join(SPECS_DIR, 'garments', `${g.id}.json`)));
       }
       for (const h of Object.keys(spec.heads)) files.push(...characterSpecChain(h), OUT(h, `${h}.budget.json`));
@@ -467,7 +467,7 @@ function poolSteps() {
     for (const id of ids) {
       const spec = readJson(path.join(dir, `${id}.json`));
       files.push(POUT(id, `${id}.pool.json`), OUT(spec.base, `${spec.base}.glb`),
-        ...[...new Set([spec.outfit, ...Object.values(spec.colorways ?? {}).map((c) => c.outfit).filter(Boolean)])].map((oid) => path.join(ASSETS_SRC, 'out', 'outfits', oid, spec.base, `${oid}.glb`)),
+        ...[...new Set([spec.outfit, ...Object.values(spec.colorways ?? {}).map((c) => c.outfit).filter(Boolean)])].map((oid) => path.join(ASSETS_SRC, 'out', 'outfits', oid, readJson(path.join(SPECS_DIR, 'outfits', `${oid}.json`)).character, `${oid}.glb`)),
         ...Object.keys(spec.heads).map((h) => OUT(h, `${h}.glb`)));
     }
     return [...new Set(files)];

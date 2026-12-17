@@ -113,13 +113,18 @@ describe('page attributes', () => {
     expect(displayAttributes(DEFAULT_SETTINGS, false)).toEqual({
       'data-arc-caption-bg': 'normal',
       'data-arc-color-safe': 'false',
+      'data-arc-speaker-colors': 'false',
       'data-arc-reduce-motion': 'false',
     });
     expect(
-      displayAttributes({ captionBackdrop: 'solid', colorSafe: true, reduceMotion: false }, false),
+      displayAttributes(
+        { captionBackdrop: 'solid', colorSafe: true, speakerColors: true, reduceMotion: false },
+        false,
+      ),
     ).toEqual({
       'data-arc-caption-bg': 'solid',
       'data-arc-color-safe': 'true',
+      'data-arc-speaker-colors': 'true',
       'data-arc-reduce-motion': 'false',
     });
   });

@@ -42,12 +42,13 @@
  */
 import type { DebugControls } from '../../core/debug/registry';
 import type { Engine } from '../../core/engine';
+import { currentDifficulty } from '../../core/difficulty';
 import { GORE_DEFAULT, goreFlags, type GoreFlags } from '../../core/gore';
 import type { GroupDef, MissionDef, Side } from '../../missions/schema';
 import type { Player } from '../player/player';
 import { Rng } from '../../core/rng';
 import { ballTargets } from '../weapons/ball-targets';
-import type { MeleeTargetLayer, MusketTargetLayer } from '../weapons/player-musket';
+import type { MeleeTargetLayer, MusketTargetLayer, PlayerMusket } from '../weapons/player-musket';
 import { SmokeField } from '../weapons/smoke';
 import type { CombatDifficulty } from './npc-combat';
 import type { Morale } from './morale';
@@ -86,6 +87,10 @@ declare module '../../core/game-events' {
     'npc.handling': { npc: string; what: string; x: number; y: number; z: number };
     /** E-11b: an NPC ball or bayonet struck the player. */
     'npc.playerHit': { damage: number; health: number; x: number; z: number };
+    /** E-15: an enemy ball passed within a couple of metres of the player's head. */
+    'npc.nearMiss': { x: number; y: number; z: number; distance: number };
+    /** E-15: an NPC's ball struck the ground, a wall or timber. */
+    'npc.ballStruck': { x: number; y: number; z: number };
     /** E-11b: a unit wavers, breaks or rallies. */
     'npc.morale': { group: string; morale: Morale };
     /** E-11b: an NPC was killed in play (`by`: 'player' or an NPC id). */
@@ -126,6 +131,8 @@ export interface NpcSystemOptions extends NpcWorldOptions {
     addTargetLayer(layer: MusketTargetLayer): () => void;
     /** E-19: the butt stroke's targets (optional for older callers). */
     addMeleeLayer?(layer: MeleeTargetLayer): () => void;
+    /** E-20: where the player's balls fly, for the men they pass. */
+    addFlightListener?: PlayerMusket['addFlightListener'];
   } | null;
 }
 
@@ -204,6 +211,10 @@ export interface NpcCombatView {
   hits: number;
   balls: number;
   armed: number;
+  /** E-15: enemy balls that passed close by the player. */
+  nearMisses: number;
+  /** E-20: times a man ducked for a ball. */
+  ducked: number;
   /** E-19: NPC butt strokes begun; blows landed by anyone (NPCs and the player). */
   buttSwings: number;
   buttHits: number;
@@ -324,6 +335,8 @@ export class NpcSystem {
 
   attach(engine: Engine): () => void {
     this.attachedTo = engine;
+    // E-21c: the player's difficulty (Settings) from the first frame; `npc difficulty` still overrides.
+    this.world.combat.difficulty = currentDifficulty();
     const e = engine;
     // E-17: makes the shared gore flag (and its `gore` command) if no system has yet.
     this.gore = goreFlags(e);
@@ -354,6 +367,12 @@ export class NpcSystem {
           cast: (o, d, max) => combat.castBodies(o, d, max),
           struck: (h) => combat.struckByPlayer(h),
         }),
+      );
+    if (this.musket?.addFlightListener)
+      this.removers.push(
+        this.musket.addFlightListener((origin, from, dir, length) =>
+          combat.ballBy(this.world.playerSide, origin, from, dir, length),
+        ),
       );
     if (this.musket?.addMeleeLayer)
       this.removers.push(
@@ -500,6 +519,9 @@ export class NpcSystem {
       else if (ev.type === 'playerHit')
         bus.emit('npc.playerHit', { damage: ev.damage, health: ev.health, x: ev.x, z: ev.z });
       else if (ev.type === 'morale') bus.emit('npc.morale', { group: ev.group, morale: ev.morale });
+      else if (ev.type === 'nearMiss')
+        bus.emit('npc.nearMiss', { x: ev.x, y: ev.y, z: ev.z, distance: ev.distance });
+      else if (ev.type === 'strike') bus.emit('npc.ballStruck', { x: ev.x, y: ev.y, z: ev.z });
       else if (ev.type === 'died')
         bus.emit('npc.died', { npc: ev.npc, by: ev.by, x: ev.x, z: ev.z });
     }
@@ -627,6 +649,8 @@ export class NpcSystem {
       hits: st.hits,
       balls: st.balls,
       armed: st.armed,
+      nearMisses: st.nearMisses,
+      ducked: st.ducked,
       buttSwings: st.buttSwings,
       buttHits: st.buttHits,
       swinging: this.world.agents.filter((a) => !a.st.dead && a.st.drill === 'butt').length,
@@ -1110,6 +1134,13 @@ export class NpcSystem {
       const v = this.combatView();
       return `${v.shots} / ${v.hits} / ${v.balls} (${v.armed} armed)`;
     });
+    c.text('near misses (E-15)', () => String(this.combatView().nearMisses));
+    c.text('ducked (E-20)', () => String(this.combatView().ducked));
+    c.toggle(
+      'men duck (E-20)',
+      () => w.combat.duckOn,
+      (v) => (w.combat.duckOn = v),
+    );
     c.text('exposure flags (E-11c)', () => {
       const e = this.combatView().exposure;
       return `x${e.mult} (aim spread x${e.spread})${e.ranLeft > 0 ? `, running ${e.ranLeft}s` : ''}: ${e.flags.join(', ') || 'none'}`;

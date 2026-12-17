@@ -198,7 +198,7 @@ export const VALLEY_FORGE_M18: LevelLayout = {
     // The wash: a place at the creek (script: marker `m-wash`, the line of drying shirts).
     { kind: 'spot', x: -150, z: 140, marker: 'm-wash', prompt: 'Help with the wash' },
     // The mess fire outside the hut door (`z-hut-fire`).
-    { kind: 'brazier', x: -182, z: 46 },
+    { kind: 'fire', x: -182, z: 46 },
   ],
 
   pads: [

@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { M1 } from '../../src/missions/data/unreleased';
+import { M1 } from '../../src/missions/data';
 import { layoutFor } from '../../src/level/layouts';
 import {
   FORD_HALF,

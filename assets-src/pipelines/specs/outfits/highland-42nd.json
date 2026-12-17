@@ -48,17 +48,17 @@
     {
       "id": "coat_facing_short",
       "part": "facing",
-      "tint": "#3E4F73",
-      "r08": "no contrasting facing in 1776 to 1778: facing and collar share the coat group (section 5.1)",
-      "material": "coat",
+      "tint": "#2B4A8B",
+      "r08": "docs/missions/m06-edge-hill.md section 11 and docs/research/uniforms-and-clothing.md section 5 (Highland regiments row, V [35]): the 42nd's facings were blue after 1759 (search only; historian check: docs/research/highland-tartan-check.md)",
+      "material": "facing",
       "fabric": "wool_broadcloth"
     },
     {
       "id": "coat_collar",
       "part": "collar",
-      "tint": "#3E4F73",
-      "r08": "no contrasting facing in 1776 to 1778: facing and collar share the coat group (section 5.1)",
-      "material": "coat",
+      "tint": "#2B4A8B",
+      "r08": "docs/missions/m06-edge-hill.md section 11 and docs/research/uniforms-and-clothing.md section 5 (Highland regiments row, V [35]): the 42nd's facings were blue after 1759 (search only; historian check: docs/research/highland-tartan-check.md)",
+      "material": "facing",
       "fabric": "wool_broadcloth"
     },
     {
@@ -154,7 +154,7 @@
     }
   ],
   "r08Check": [
-    "docs/missions/m06-edge-hill.md section 11 and docs/research/uniforms-and-clothing.md section 5 (Highland regiments row, V [35]): Highland dress is the kilt (V [35]); the 42nd's facings were blue after 1759 (search only)",
+    "docs/missions/m06-edge-hill.md section 11 and docs/research/uniforms-and-clothing.md section 5 (Highland regiments row, V [35]): Highland dress is the kilt (V [35]); the 42nd's facings are blue (royal regiment after 1759, search only)",
     "Not modelled: plaid, tartan pattern, sporran, badge, feather, claymore; the cap stands in for the bonnet (G); the line dress of the 60th and 77th is the british-line-infantry outfit"
   ],
   "triangleResolve": {
@@ -282,5 +282,6 @@
     ],
     "minWeight": 0.5,
     "material": "black"
-  }
+  },
+  "buttonsMaterialFrom": "shirt"
 }
