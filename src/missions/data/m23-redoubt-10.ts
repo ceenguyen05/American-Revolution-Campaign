@@ -699,6 +699,7 @@ const markers: MarkerDef[] = [
   marker('m-ambulance', 'The ambulance', 'z-ambulance'),
   marker('m-r9', 'Redoubt 9', v(-215, -75)),
   marker('m-r9-abatis', 'The abatis of Redoubt 9', 'z-r9-abatis'),
+  marker('m-r9-parapet', 'The parapet of Redoubt 9', 'z-r9-parapet'),
   marker('m-r9-work', 'Inside Redoubt 9', 'z-r9-work', false),
   marker('m-brit-line', 'The British main line', v(-380, -150), false),
 ];
@@ -1172,7 +1173,7 @@ const objectives: MissionDef['objectives'] = [
     id: 'o-r9',
     text: 'Reach the parapet of Redoubt 9 with the French',
     kind: 'primary',
-    marker: 'm-r9-abatis',
+    marker: 'm-r9-parapet',
     completeWhen: inZone('z-r9-parapet'),
     failWhen: flag('fr-down'),
   },

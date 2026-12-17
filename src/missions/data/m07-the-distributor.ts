@@ -1289,7 +1289,7 @@ export const M7: MissionDef = {
   failConditions: [
     {
       id: 'fc-harm',
-      when: all(flag('windows'), not(shelteredNow)),
+      when: all(flag('windows'), not(flag('crowd-gone')), not(shelteredNow)),
       outcome: 'o-fail-harmed',
       message:
         'Your household was still in the front rooms when the windows went. No source records anyone hurt that night; in this game, that is a failure.',

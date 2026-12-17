@@ -1480,7 +1480,7 @@ const triggers: MissionDef['triggers'] = [
   },
   {
     id: 'tr-protect-carry',
-    when: interact('prisoner'),
+    when: all(done('d-protect'), interact('prisoner')),
     do: [
       setFlag('protect-carry'),
       assist('prisoner'),
@@ -1496,7 +1496,7 @@ const triggers: MissionDef['triggers'] = [
   // --- The close and the Catawba note ---
   {
     id: 'tr-end',
-    when: any(timer('t-end'), done('d-protect-safe')),
+    when: all(done('d-protect'), any(timer('t-end'), done('d-protect-safe'))),
     do: [env(4, 17.3), cutscene('c-end')],
   },
   { id: 'tr-catawba', when: done('d-end'), do: [cutscene('c-catawba')] },

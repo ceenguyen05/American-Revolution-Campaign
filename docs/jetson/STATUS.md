@@ -40,3 +40,16 @@ COMMIT POINT: Jetson audio polish with listen panel and tests. Build: green (lin
 ## 2026-12-16 J-3 done
 30 minutes of soak on M17, M15, M10 (MODE_30W_ALL, Chrome 159 headless, WebGL2, Low): 0 errors, no heap growth, no throttling (CPU at most 51.5 C, GPU at most 49.5 C). Report: docs/jetson/reports/soak.md. J-2 regression and the BT-19/21/22 re-read carry over to the next session.
 COMMIT POINT: Jetson soak spec and report. Build: green (tsc clean; lint red only on zz-viewer.ts). Suggested message: "test(jetson): thermal and memory soak spec and J-3 report"
+
+## 2026-12-16 (after pull of 0.0.6)
+- Tartan check done: docs/research/highland-tartan-check.md (no blocker).
+- Pacing read BT-19/21/22: user chose a walking bot in headless Chrome. Worker (level-ui-qa-engineer) building tests/e2e/jetson/pace-bot.spec.ts; output docs/qa/jetson-pacing.md. All-missions scratch build at /mnt/nvme/tmp/dist-all served on :4281 (built with /mnt/nvme/tmp/qa/vite.all.config.mjs, index.ts untouched).
+
+## 2026-12-16 M21 hardening
+`m21-the-ridge.ts`: `tr-protect-carry` and `tr-end` now also require `done('d-protect')`, so the Protect triggers cannot fire before the segment starts. `mission-routes-branching.test.ts` 28/28 pass. The tsc error seen at the same time is in the pacing worker's unfinished `pace-bot.spec.ts` and is rechecked when it finishes.
+
+## 2026-12-17 mission feel fixes (data only, my lane)
+Fixes from the walking-bot read (`docs/qa/jetson-pacing.md`), all in `src/missions/data` (no `index.ts`): M3 store zone widened and shifted onto the road (objective text names the store); M5 road marker from the crossing, river beat also fires at `z-rally`; M7 `fc-harm` ends with `crowd-gone` (it failed every run at the stage change); M12 `m-bridge` moved into `z-volley-line`; M13 `t-run` 140 s to 190 s (user choice); M15 `o-column` marker on the outpost; M16 `m-lip` inside `z-hill`; M20 `m-second-brigade` inside `z-road`; M23 `o-r9` marker on the parapet. Re-run on the bot (MODE_30W_ALL, Chrome 159 headless, WebGL2, Low): M3 passes (6.5 min, was stuck), M5 passes (9.5 min, was stuck), M7 passes both routes (8.5 and 9.6 min), M20 passes both routes (9.4 and 10.6 min). M12 now crosses the bridge but stalls at Meriam's Corner (`o-brook` marker); M16 stalls at the `m-look-3` press (possibly bot). M13, M15 and M23 not re-run yet.
+Gate: tsc clean, eslint clean on `src/missions/data` and `tests/e2e/jetson`, Vitest 201 files, 3435 pass, 2 skipped.
+Note: the first fix commit (25fa72a) was reset by the user; everything is uncommitted again.
+COMMIT POINT: M21 gating, 9 mission marker/timer fixes, pacing bot and report, tartan check, caption reads. Build: green. Suggested message: "fix(missions): marker, timer and stage fixes from the walking-bot pacing read (M3, M5, M7, M12, M13, M15, M16, M20, M21, M23); test(jetson): pacing bot; docs: pacing report, tartan check, caption reads"

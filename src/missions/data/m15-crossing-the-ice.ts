@@ -909,6 +909,7 @@ const stage2Zones: ZoneDef[] = [
 
 const stage2Markers: MarkerDef[] = [
   marker('m-road', 'The Pennington Road', 'z-road'),
+  marker('m-outpost', 'The Hessian outpost', 'z-outpost'),
   marker('m-head', 'The high ground', 'z-head'),
   marker('m-pickets', 'The Hessian pickets', v(-20, -330), false),
   marker('m-knox-guns', "Knox's guns", v(-15, -290), false),
@@ -1438,7 +1439,7 @@ const objectives: MissionDef['objectives'] = [
     id: 'o-column',
     text: 'Keep your place in the column.',
     kind: 'primary',
-    marker: 'm-road',
+    marker: 'm-outpost',
     completeWhen: flag('reached-outpost'),
     failWhen: atLeast('stray-count', 3),
   },

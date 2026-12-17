@@ -608,7 +608,7 @@ const stage1Zones: ZoneDef[] = [
 
 const stage1Markers: MarkerDef[] = [
   marker('m-acton', "Davis's company", 'z-acton-file'),
-  marker('m-bridge', 'North Bridge', v(117, 55)),
+  marker('m-bridge', 'The causeway, toward North Bridge', v(75, 55)),
   marker('m-bridge-east', 'East end of the bridge', 'z-bridge-east'),
   marker('m-guard', "Laurie's guard", v(150, 60), false),
   marker('m-davis-body', 'Captain Davis', v(82, 55)),
