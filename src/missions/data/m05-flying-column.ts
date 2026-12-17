@@ -521,8 +521,11 @@ const markers: MarkerDef[] = [
   marker('m-line', 'The head of the column', v(110, 0)),
   marker('m-scout', 'Ahead of the column', v(150, -20), false),
   marker('m-rally', 'The rally post', v(-410, -150)),
-  marker('m-wounded', 'A wounded officer', v(70, 8), false),
-  marker('m-river-wounded', 'A wounded man at the river', v(-300, 20), false),
+  { ...marker('m-wounded', 'A wounded officer', v(70, 8), false), side: 'friend' },
+  {
+    ...marker('m-river-wounded', 'A wounded man at the river', v(-300, 20), false),
+    side: 'friend',
+  },
 ];
 
 const paths: PathDef[] = [
@@ -749,7 +752,7 @@ const objectives: MissionDef['objectives'] = [
   },
   {
     id: 'o-road',
-    text: 'Stand in the road when the firing begins.',
+    text: 'March to the head of the column.',
     kind: 'primary',
     marker: 'm-line',
     completeWhen: flag('fire-held'),

@@ -622,14 +622,14 @@ const zones: ZoneDef[] = [
 ];
 
 const markers: MarkerDef[] = [
-  marker('m-officer', 'Your company officer', v(240, 8)),
-  marker('m-lip', 'The lip of the ravine', v(95, -40)),
+  { ...marker('m-officer', 'Your company officer', v(240, 8)), side: 'friend' },
+  marker('m-lip', 'The creek at the foot of the ravine', v(-40, 0)),
   marker('m-look-1', 'The road ahead', v(170, 0)),
   marker('m-look-2', 'The north side of the road', v(150, -45)),
   marker('m-look-3', 'The south side of the road', v(140, 50)),
-  marker('m-report', 'The militia officer', v(80, 4)),
-  marker('m-herkimer', 'General Herkimer', v(-30, -8)),
-  marker('m-wounded-1', 'A wounded neighbor', v(-30, 12)),
+  { ...marker('m-report', 'The militia officer', v(80, 4)), side: 'friend' },
+  { ...marker('m-herkimer', 'General Herkimer', v(-30, -8)), side: 'friend' },
+  { ...marker('m-wounded-1', 'A wounded neighbor', v(-30, 12)), side: 'friend' },
   marker('m-tree', 'The tree on the hill', v(110, -70)),
   marker('m-circle-c', 'The circle on the hill', v(110, -60)),
   marker('m-word-start', 'The woods road', v(-290, -70), false),
@@ -1404,6 +1404,8 @@ const triggers: MissionDef['triggers'] = [
       objectiveOn('o-herkimer'),
       objectiveOn('o-wounded'),
       setFlag('hit'),
+      hide('m-lip'),
+      show('m-circle-c'),
       say('d-fight1'),
       startTimer('t-storm', 40),
     ],

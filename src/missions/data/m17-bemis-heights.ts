@@ -626,17 +626,17 @@ const zones: ZoneDef[] = [
 ];
 
 const markers: MarkerDef[] = [
-  marker('m-sgt', 'Your sergeant', v(-225, 335)),
-  marker('m-mate', 'The wounded rifleman', v(-125, 240)),
+  { ...marker('m-sgt', 'Your sergeant', v(-225, 335)), side: 'friend' },
+  { ...marker('m-mate', 'The wounded rifleman', v(-125, 240)), side: 'friend' },
   marker('m-brit-line', 'The British line', v(-10, 240)),
   marker('m-wheat-edge', 'The woods edge', v(-125, 240)),
   marker('m-balcarres', 'The Balcarres redoubt', 'z-balcarres', false),
   marker('m-hill-redoubt', 'The hill before the redoubt', v(-90, -330)),
   marker('m-redoubt-front', 'The front of the redoubt', v(-60, -400), false),
   marker('m-redoubt-in', 'Inside the redoubt', v(-60, -455)),
-  marker('m-bru-sgt', 'The sergeant of the grenadiers', v(-62, -440)),
-  marker('m-bru-comrade', 'The wounded comrade', v(-70, -436)),
-  marker('m-bru-giver', 'The Brunswick soldier giving up', v(-52, -470)),
+  { ...marker('m-bru-sgt', 'The sergeant of the grenadiers', v(-62, -440)), side: 'foe' },
+  { ...marker('m-bru-comrade', 'The wounded comrade', v(-70, -436)), side: 'foe' },
+  { ...marker('m-bru-giver', 'The Brunswick soldier giving up', v(-52, -470)), side: 'foe' },
 ];
 
 const paths: PathDef[] = [

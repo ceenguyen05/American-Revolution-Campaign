@@ -590,8 +590,8 @@ const stageMarkers: MarkerDef[] = [
   marker('m-chest-1', 'The first stack of chests', v(132, -22)),
   marker('m-chest-2', 'The second stack of chests', v(146, -22)),
   marker('m-chest-3', 'The third stack of chests', v(140, -27)),
-  marker('m-leader', "The party's leaders", v(120, -14)),
-  marker('m-boy', 'The boy', v(150, -18)),
+  { ...marker('m-leader', "The party's leaders", v(120, -14)), side: 'friend' },
+  { ...marker('m-boy', 'The boy', v(150, -18)), side: 'friend' },
   marker('m-boy-out', 'The gangway', v(170, -8), false),
 ];
 const stagePaths: PathDef[] = [

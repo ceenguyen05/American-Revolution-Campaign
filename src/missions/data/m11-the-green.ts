@@ -190,6 +190,26 @@ const dialogue: Record<string, CaptionLine[]> = {
     l('neighbour', 'Listen. That is boots on the road.', 'afraid', whisper),
     l('elder', 'Keep your head and your place. The captain will tell us.', 'determined'),
   ],
+  'd-watch': [
+    l(
+      'parker',
+      'You there. Go to the east corner of the Green and watch the road. Come back and tell me the moment they are close.',
+      'determined',
+    ),
+  ],
+  'd-lookout': [
+    l(
+      'narrator',
+      'From the east corner you can see the Bay Road run away in the half light. The head of the column is a dark line on it.',
+      'neutral',
+    ),
+    l('player', 'They are coming steady, and there are a great many.', 'afraid'),
+  ],
+  'd-watch-back': [
+    l('parker', 'How close?', 'determined'),
+    l('player', 'Close. A few hundred yards.', 'afraid'),
+    l('parker', 'Then stand where you are, and keep your piece to yourself.', 'determined'),
+  ],
   'd-column-1': [
     l('bowman', 'There, by the road. They are coming on the run.', 'afraid'),
     l('youngster', 'There are so many of them.', 'afraid'),
@@ -245,6 +265,26 @@ const dialogue: Record<string, CaptionLine[]> = {
   'd-rally-noroll': [
     l('parker', 'Company, to me. Count off. Who is missing?', 'determined'),
     l('munroe', 'The roll is back on the bench. I will call the names from memory.', 'sad'),
+  ],
+  'd-collect': [
+    l(
+      'munroe',
+      'Half the back lots never heard the drum, Captain. They are still in their beds, or at their doors.',
+      'sad',
+    ),
+    l(
+      'parker',
+      'Then wake them. Every man who has a musket comes to the tavern. Go, and be quick.',
+      'determined',
+    ),
+  ],
+  'd-collect-lots': [
+    l(
+      'narrator',
+      'Lamps come on in the back lots. Men pull on their coats and take down their muskets as you knock at the doors.',
+      'neutral',
+    ),
+    l('sleeper', 'I heard the guns. Is it true? Is it true they fired on the company?', 'afraid'),
   ],
   'd-roll-call': [
     l(
@@ -320,6 +360,8 @@ const zones: ZoneDef[] = [
   circle('z-wall-west', v(-22, 28), 14, 'West wall'),
   circle('z-sleepers', v(30, -105), 14, 'Back-lot houses'),
   circle('z-home', v(-190, 66), 12, 'Your house'),
+  // Added beat (2026-12-17): the lookout at the east corner of the Green. A blockout value (G).
+  circle('z-lookout', v(118, -24), 8, 'East corner of the Green'),
 ];
 
 const markers: MarkerDef[] = [
@@ -333,6 +375,8 @@ const markers: MarkerDef[] = [
   marker('m-rally', 'Company rally', 'z-rally'),
   marker('m-home', 'Your house', 'z-home', false),
   marker('m-meetinghouse', 'Meetinghouse', v(30, 45), false),
+  marker('m-watch', 'East corner of the Green', 'z-lookout'),
+  marker('m-lots', 'The back-lot houses', 'z-sleepers'),
 ];
 
 const paths: PathDef[] = [
@@ -594,6 +638,16 @@ const objectives: MissionDef['objectives'] = [
     completeWhen: flag('parker-order-given'),
   },
   {
+    id: 'o-watch',
+    text: 'Watch the Bay Road from the east corner of the Green, then come back to the line.',
+    kind: 'primary',
+    marker: 'm-watch',
+    completeWhen: all(
+      flag('lookout-done'),
+      any(inZone('z-parker-line'), flag('parker-order-given')),
+    ),
+  },
+  {
     id: 'o-clear',
     text: 'Get clear of the Green alive.',
     kind: 'primary',
@@ -612,6 +666,13 @@ const objectives: MissionDef['objectives'] = [
     kind: 'primary',
     marker: 'm-rally',
     completeWhen: inZone('z-rally'),
+  },
+  {
+    id: 'o-collect',
+    text: 'Wake the men in the back lots and bring them to the tavern.',
+    kind: 'primary',
+    marker: 'm-lots',
+    completeWhen: all(flag('lots-done'), inZone('z-rally')),
   },
   {
     id: 'o-wounded',
@@ -905,6 +966,21 @@ const triggers: MissionDef['triggers'] = [
     ],
   },
   {
+    id: 'tr-watch',
+    when: done('d-line'),
+    do: [say('d-watch'), objectiveOn('o-watch'), show('m-watch')],
+  },
+  {
+    id: 'tr-lookout',
+    when: all(objective('o-watch', 'active'), inZone('z-lookout')),
+    do: [say('d-lookout'), hide('m-watch'), setFlag('lookout-done')],
+  },
+  {
+    id: 'tr-watch-back',
+    when: all(objective('o-watch', 'complete'), not(flag('parker-order-given'))),
+    do: [say('d-watch-back')],
+  },
+  {
     id: 'tr-sleepers',
     when: all(flag('muster-mode', 'roused'), inZone('z-sleepers')),
     do: [
@@ -1085,8 +1161,18 @@ const triggers: MissionDef['triggers'] = [
     do: [say('d-rally-noroll')],
   },
   {
-    id: 'tr-roll-call',
+    id: 'tr-collect',
     when: any(done('d-rally-roll'), done('d-rally-noroll')),
+    do: [say('d-collect'), objectiveOn('o-collect'), show('m-lots')],
+  },
+  {
+    id: 'tr-collect-lots',
+    when: all(objective('o-collect', 'active'), inZone('z-sleepers')),
+    do: [say('d-collect-lots'), hide('m-lots'), show('m-rally'), setFlag('lots-done')],
+  },
+  {
+    id: 'tr-roll-call',
+    when: objective('o-collect', 'complete'),
     do: [say('d-roll-call')],
   },
   {
@@ -1292,6 +1378,7 @@ export const M11: MissionDef = {
       "Every source gives eight killed and ten wounded on the Green. Coburn's list of Lexington dead is longer because it also counts men who died later in the day.",
       'What "historical" means in the choices. No source records what any one man of Parker\'s company did when the drum beat, when the order to disperse came, or after the firing began. The marked option at each choice is the likeliest reading, not an act on record: answering the drum with a musket, walking off across the Green as ordered, and falling back with the company. The game does not say any of these things happened to the player.',
       "The only British loss on the Green comes from Pitcairn's own letter: one private wounded and his horse hit twice.",
+      "The lookout and the back-lot errand. No source records Parker sending a man to watch the road after Bowman's warning, or sending anyone to rouse the back lots after the firing; both are the game's. What the sources do give: Bowman's warning (the Park Service), the company dismissed at about half past one to wait for the drum, and Nathan Munroe's recollection, fifty years later, that Parker \"collected part of his company\" later in the day. The corner of the Green and the back lots are blockout positions.",
       "Parker's company later in the day. The Park Service's page on Parker's Revenge quotes Nathan Munroe, writing about fifty years afterward, that Parker \"collected part of his company\" and met the regulars in the bounds of Lincoln. The page gives no count, other accounts put the hour differently, and no source says what any one man did. The game gives one caption and shows nothing of it.",
     ],
     sources: [

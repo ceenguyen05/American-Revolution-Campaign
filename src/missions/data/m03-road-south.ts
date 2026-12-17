@@ -582,7 +582,7 @@ const zones: ZoneDef[] = [
 const markers: MarkerDef[] = [
   marker('m-wagon', 'Your wagon', v(0, -300)),
   marker('m-ford', 'The creek ford', v(0, -205)),
-  marker('m-stuck', "A family's cart", v(6, -214)),
+  { ...marker('m-stuck', "A family's cart", v(6, -214)), side: 'friend' },
   marker('m-store', 'A store', v(-30, -110)),
   marker('m-camp', 'The camp', v(60, 20)),
   marker('m-claim', 'The claim', v(-60, 262)),

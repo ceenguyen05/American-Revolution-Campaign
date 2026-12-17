@@ -695,7 +695,7 @@ const markers: MarkerDef[] = [
   marker('m-parapet', 'The parapet', 'z-parapet'),
   marker('m-work', 'Redoubt 10', 'z-work'),
   marker('m-rear', "The work's rear gate", v(-18, -270), false),
-  marker('m-wounded', 'The wounded man', v(45, -245)),
+  { ...marker('m-wounded', 'The wounded man', v(45, -245)), side: 'friend' },
   marker('m-ambulance', 'The ambulance', 'z-ambulance'),
   marker('m-r9', 'Redoubt 9', v(-215, -75)),
   marker('m-r9-abatis', 'The abatis of Redoubt 9', 'z-r9-abatis'),
@@ -1429,7 +1429,7 @@ const triggers: MissionDef['triggers'] = [
   {
     id: 'tr-dark',
     when: flag('n1-done'),
-    do: [env('fog', 19.4, 20), startTimer('t-dark', 20)],
+    do: [env('fog', 19.4, 20), show('m-abatis'), startTimer('t-dark', 20)],
   },
   {
     id: 'tr-signal',

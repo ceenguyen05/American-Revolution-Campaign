@@ -159,3 +159,7 @@ Mission-unique: the outfits `ulster-emigrant` and `ulster-emigrant-f`. From set 
 
 
 **Update 2026-12-11 (MD-13).** `o-trade` is now activated by the shop option (`objectiveOn` before `setFlag trade`); it was never active, so the optional could not be earned.
+
+## 16. Walked beats added 2026-12-17 (length work)
+
+Data: `src/missions/data/m02-below-deck.ts`. Six primary objectives, all zone-based, each tied to a gate so the story still moves in order: `o-air` (stern and back, before the first choice), `o-meal` (the cook area, before the second), `o-chores` (cask and berth) then `o-prayers` (deck) before the gale, `o-shore` (stern rail, before the stage change), and on the anchor stage `o-gear` (bundle and chest to the table, before `o-sign` and the bargain). The ship is 55 m long, so the added walking is short; the added time is mostly the walks plus the captions. A thirteenth limit says what is Mittelberger's own ship (food, water, lice, prayers, joy at land) and what is the game's.

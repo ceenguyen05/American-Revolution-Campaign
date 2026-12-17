@@ -68,6 +68,11 @@ function toEnd(s: ReturnType<typeof setup>): void {
   run(s.rt, 30); // t-drum, t-huzza 12 s, t-march 8 s
   send(s.rt, enter('z-rally'));
   run(s.rt, 30);
+  // Added beat: the back-lot errand, then back to the rally point.
+  send(s.rt, enter('z-sleepers'));
+  run(s.rt, 2);
+  send(s.rt, enter('z-rally'));
+  run(s.rt, 10);
 }
 
 describe('M11 routes (BT-L30-02)', () => {
@@ -131,6 +136,11 @@ describe('M11 routes (BT-L30-02)', () => {
     run(s.rt, 30);
     send(s.rt, enter('z-rally'));
     run(s.rt, 30);
+    // Added beat: the back-lot errand, then back to the rally point.
+    send(s.rt, enter('z-sleepers'));
+    run(s.rt, 2);
+    send(s.rt, enter('z-rally'));
+    run(s.rt, 10);
     expect(fired(s.rt)).toContain('tr-rally-b');
     expect(fired(s.rt)).not.toContain('tr-rally-a');
     expect(fired(s.rt)).toContain('tr-end-company');

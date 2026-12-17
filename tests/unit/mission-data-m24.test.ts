@@ -38,7 +38,7 @@ describe('M24 Evacuation Day (mission data)', () => {
     expect(M24.outcomes.filter((o) => o.kind === 'fail')).toHaveLength(3);
     expect(M24.outcomes.filter((o) => o.kind === 'whatif')).toHaveLength(1);
     expect(M24.objectives.filter((o) => o.kind === 'primary')).toHaveLength(5);
-    expect(M24.objectives.filter((o) => o.kind === 'optional')).toHaveLength(3);
+    expect(M24.objectives.filter((o) => o.kind === 'optional')).toHaveLength(5);
     expect(M24.failConditions).toHaveLength(3);
     expect(M24.checkpoints).toHaveLength(5);
     expect(M24.cutscenes).toHaveLength(10);

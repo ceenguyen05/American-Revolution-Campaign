@@ -51,6 +51,12 @@ import { splitCaptions } from './split-captions';
  * `historical` marks the likeliest reading where no source records what a driver did (the
  * coordinator's rule, 2026-12-10), never a recorded act; each node's note is in the History Notes.
  *
+ * Walked beats added 2026-12-17 (to bring the mission toward its 12 to 15 minute target): the walk
+ * back along the string before the ambush, a flour-bag fetch if the player chose to stack bags, a
+ * round of the ring at night, and the aftermath (the litters, the flour that could not be carried,
+ * the road on toward the Bushy Run camp). Each rests on Bouquet's letter of 6 August where it rests on
+ * anything; every driver, soldier and spoken line in them is invented and said so in the notes.
+ *
  * Not exported from data/index.ts on purpose (ADR 0014). Listed in ./unreleased.ts and covered by
  * tests/unit/mission-data-m06.test.ts.
  */
@@ -73,6 +79,7 @@ const marker = (id: string, label: string, where: string | Vec3, compass = true)
 const flag = (name: string, equals?: FlagValue): Condition =>
   equals === undefined ? { kind: 'flag', flag: name } : { kind: 'flag', flag: name, equals };
 const all = (...of: Condition[]): Condition => ({ kind: 'all', of });
+const any = (...of: Condition[]): Condition => ({ kind: 'any', of });
 const not = (of: Condition): Condition => ({ kind: 'not', of });
 const inZone = (zone: string, who?: string): Condition =>
   who === undefined ? { kind: 'inZone', zone } : { kind: 'inZone', zone, who };
@@ -250,10 +257,34 @@ const dialogue: Record<string, CaptionLine[]> = {
     ),
     l(
       'head-driver',
-      'Keep the string closed up and the lead rope short. The front is half a mile ahead, and the guides say the run is not far.',
+      'Walk back down the string and see that every pack is lashed, then tell the last driver to close up. The front is half a mile ahead, and the guides say the run is not far.',
       'neutral',
       { to: 'player' },
     ),
+  ],
+  'd-string-mid': [
+    l(
+      'narrator',
+      'Every horse in the string carries flour for the garrison at Fort Pitt. A horse that goes lame on this road is a load left behind.',
+      'neutral',
+    ),
+  ],
+  'd-tail': [
+    l(
+      'tail-driver',
+      'All sound back here, and lashed. Seventeen miles since morning and the horses are blown. Is the head driver going to halt us soon?',
+      'neutral',
+      { to: 'player' },
+    ),
+    l(
+      'player',
+      'He says to close up and keep the ropes short. The front is not far.',
+      'determined',
+      { to: 'tail-driver' },
+    ),
+    l('tail-driver', 'Then we close up. Go and tell him I said so.', 'neutral', {
+      to: 'player',
+    }),
   ],
 
   // --- The ambush card (cutscene c-ambush) ---
@@ -407,6 +438,72 @@ const dialogue: Record<string, CaptionLine[]> = {
     l('narrator', 'You lie awake while the night goes by, doing neither.', 'neutral'),
   ],
 
+  // --- Added beats: the bags, the round of the ring ---
+  'd-bags-fetch': [
+    l(
+      'narrator',
+      'The packs from the horses lie in a heap on the east side of the ring. Bouquet wrote that the wounded were covered with the flour bags.',
+      'neutral',
+      { attested: BOUQUET6 },
+    ),
+  ],
+  'd-bags-cover': [
+    l(
+      'narrator',
+      'You carry the bags to the middle and lay them over the wounded, one row on another. The name "flour bag fort" is a monument\'s, much later.',
+      'neutral',
+    ),
+  ],
+  'd-word-start': [
+    l(
+      'head-driver',
+      'Pass the word round the ring before it is full dark: no fires, no talk above a whisper, and hold every horse by the head. Start with the east side.',
+      'neutral',
+      { to: 'player' },
+    ),
+  ],
+  'd-word-a': [
+    l(
+      'player',
+      'Word from the head driver. No fires, and nobody talks above a whisper.',
+      'neutral',
+      { to: 'driver-east' },
+    ),
+    l(
+      'driver-east',
+      'Not a spark on this hill, I know it. I have my hand on her nose so she does not call to the others.',
+      'neutral',
+      { to: 'player' },
+    ),
+  ],
+  'd-word-b': [
+    l('player', 'Word from the head driver. Hold your horses by the head.', 'neutral', {
+      to: 'driver-south',
+    }),
+    l(
+      'driver-south',
+      'I counted nineteen at noon and I have thirteen now. Tell him that when you go back.',
+      'sad',
+      { to: 'player' },
+    ),
+  ],
+  'd-word-c': [
+    l('player', 'No fires, and low voices. That is from the head driver.', 'neutral', {
+      to: 'sentry-42',
+    }),
+    l(
+      'sentry-42',
+      'Aye. Stay inside the line, then. If you hear anything out there, say it low and say it to me.',
+      'neutral',
+      { to: 'player' },
+    ),
+    l(
+      'narrator',
+      'The word goes round the ring. Nothing moves in the trees that you can see.',
+      'neutral',
+    ),
+  ],
+
   // --- Day 2 ---
   'd-dawn': [
     l(
@@ -469,6 +566,66 @@ const dialogue: Record<string, CaptionLine[]> = {
       'The hour is disputed. Parkman has "about ten o\'clock" and the Army\'s page "mid-afternoon." You are not in the sally. You are in the ring with the horses and the wounded.',
       'neutral',
       { attested: ARMY },
+    ),
+  ],
+
+  // --- Added beats: after the sally ---
+  'd-after': [
+    l(
+      'narrator',
+      'The attackers are driven off the hill. Bouquet had too few horses left to carry the wounded and the flour both, and wrote that the flour "for want of Horses could not be carried."',
+      'neutral',
+      { attested: BOUQUET6 },
+    ),
+    l(
+      'head-driver',
+      'We cannot carry the flour, so cut the packs open at the heap on the east side. Then come to the middle, where they are making the litters.',
+      'neutral',
+      { to: 'player' },
+    ),
+  ],
+  'd-litters': [
+    l(
+      'narrator',
+      'Litters are made for the wounded from what is at hand. Men who were lying on the ground yesterday are lifted onto them.',
+      'neutral',
+    ),
+  ],
+  'd-flour': [
+    l(
+      'narrator',
+      'You cut the lashings and spill the flour out on the ground. It is what the column came to carry, and it stays on the hill. Then back to the middle.',
+      'neutral',
+    ),
+  ],
+  'd-way-1': [
+    l(
+      'head-driver',
+      'Keep to the road. The litters set the pace, and we set ours by theirs. Lead what horses you have left.',
+      'neutral',
+      { to: 'player' },
+    ),
+  ],
+  'd-way-2': [
+    l(
+      'narrator',
+      'Bouquet wrote that the march on to the Bushy Run camp was "without molestation." Parkman says the camp was fired on. The sources disagree, and the game does not choose.',
+      'neutral',
+      { attested: BOUQUET6 },
+    ),
+  ],
+  'd-way-3': [
+    l(
+      'narrator',
+      'You pass the head of the column, where the advance guard was struck the day before. By the accounts, two light infantry companies drove the attackers back here before they came on again at the flanks and the convoy.',
+      'neutral',
+    ),
+  ],
+  'd-camp': [
+    l(
+      'narrator',
+      "Bushy Run, the stream the column was marching for on the 5th, is a short march on. Bouquet's letter of the 6th is dated from the camp there.",
+      'neutral',
     ),
   ],
 
@@ -535,16 +692,38 @@ const zones: ZoneDef[] = [
   circle('z-hollow', 230, -120, 40, 'The hidden hollow'),
   circle('z-trees', 150, 120, 60, 'The trees south of the hill'),
   circle('z-head', -100, 0, 40, 'The head of the column'),
+  // Added beats (2026-12-17). All blockout values (G).
+  circle('z-string-mid', 335, 0, 12),
+  circle('z-tail', 415, 0, 12, 'The tail of the string'),
+  circle('z-pile', 205, 28, 7, 'The unloaded packs'),
+  circle('z-word-a', 185, 26, 8, 'The east side of the ring'),
+  circle('z-word-b', 130, 38, 8, 'The south side of the ring'),
+  circle('z-word-c', 118, -36, 8, 'The north-west side of the ring'),
+  circle('z-flour', 200, -30, 8, 'The flour left behind'),
+  circle('z-way-1', 70, 0, 14),
+  circle('z-way-2', -10, 0, 14),
+  circle('z-way-3', -100, 0, 14),
+  circle('z-camp-road', -165, 0, 12, 'The road on to the camp'),
 ];
 
 const markers: MarkerDef[] = [
   marker('m-string', 'Your string', v(255, 8)),
   marker('m-ring', 'The ring on the hill', v(150, 0)),
-  marker('m-wounded', 'A wounded soldier', v(190, 20)),
+  { ...marker('m-wounded', 'A wounded soldier', v(190, 20)), side: 'friend' },
   marker('m-middle', 'The middle of the ring', v(150, 0), false),
   marker('m-bolter', 'A bolting horse', v(190, -30)),
   marker('m-hollow', 'The hidden hollow', v(230, -120), false),
   marker('m-flee', 'The woods beyond the hollow', v(380, -260), false),
+  // Added beats (2026-12-17).
+  { ...marker('m-tail', 'The last driver', v(415, 0)), side: 'friend' },
+  marker('m-pile', 'The unloaded packs', v(205, 28)),
+  marker('m-cover', 'The wounded in the middle', v(150, 3)),
+  { ...marker('m-word-a', 'A driver on the east side', v(185, 26)), side: 'friend' },
+  { ...marker('m-word-b', 'A driver on the south side', v(130, 38)), side: 'friend' },
+  { ...marker('m-word-c', 'A sentry of the 42nd', v(118, -36)), side: 'friend' },
+  marker('m-litters', 'The litters', v(150, 3)),
+  marker('m-flour', 'The flour left behind', v(200, -30)),
+  marker('m-camp', 'The road on to the camp', v(-165, 0)),
 ];
 
 const paths: PathDef[] = [
@@ -576,6 +755,45 @@ const actors: ActorDef[] = [
     behavior: 'idle',
     essential: true,
     historicalFigure: 'bouquet-henry',
+    initial: false,
+  },
+  {
+    id: 'tail-driver',
+    name: 'The last driver in the string',
+    character: 'civilian-farmer',
+    side: 'civilian',
+    spawn: at(418, 3, 90),
+    behavior: 'idle',
+    essential: true,
+  },
+  {
+    id: 'driver-east',
+    name: 'A driver on the east side',
+    character: 'civilian-farmer',
+    side: 'civilian',
+    spawn: at(185, 26, 0),
+    behavior: 'idle',
+    essential: true,
+    initial: false,
+  },
+  {
+    id: 'driver-south',
+    name: 'A driver on the south side',
+    character: 'civilian-farmer',
+    side: 'civilian',
+    spawn: at(130, 38, 0),
+    behavior: 'idle',
+    essential: true,
+    initial: false,
+  },
+  {
+    id: 'sentry-42',
+    name: 'A sentry of the 42nd',
+    character: 'highland-soldier',
+    side: 'british',
+    spawn: at(118, -36, 270),
+    behavior: 'idle',
+    essential: true,
     initial: false,
   },
   {
@@ -730,10 +948,17 @@ const cutscenes: MissionDef['cutscenes'] = [
 
 const objectives: MissionDef['objectives'] = [
   {
+    id: 'o-string',
+    text: 'Walk back down your string and see that the packs are lashed.',
+    kind: 'primary',
+    initiallyActive: true,
+    marker: 'm-tail',
+    completeWhen: flag('string-checked'),
+  },
+  {
     id: 'o-ring',
     text: 'Bring your string into the ring on the hill.',
     kind: 'primary',
-    initiallyActive: true,
     marker: 'm-ring',
     completeWhen: flag('in-ring'),
   },
@@ -752,11 +977,46 @@ const objectives: MissionDef['objectives'] = [
     completeWhen: flag('held'),
   },
   {
+    id: 'o-word',
+    text: 'Pass the word round the ring: no fires, no talk, hold the horses.',
+    kind: 'primary',
+    marker: 'm-word-a',
+    completeWhen: flag('word-done'),
+  },
+  {
+    id: 'o-litters',
+    text: 'Go to the middle of the ring, where the litters are being made.',
+    kind: 'primary',
+    marker: 'm-litters',
+    completeWhen: flag('litters-done'),
+  },
+  {
+    id: 'o-flour',
+    text: 'Cut open the flour packs the horses cannot carry.',
+    kind: 'primary',
+    marker: 'm-flour',
+    completeWhen: flag('flour-done'),
+  },
+  {
+    id: 'o-march',
+    text: 'Lead your string out along the road toward the camp.',
+    kind: 'primary',
+    marker: 'm-camp',
+    completeWhen: flag('march-done'),
+  },
+  {
     id: 'o-carry',
     text: 'Help a wounded soldier into the middle of the ring.',
     kind: 'optional',
     marker: 'm-wounded',
     completeWhen: flag('carried'),
+  },
+  {
+    id: 'o-bags',
+    text: 'Fetch flour bags from the unloaded packs and lay them over the wounded.',
+    kind: 'optional',
+    marker: 'm-pile',
+    completeWhen: flag('bagged'),
   },
   {
     id: 'o-water',
@@ -799,7 +1059,13 @@ const choices: MissionDef['choices'] = [
         historical: true,
         gradeWeight: 1,
         summary: 'You stacked flour bags over the wounded in the middle of the ring.',
-        do: [say('d-n1-bags'), setFlag('bags'), setFlag('n1-done')],
+        do: [
+          say('d-n1-bags'),
+          setFlag('bags'),
+          setFlag('bags-open'),
+          objectiveOn('o-bags'),
+          setFlag('n1-done'),
+        ],
       },
       {
         id: 'stand',
@@ -969,13 +1235,39 @@ const triggers: MissionDef['triggers'] = [
   // --- The march and the ambush ---
   {
     id: 'tr-start',
-    when: objective('o-ring', 'active'),
+    when: objective('o-string', 'active'),
     do: [
       checkpoint('cp-march'),
       card('5 August 1763', 'The road from Fort Ligonier. A march of 17 miles.', 5),
       sound('snd-teams-carts'),
       say('d-start'),
-      startTimer('t-ambush', 35),
+      startTimer('t-march-limit', 150),
+    ],
+  },
+  {
+    // A player who never walks back along the string is carried on to the ambush.
+    id: 'tr-march-skip',
+    when: all(timer('t-march-limit'), not(flag('string-checked'))),
+    do: [
+      setFlag('string-checked'),
+      objectiveOn('o-ring'),
+      hide('m-tail'),
+      startTimer('t-ambush', 10),
+    ],
+  },
+  {
+    id: 'tr-string-mid',
+    when: all(objective('o-string', 'active'), inZone('z-string-mid')),
+    do: [say('d-string-mid')],
+  },
+  {
+    id: 'tr-tail',
+    when: all(objective('o-string', 'active'), inZone('z-tail')),
+    do: [
+      say('d-tail'),
+      setFlag('string-checked'),
+      objectiveOn('o-ring'),
+      startTimer('t-ambush', 20),
     ],
   },
   {
@@ -1027,27 +1319,68 @@ const triggers: MissionDef['triggers'] = [
       behave('g-native-1', 'skirmish:z-trees'),
       sound('snd-fire-scattered', 'z-ring'),
       say('d-fight1'),
-      startTimer('t-dark', 30),
+      startTimer('t-dark', 45),
+      startTimer('t-bags-limit', 150),
     ],
+  },
+  // The bag fetch: to the heap and back to the middle (the night waits until it is done).
+  {
+    id: 'tr-bag-fetch',
+    when: all(flag('bags-open'), inZone('z-pile')),
+    do: [say('d-bags-fetch'), setFlag('bag-fetched'), hide('m-pile'), show('m-cover')],
+  },
+  {
+    id: 'tr-bag-cover',
+    when: all(flag('bag-fetched'), inZone('z-middle')),
+    do: [say('d-bags-cover'), setFlag('bagged'), setFlag('bags-open', false), hide('m-cover')],
   },
   {
     id: 'tr-water',
-    when: timer('t-dark'),
+    when: all(timer('t-dark'), any(not(flag('bags-open')), timer('t-bags-limit'))),
     do: [
       despawn('g-native-1'),
       env(21, 20),
       sound('snd-night-hill'),
       checkpoint('cp-night'),
+      spawnActor('driver-east'),
+      spawnActor('driver-south'),
+      spawnActor('sentry-42'),
       say('d-water'),
     ],
   },
   { id: 'tr-n2', when: done('d-water'), do: [startChoice('n-water')] },
   { id: 'tr-night', when: flag('n2-done'), do: [say('d-night')] },
   { id: 'tr-n3', when: done('d-night'), do: [startChoice('n-night')] },
+  // --- The round of the ring at night, between the choice and the dawn ---
+  {
+    id: 'tr-word-start',
+    when: flag('n3-done'),
+    do: [say('d-word-start'), objectiveOn('o-word'), startTimer('t-word-limit', 150)],
+  },
+  {
+    id: 'tr-word-a',
+    when: all(objective('o-word', 'active'), inZone('z-word-a')),
+    do: [say('d-word-a'), hide('m-word-a'), show('m-word-b'), setFlag('word-a')],
+  },
+  {
+    id: 'tr-word-b',
+    when: all(flag('word-a'), inZone('z-word-b')),
+    do: [say('d-word-b'), hide('m-word-b'), show('m-word-c'), setFlag('word-b')],
+  },
+  {
+    id: 'tr-word-c',
+    when: all(flag('word-b'), inZone('z-word-c')),
+    do: [say('d-word-c'), hide('m-word-c'), setFlag('word-done'), setFlag('dawn-ready')],
+  },
+  {
+    id: 'tr-word-skip',
+    when: all(timer('t-word-limit'), not(flag('dawn-ready'))),
+    do: [setFlag('dawn-ready'), hide('m-word-a'), hide('m-word-b'), hide('m-word-c')],
+  },
   // --- Day 2 ---
   {
     id: 'tr-dawn',
-    when: flag('n3-done'),
+    when: flag('dawn-ready'),
     do: [
       env(5.2, 20),
       spawn('g-native-2'),
@@ -1078,14 +1411,50 @@ const triggers: MissionDef['triggers'] = [
       checkpoint('cp-sally'),
     ],
   },
+  // --- After the sally: the litters, the flour, the road on toward the camp ---
+  {
+    id: 'tr-after',
+    when: flag('sally-done'),
+    do: [objectiveOn('o-flour'), say('d-after')],
+  },
+  {
+    id: 'tr-flour',
+    when: all(objective('o-flour', 'active'), inZone('z-flour')),
+    do: [say('d-flour'), setFlag('flour-done'), objectiveOn('o-litters')],
+  },
+  {
+    id: 'tr-litters',
+    when: all(objective('o-litters', 'active'), inZone('z-middle')),
+    do: [say('d-litters'), setFlag('litters-done'), objectiveOn('o-march')],
+  },
+  {
+    id: 'tr-way-1',
+    when: all(objective('o-march', 'active'), inZone('z-way-1')),
+    do: [say('d-way-1')],
+  },
+  {
+    id: 'tr-way-2',
+    when: all(objective('o-march', 'active'), inZone('z-way-2')),
+    do: [say('d-way-2')],
+  },
+  {
+    id: 'tr-way-3',
+    when: all(objective('o-march', 'active'), inZone('z-way-3')),
+    do: [say('d-way-3')],
+  },
+  {
+    id: 'tr-camp',
+    when: all(objective('o-march', 'active'), inZone('z-camp-road')),
+    do: [say('d-camp'), setFlag('march-done')],
+  },
   {
     id: 'tr-end-clean',
-    when: all(flag('sally-done'), not(flag('slipped'))),
+    when: all(flag('march-done'), not(flag('slipped'))),
     do: [env(18, 20), cutscene('c-end'), end('o-pass-ring')],
   },
   {
     id: 'tr-end-slipped',
-    when: all(flag('sally-done'), flag('slipped')),
+    when: all(flag('march-done'), flag('slipped')),
     do: [env(18, 20), cutscene('c-end'), end('o-pass-slipped')],
   },
 ];
@@ -1110,6 +1479,7 @@ const LIMITS: string[] = [
   'The sally. Bouquet\'s letter of the 6th has the two light companies ordered "within the Circle," the attackers "mistaking these motions for a Retreat," and Major Campbell with the first two companies "Sallied out." Parkman has four companies completing the rout; the Fort Pitt letter has the light infantry and grenadiers striking "on their Right and Left Flanks." The game follows Bouquet. The hour is disputed: Parkman "about ten o\'clock," the Army "mid-afternoon." Bouquet writes that the march to Bushy Run camp was "without molestation" and Parkman that it was fired on. The ring\'s size (about 100 m) and the hidden hollow\'s place are the game\'s.',
   'The casualties. Bouquet\'s note of the first day says the loss "exceeds Sixty killed or Wounded," "including Rangers and Drivers." HistoryNet, from Bouquet\'s later return, gives 50 killed, 60 wounded and five missing, and Parkman eight officers and 115 men; neither was re-read. "More than 50" is the Army\'s first-day count, and Native losses are an estimate by British contemporaries. The letter of the 6th says the drivers, "Stupified by Fear, hid themselves in the Bushes"; the game never mocks a driver for it, because drivers were also killed and wounded.',
   'What "historical" means in the choices. No source records what a driver did, so the marked option is the likeliest reading or the nearest documented act, not an act on record. The wounded were covered with flour bags (Bouquet). A driver keeping his canteen is the likeliest conduct where there was none to spare. Sentries were soldiers (Parkman), so a driver resting is the likeliest reading. Bouquet records drivers who hid and horses that bolted, and the game takes staying with the horses as the likeliest reading for a driver who did not. The game does not say any of these things happened to you.',
+  "The walked beats added to lengthen the mission. Nothing in them is a recorded act of a driver. The walk back along the string and the round of the ring at night are the game's own tasks, and so are the driver at the tail, the two drivers and the sentry of the 42nd, who are invented, as is every line they speak. The fetch of flour bags follows Bouquet's line that the wounded were covered with the flour bags; he does not say who carried them. After the sally the litters and the flour left behind follow his letter of the 6th (\"for want of Horses could not be carried\"); the road on toward the camp is the game's staging of that march, which is off the map (the ring and the head of the column are blockout positions, and the camp itself is not shown). On whether the march to the camp was fired on, Bouquet and Parkman disagree, and the caption says so.",
   "The game's rules. Leading the string out of the ring is the game's bad option, and a driver slipping away with a pack animal at night is the game's device (a sentry turns him back); no source records either. Thirst is the pressure: sharing the canteen costs the player's own. The player is unarmed and not in the sally.",
   "Who is invented. You, your string, the head driver, the wounded man and the other drivers, and every line they speak, are invented. Bouquet and Major Campbell speak none; their words are quoted by the narrator. No Native person speaks. No source says how the drivers were hired. The 42nd's Highland dress comes from Parkman, and no source describes the drivers' or the Native fighters' dress at the field, so every build is provisional.",
   'The Proclamation and Stanwix. The Trust\'s printing of the Proclamation of 7 October 1763 reserves land "for the use of the said Indians," bars private purchases from them and directs settlers "forthwith to remove themselves from such Settlements." The 1768 line at Fort Stanwix is carried from the Park Service page read for M9. The causes of the war are many; the Neolin line is the Battlefield Trust\'s summary, which calls him a Delaware holy man, and no Delaware nation\'s page found covers him. The dates of his vision (1760, 1761 or 1762 by different historians) and his teaching on European goods are from Conn (2020), a secondary article not re-read, and are not used.',

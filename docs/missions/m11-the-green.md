@@ -777,3 +777,10 @@ Research-doc sources used by number (from `LC` Sources): 3 Coburn, 6 Pitcairn, 8
 
 
 **Update 2026-12-11 (MD-18).** `d-roll-call` has one more narrator line at the end, from the Park Service's page "Parker's Revenge: Lexington's Lost Battlefield" (opened 2026-12-11, last updated 23 November 2021): Nathan Munroe recalled fifty years later that Captain Parker, "having collected part of his company," went out to meet the regulars on their way back. The line says the page gives no count. The splitter cuts it in two, so the distinct caption count in the test is 50 (it was 48). The page is added to the History Notes sources and a limit says the hour is disputed, no source says what any one man did, and the game shows nothing of it. The page also fixes no time of day beyond "before noon", so the caption gives none. Nothing was added to play.
+
+## 19. Walked beats added 2026-12-17 (length work)
+
+Data: `src/missions/data/m11-the-green.ts`. Both beats are the game's (a limit in the notes says so).
+
+- **The lookout.** After `d-line`, Parker sends the player to the east corner of the Green (`z-lookout` (118, -24) r 8, `m-watch`) to watch the Bay Road, then back to the line. `o-watch` (primary) completes when the player is back at the line, or when the order is given. Fills about 80 s of the wait for the column; nothing else waits on it.
+- **The back lots.** After the company is called (`d-rally-*`), `o-collect` (primary): wake the men in the back lots (`z-sleepers`, `m-lots`) and bring them to the tavern (`z-rally`), then the roll call and the endings play. Basis: Nathan Munroe's recollection (via the Park Service) that Parker collected part of his company later in the day.

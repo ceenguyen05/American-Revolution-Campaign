@@ -617,17 +617,17 @@ const zones: ZoneDef[] = [
 ];
 
 const markers: MarkerDef[] = [
-  marker('m-sgt', 'Your sergeant', v(-195, 40)),
+  { ...marker('m-sgt', 'Your sergeant', v(-195, 40)), side: 'friend' },
   marker('m-hut', 'Your hut', 'z-hut'),
   marker('m-issue', 'The issue', 'z-issue'),
   marker('m-farm', 'The farm', 'z-farm'),
   marker('m-neighbour-b', 'The next hut', v(-106, 36)),
   marker('m-parade', 'The Grand Parade', 'z-parade', false),
   marker('m-front-file', 'The front file', 'z-front-file'),
-  marker('m-steuben', 'Baron von Steuben', v(-125, -78), false),
+  { ...marker('m-steuben', 'Baron von Steuben', v(-125, -78), false), side: 'friend' },
   marker('m-wash', 'The wash', 'z-wash'),
   marker('m-sick-hut', 'The sick hut', 'z-sick-hut'),
-  marker('m-mate-2', 'The coughing man', v(-196, 30)),
+  { ...marker('m-mate-2', 'The coughing man', v(-196, 30)), side: 'friend' },
   marker('m-fire-place', 'The fire', 'z-fire-place'),
 ];
 

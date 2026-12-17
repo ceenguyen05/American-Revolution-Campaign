@@ -53,3 +53,15 @@ Fixes from the walking-bot read (`docs/qa/jetson-pacing.md`), all in `src/missio
 Gate: tsc clean, eslint clean on `src/missions/data` and `tests/e2e/jetson`, Vitest 201 files, 3435 pass, 2 skipped.
 Note: the first fix commit (25fa72a) was reset by the user; everything is uncommitted again.
 COMMIT POINT: M21 gating, 9 mission marker/timer fixes, pacing bot and report, tartan check, caption reads. Build: green. Suggested message: "fix(missions): marker, timer and stage fixes from the walking-bot pacing read (M3, M5, M7, M12, M13, M15, M16, M20, M21, M23); test(jetson): pacing bot; docs: pacing report, tartan check, caption reads"
+
+## 2026-12-17 resumed at 705e73f (merged laptop work)
+- Disk step 1: the NVMe is still 99% (2.8 GB free); my share under `/mnt/nvme/tmp` was 72 MB, and the rest is other projects (not touched). Proposed and deleted, all regenerable: `tmp/node-compile-cache` 24 MB, `tmp/playwright-transform-cache-1000` 11 MB. Kept: `tmp/qa` (bot config, 7.7 MB), `node_modules` (232 MB), repo `dist/` (69 MB, gitignored, left for the laptop's gate). `/mnt/nvme/tmp` is now 38 MB. The scratch build `tmp/dist-all` is made per run and deleted after.
+- `index.ts` now exports all 24 missions, so the scratch all-missions config is no longer needed: plain `vite build --outDir /mnt/nvme/tmp/dist-all` works.
+- Compass `side` (friend/foe) set on 59 person markers across 22 mission files.
+- Sound-cue captions: `src/audio/sound-captions.ts` plus hooks in `src/audio/mission-audio.ts` (script sounds, cutscene cues, `gun.fired`). Test: `tests/unit/audio-sound-captions.test.ts`.
+- M12 `o-brook` now points at new marker `m-brook-east` (zone `z-brook-east`); bot re-run: M12 passes `o-pass-full` at 617.7 s.
+- Short missions lengthened (user approved): M6, M21, M11, M19, M2 (worker report, my gate). Bot minutes in `docs/qa/jetson-pacing.md`: M6 15.2, M21 13.5, M2 10.8, M19 9.2, M11 about 11 to the last objective.
+- M16: `m-lip` now points at `z-creek` (the real ambush trigger), switches to `m-circle-c` after the hit.
+- Audio may not import the UI (ADR 0005 §7): captions go out through `MissionAudioOptions.soundCue`; the laptop passes `announceSoundCue` (request sent).
+- Open for the laptop: SSH from the Jetson to the laptop times out on port 22 (ping works); the user was told what to enable.
+COMMIT POINT: marker/side/caption/short-mission work after the merge. Build: green (final gate below). Suggested message: "feat(missions,audio): friend/foe compass marks, sound-cue captions, M12/M16 marker fixes, lengthen M2/M6/M11/M19/M21; test(jetson): pace bot loads all 24"

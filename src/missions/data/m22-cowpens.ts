@@ -273,7 +273,7 @@ const dialogue: Record<string, CaptionLine[]> = {
   ],
   'd-alarm': [
     nar(
-      "An hour before daylight a scout rode in. Tarleton had left his camp in the small hours, about two by the Park Service and about three by Fleming, and was five miles off.",
+      'An hour before daylight a scout rode in. Tarleton had left his camp in the small hours, about two by the Park Service and about three by Fleming, and was five miles off.',
       NPS_PARK,
     ),
     l('morgan', "Boys, get up! Benny's coming!", 'determined', {
@@ -647,8 +647,8 @@ const markers: MarkerDef[] = [
   marker('m-hollow', 'The hollow', 'z-hollow'),
   marker('m-return', "The Highlanders' flank", 'z-flank'),
   marker('m-horses', 'The horse line', v(-220, -120), false),
-  marker('m-wounded', 'The wounded man', v(-65, -135)),
-  marker('m-runner', 'A man running for the horses', v(-185, -115)),
+  { ...marker('m-wounded', 'The wounded man', v(-65, -135)), side: 'friend' },
+  { ...marker('m-runner', 'A man running for the horses', v(-185, -115)), side: 'friend' },
 ];
 
 const paths: PathDef[] = [

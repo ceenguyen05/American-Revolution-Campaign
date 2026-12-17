@@ -1088,3 +1088,11 @@ The typed file is written and validated against `M19_REGISTRIES` in the new `src
 
 
 **Update 2026-12-11 (MD-16).** `t-cannon` is 6 s for the crew option, 5 s for the wounded option and 4 s on the hesitation (was 3), so `d-cannon` follows the answer. The guns open 1 to 3 s later.
+
+## 18. Walked beats added 2026-12-17 (length work)
+
+Data: `src/missions/data/m19-the-hottest-day.ts`. The cannonade window is now 430 s (`t-hedgerow`, was 280), `o-water-b` needs 6 trips (was 4).
+
+- **The third crew** (`o-crew3`, primary, `z-crew3` (-220, 70), `m-crew3`; timer `t-crew3` 150 s): the lieutenant sends a bucket to the south end of the line. Uses the existing `g-crew3`. About 90 s round trip from the spring.
+- **A second box of cartridges** (`o-boxes`, optional; timer `t-boxes` 235 s): from the wagons to the next crew (`m-boxes-crew` at `z-crew2`). About 100 s.
+A new limit (the 23rd) says both are the game's tasks.

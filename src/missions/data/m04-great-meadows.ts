@@ -667,7 +667,7 @@ const stageZones: ZoneDef[] = [
 const stageMarkers: MarkerDef[] = [
   marker('m-trench', 'The trench', v(-24, 10)),
   marker('m-store', 'The storehouse', v(4, -3)),
-  marker('m-wounded', 'A wounded man', v(-12, 18)),
+  { ...marker('m-wounded', 'A wounded man', v(-12, 18)), side: 'friend' },
   marker('m-cask', 'The rum', v(2, 2), false),
   marker('m-table', 'The table', v(6, -6), false),
 ];

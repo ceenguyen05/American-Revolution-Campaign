@@ -161,3 +161,16 @@ New: `highland-soldier` (the 42nd in plain Highland dress and the line dress of 
 
 
 **Update 2026-12-11 (MD-14).** The intro's last shot is 16 s (intro 44 s): the splitter cut `d-intro` into seven parts and the captions need 43.9 s.
+
+## 19. Walked beats added 2026-12-17 (length work)
+
+Added to bring the walked play from about 2.8 minutes toward the 12 to 15 minute target. Data: `src/missions/data/m06-edge-hill.ts`. None is a recorded act of a driver; the notes carry a thirteenth limit saying so. Native content is unchanged: no new Native speaker, group or line.
+
+| Beat | Objective, zones, markers | What the player does |
+|---|---|---|
+| Walk back down the string (before the ambush) | `o-string` (primary), `z-string-mid`, `z-tail`, `m-tail`; actor `tail-driver` | About 160 m east along the road to the last driver, a caption at the middle, then the ambush timer (20 s) starts; `o-ring` now begins after this |
+| Flour bags (only if the player chose `bags`) | `o-bags` (optional), `z-pile`, `m-pile`, `m-cover`; flag `bags-open` holds the night until it is done | To the heap of unloaded packs (Bouquet: the wounded were covered with the flour bags) and back to the middle |
+| The round of the ring at night | `o-word` (primary), `z-word-a/b/c`, `m-word-a/b/c`; actors `driver-east`, `driver-south`, `sentry-42` (spawn at `tr-water`); fallback timer `t-word-limit` 150 s | Pass the word "no fires, no talk, hold the horses" to three posts round the ring (Parkman: no fires, sentinels posted) |
+| After the sally | `o-flour`, `o-litters`, `o-march` (primary), `z-flour`, `z-way-1/2/3`, `z-camp-road`, `m-flour`, `m-litters`, `m-camp` | Cut open the packs that cannot be carried (Bouquet of 6 August: the flour "for want of Horses could not be carried"), go to the litters, then lead the string west along the road; captions on the way, one on Bouquet's "without molestation" against Parkman's report that the camp was fired on. The mission now ends at `z-camp-road`, then `c-end` |
+
+Not added, on purpose: any scene of a Native person; a water run (no source); a pair-carry with a litter (needs an interact spot in `src/level/layouts/edge-hill-m6.ts`). The new tasks are all zone-based so they need no layout change.

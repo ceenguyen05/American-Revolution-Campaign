@@ -447,6 +447,35 @@ const dialogue: Record<string, CaptionLine[]> = {
     }),
   ],
   'd-word-back': [l('lt-art', 'Good. Now back to your bucket.', 'warm', { to: 'player' })],
+  'd-crew3': [
+    l(
+      'lt-art',
+      'The third crew, down at the south end of the line, is dry. Take them the next bucket. Stay behind the guns on the way.',
+      'determined',
+      { to: 'player' },
+    ),
+  ],
+  'd-crew3-fed': [
+    nar('The third crew takes the bucket without a word. The sponge man drinks last.'),
+  ],
+  'd-boxes': [
+    l(
+      'lt-art',
+      'The crew next to us is down to its last cartridges. Fetch a box from the wagons and put it in their hands. Then back to your bucket.',
+      'determined',
+      { to: 'player' },
+    ),
+  ],
+  'd-boxes-wagon': [
+    l('teamster', 'Another box. Take it by the rope handles and do not drop it.', 'neutral', {
+      to: 'player',
+    }),
+  ],
+  'd-boxes-done': [
+    l('lt-art', 'Good. They have it. Back to the bucket, and drink yourself.', 'warm', {
+      to: 'player',
+    }),
+  ],
   'd-greene': [
     nar(
       "About three o'clock General Greene puts Virginia troops and four guns on Comb's Hill, to the south. Their fire rakes the British line.",
@@ -633,6 +662,8 @@ const zones: ZoneDef[] = [
   // A no-go line: the player turns back at the guns (a level-side limit, not a zone effect).
   box('z-front-of-guns', -190, 10, 20, 200),
   circle('z-road-behind', -300, -10, 10),
+  // Added beats (2026-12-17). Blockout values (G).
+  circle('z-crew3', -220, 70, 9),
 ];
 
 const markers: MarkerDef[] = [
@@ -640,15 +671,17 @@ const markers: MarkerDef[] = [
   marker('m-crew', 'Your gun crew', 'z-crew'),
   marker('m-crew2', 'The next crew', 'z-crew2', false),
   marker('m-wounded', 'The wounded', 'z-wounded-lay'),
-  marker('m-gunner', 'The wounded gunner', v(-222, -38)),
+  { ...marker('m-gunner', 'The wounded gunner', v(-222, -38)), side: 'friend' },
   marker('m-aid', 'The aid station', 'z-aid'),
-  marker('m-heat', 'The man down with the heat', v(-300, -10)),
+  marker('m-crew3', 'The third crew', 'z-crew3'),
+  marker('m-boxes-crew', 'The next crew', 'z-crew2'),
+  { ...marker('m-heat', 'The man down with the heat', v(-300, -10)), side: 'friend' },
   marker('m-shade', 'The pines', 'z-shade'),
   marker('m-wagons', 'The ammunition wagons', 'z-wagons'),
   marker('m-knoll', 'The rise', 'z-knoll', false),
   marker('m-bridge', 'The bridge', v(-85, -10), false),
   marker('m-combs', "Comb's Hill", 'z-combs', false),
-  marker('m-hays', 'A woman of the artillery camp', v(-245, -25), false),
+  { ...marker('m-hays', 'A woman of the artillery camp', v(-245, -25), false), side: 'friend' },
 ];
 
 const paths: PathDef[] = [
@@ -974,7 +1007,7 @@ const objectives: MissionDef['objectives'] = [
     text: 'Keep the crews supplied',
     kind: 'primary',
     marker: 'm-crew',
-    completeWhen: trips(4),
+    completeWhen: trips(6),
   },
   {
     id: 'o-guns',
@@ -982,6 +1015,13 @@ const objectives: MissionDef['objectives'] = [
     kind: 'primary',
     marker: 'm-crew',
     completeWhen: flag('british-break'),
+  },
+  {
+    id: 'o-crew3',
+    text: 'Water the third crew at the south end of the line',
+    kind: 'primary',
+    marker: 'm-crew3',
+    completeWhen: flag('crew3-fed'),
   },
   {
     id: 'o-gunner',
@@ -1003,6 +1043,13 @@ const objectives: MissionDef['objectives'] = [
     kind: 'optional',
     marker: 'm-wagons',
     completeWhen: all(flag('word-given'), inZone('z-crew')),
+  },
+  {
+    id: 'o-boxes',
+    text: 'Carry a cartridge box from the wagons to the next crew',
+    kind: 'optional',
+    marker: 'm-wagons',
+    completeWhen: flag('boxes-done'),
   },
 ];
 
@@ -1246,7 +1293,9 @@ const triggers: MissionDef['triggers'] = [
       startTimer('t-heat', 80),
       startTimer('t-word', 105),
       startTimer('t-greene', 135),
-      startTimer('t-hedgerow', 280),
+      startTimer('t-crew3', 150),
+      startTimer('t-boxes', 235),
+      startTimer('t-hedgerow', 430),
     ],
   },
   {
@@ -1357,6 +1406,41 @@ const triggers: MissionDef['triggers'] = [
     do: [setFlag('word-given'), hide('m-wagons'), say('d-word-wagon'), show('m-crew')],
   },
   { id: 'tr-word-back', when: objective('o-word', 'complete'), do: [say('d-word-back')] },
+  // Added beats (2026-12-17): the third crew and a second ammunition run.
+  {
+    id: 'tr-crew3',
+    when: timer('t-crew3'),
+    do: [objectiveOn('o-crew3'), show('m-crew3'), say('d-crew3')],
+  },
+  {
+    id: 'tr-crew3-fed',
+    when: all(objective('o-crew3', 'active'), inZone('z-crew3'), flag('bucket-full')),
+    do: [
+      addFlag('water-trips', 1),
+      setFlag('bucket-full', false),
+      setFlag('crew3-fed'),
+      sound('snd-water-pour', 'z-crew3'),
+      hide('m-crew3'),
+      hide('m-crew'),
+      show('m-spring'),
+      say('d-crew3-fed'),
+    ],
+  },
+  {
+    id: 'tr-boxes',
+    when: timer('t-boxes'),
+    do: [objectiveOn('o-boxes'), show('m-wagons'), say('d-boxes')],
+  },
+  {
+    id: 'tr-boxes-wagon',
+    when: all(objective('o-boxes', 'active'), inZone('z-wagons')),
+    do: [setFlag('boxes-taken'), hide('m-wagons'), show('m-boxes-crew'), say('d-boxes-wagon')],
+  },
+  {
+    id: 'tr-boxes-done',
+    when: all(flag('boxes-taken'), inZone('z-crew2')),
+    do: [setFlag('boxes-done'), hide('m-boxes-crew'), say('d-boxes-done')],
+  },
   {
     id: 'tr-greene',
     when: timer('t-greene'),
@@ -1453,6 +1537,7 @@ const LIMITS: string[] = [
   'The Stockbridge Company. Three sources, none a full account. The Stockbridge-Munsee Community\'s own timeline names the Siege of Boston, the Saratoga campaign and Kingsbridge and does not mention Monmouth. The American Battlefield Trust says the company "joined Washington\'s army at Valley Forge, fought at the Battle of Monmouth and joined Sullivan\'s Expedition"; it gives no date within 1778, role, number or name, and shows two dates ("Updated November 13, 2026" and "November 17, 2024") with no author. The Park Service Valley Forge page names "Mohicans, and the Stockbridge-Munsee Nations" among the allies at Valley Forge and does not mention Monmouth. The pages word the company\'s makeup differently and none is printed: the Trust names "the Mahican, Housatonic, Wappinger, Tunxis and Shawnee tribes" as the people of Stockbridge; the Park Service\'s Van Cortlandt\'s Woods page says "Mohican, Wappinger, and Munsee men from Stockbridge", and its Kingsbridge article says "Mohican and Munsee families". The Kingsbridge figure of about 60 belongs to 31 August 1778, a later battle, and is not applied to Monmouth. The game places no Stockbridge soldier on the field.',
   'Dress. No opened source describes Continental dress at Monmouth, or camp women\'s dress there. British grenadier dress and the 60-pound pack come from the Warfare History Network. The "Monmouth cap" is a cap style. The game\'s dress is a guess.',
   "Scale and compression. The game shows about 80 people, not thousands, fits about four hours into about seven minutes of play, moves the bridge, the rise and the Hedgerow within 330 m, and tells the Parsonage fight and Greene's guns rather than showing them. The thirst meter and the bucket loop are game devices, and no source describes a water carrier's duties.",
+  "The added errands. The third crew at the south end of the line and the second box of cartridges for the next crew are the game's own tasks. No source says which crew was short of water or of cartridges, or who carried either. The third crew is the same unshown crew as the others (limit on guns): the sources give an order of ground and no named company, and the south end of the ridge is a blockout position. The lieutenant, the teamster and the sponge man in these lines are invented, as are their words.",
   'Not used as fact. "The first American victory in the open field" (the Trust calls the day inconclusive; HistoryNet says a draw to most historians); Washington\'s horse dying of the heat; "By God, they shall do it!" and "They are flying from a shadow!" (popular accounts, no source named); Hays promoted to sergeant; and "most of the dead died of heat".',
 ];
 

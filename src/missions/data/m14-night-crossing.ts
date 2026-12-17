@@ -610,14 +610,17 @@ const zones: ZoneDef[] = [
 ];
 
 const markers: MarkerDef[] = [
-  marker('m-aide', 'The aide with the list', v(352, 8)),
+  { ...marker('m-aide', 'The aide with the list', v(352, 8)), side: 'friend' },
   marker('m-boat-1', 'Your boat', 'z-boat-1'),
-  marker('m-levy', 'A frightened levy', v(356, 20)),
-  marker('m-maryland', 'A sick Maryland man', v(356, -10)),
+  { ...marker('m-levy', 'A frightened levy', v(356, 20)), side: 'friend' },
+  { ...marker('m-maryland', 'A sick Maryland man', v(356, -10)), side: 'friend' },
   marker('m-washington', 'The head of the stairs', v(352, -4), false),
   marker('m-washington-away', 'Out of sight, up Ferry Road', v(480, 100), false),
   marker('m-gun-mud', 'A gun in the mud', v(420, 20), false),
-  marker('m-landing-officer', 'The officer at the landing', v(-340, -55), false),
+  {
+    ...marker('m-landing-officer', 'The officer at the landing', v(-340, -55), false),
+    side: 'friend',
+  },
   marker('m-manhattan-landing', 'The Manhattan landing', 'z-manhattan-landing'),
   marker('m-short-end', 'Clear of the slips', 'z-short-end'),
   marker('m-last-boat', 'The last boat', 'z-last-boat'),

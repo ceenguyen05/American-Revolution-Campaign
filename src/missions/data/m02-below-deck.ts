@@ -69,6 +69,20 @@ const circle = (id: string, x: number, z: number, radius: number, label?: string
   label
     ? { id, label, shape: 'circle', center: v(x, z), radius }
     : { id, shape: 'circle', center: v(x, z), radius };
+const boxZone = (
+  id: string,
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+  label: string,
+): ZoneDef => ({
+  id,
+  label,
+  shape: 'box',
+  center: v(x, z),
+  size: { x: w, y: 6, z: d },
+});
 const marker = (id: string, label: string, where: string | Vec3, compass = true): MarkerDef =>
   compass ? { id, label, at: where } : { id, label, at: where, compass: false };
 
@@ -237,6 +251,116 @@ const dialogue: Record<string, CaptionLine[]> = {
       'neutral',
       { to: 'player' },
     ),
+    l(
+      'mother',
+      'Go up and take the air, and look at the sky for me. Then come back and sit by us.',
+      'neutral',
+      { to: 'player' },
+    ),
+  ],
+  // --- Added beats (2026-12-17): the daily rounds on the ship ---
+  'd-air-stern': [
+    l(
+      'narrator',
+      'From the stern you can see the shore of the Lough and the other ships waiting for the same wind. Nobody on deck can say when it will turn.',
+      'neutral',
+    ),
+    l('brother', 'Mam says the wind will turn tomorrow. She said that yesterday.', 'sad', {
+      to: 'player',
+    }),
+  ],
+  'd-air-back': [
+    l('mother', 'Sit by me. It is damp down here, so keep your coat on.', 'warm', { to: 'player' }),
+  ],
+  'd-meal-go': [
+    l(
+      'neighbour',
+      'It is a cook day. Take your pot to the fire at the foot of the stair, and mind your turn.',
+      'neutral',
+      { to: 'player' },
+    ),
+  ],
+  'd-meal-cook': [
+    l(
+      'narrator',
+      'Gottlieb Mittelberger, on the German ship he crossed in, wrote that "warm food is served only three times a week, the rations being very poor and very little." How an Ulster ship fed its people in 1750 is not recorded.',
+      'neutral',
+      { attested: MITTELBERGER },
+    ),
+  ],
+  'd-meal-back': [
+    l('mother', 'Eat while it is warm. Give your brother the bottom of the pot.', 'warm', {
+      to: 'player',
+    }),
+  ],
+  'd-chores': [
+    l(
+      'mother',
+      'Draw the water, and look at it before you pour. Then shake out the bedding. The lice are bad again.',
+      'neutral',
+      { to: 'player' },
+    ),
+  ],
+  'd-chores-cask': [
+    l(
+      'narrator',
+      'Mittelberger wrote that the water on his ship was "very black, thick and full of worms." Yours is only dark and sour, and you strain it through a cloth.',
+      'neutral',
+      { attested: MITTELBERGER },
+    ),
+  ],
+  'd-chores-berth': [
+    l(
+      'narrator',
+      'You shake the blanket out over the edge of the berth. Mittelberger counts lice among the miseries below deck on his ship, and the game does not claim them for yours.',
+      'neutral',
+      { attested: MITTELBERGER },
+    ),
+  ],
+  'd-prayers-call': [
+    l(
+      'neighbour',
+      'They are holding prayers on deck while the weather lasts. Come up. It will do you good.',
+      'warm',
+      { to: 'player' },
+    ),
+  ],
+  'd-prayers': [
+    l(
+      'narrator',
+      'Mittelberger held prayers on deck every day that the weather allowed. A company of Ulster Presbyterians would have sung psalms, and the game gives you the sound and no words.',
+      'neutral',
+      { attested: MITTELBERGER },
+    ),
+  ],
+  'd-shore-go': [
+    l('mate', 'Land, they say, off the bow. Go to the stern rail and see.', 'neutral', {
+      to: 'player',
+    }),
+  ],
+  'd-shore': [
+    l(
+      'narrator',
+      'A low shore, and the mouth of a river. After the gale, nobody aboard can tell how far the ship was blown. Mittelberger wrote that the people on deck "weep for joy" at the sight of land.',
+      'neutral',
+      { attested: MITTELBERGER },
+    ),
+  ],
+  'd-gear-go': [
+    l(
+      'mother-2',
+      'The buyers will want us ready to go. Fetch our bundle from the bow and the chest from the stern, and bring them to the table.',
+      'neutral',
+      { to: 'player' },
+    ),
+  ],
+  'd-gear-bundle': [
+    l('brother-2', 'That is the last of the bread in it. Take the chest next.', 'sad', {
+      to: 'player',
+    }),
+  ],
+  'd-gear-table': [
+    l('mother-2', 'Good. Set them down here and stand by us.', 'warm', { to: 'player' }),
   ],
   'd-n1-spend': [
     l('player', 'Water and meal, as much as the coin will bear.', 'determined', { to: 'mother' }),
@@ -332,6 +456,14 @@ const dialogue: Record<string, CaptionLine[]> = {
     l(
       'narrator',
       'You take a turn at the pump with the crew. Your arms burn, and the water in the hold goes down.',
+      'neutral',
+    ),
+  ],
+  'd-pump-1': [l('mate', 'Again. Keep it moving.', 'angry', { delivery: 'shout' })],
+  'd-pump-2': [
+    l(
+      'narrator',
+      'The water in the well sinks a hand. The hull groans and the pump goes on.',
       'neutral',
     ),
   ],
@@ -562,22 +694,37 @@ const HERO: RoleDef = {
 // ---------------------------------------------------------------------------
 
 const zones: ZoneDef[] = [
-  circle('z-hold', -14, 0, 11, 'Between decks'),
-  circle('z-deck', 18, 0, 9, 'The deck'),
+  // The crowd boxes stay inside the hull: half beam 6.5 m, so |z| <= 5.5 here.
+  boxZone('z-hold', -14.5, 0, 22, 11, 'Between decks'),
+  boxZone('z-deck', 18, 0, 20, 11, 'The deck'),
   circle('z-ladder', 2, 0, 3, 'The ladder'),
   circle('z-pump', 23, -4, 3, 'The pump'),
+  // Added beats (2026-12-17). Blockout values (G).
+  circle('z-cask', -19, -5, 3, 'The water cask'),
+  circle('z-cook', 0.5, -3.5, 3.5, 'The cook area'),
+  circle('z-table-hold', -14, -0.5, 3, "Your family's table"),
+  circle('z-berth', -23.5, 1.5, 3, 'Your berth'),
+  circle('z-stern', 26, 0, 3.5, 'The stern rail'),
 ];
 
 const markers: MarkerDef[] = [
-  marker('m-child', "The neighbour's child", v(-12, -5)),
+  { ...marker('m-child', "The neighbour's child", v(-12, -5)), side: 'friend' },
   marker('m-pump', 'The pump', v(23, -4)),
   marker('m-cask', 'The water cask', v(-19, -6), false),
+  marker('m-stern', 'The stern rail', 'z-stern'),
+  marker('m-family', "Your family's table", 'z-table-hold'),
+  marker('m-cook', 'The cook area', 'z-cook'),
+  marker('m-water', 'The water cask', 'z-cask'),
+  marker('m-berth', 'Your berth', 'z-berth'),
+  marker('m-prayers', 'The deck', 'z-deck'),
 ];
 
 const stageZones: ZoneDef[] = [
   circle('z-anchor-deck', 150, 0, 6, 'The ship at anchor'),
   circle('z-table', 146, 2, 3, "The buyers' table"),
   circle('z-rail-n', 148, -3, 3, "The ship's rail"),
+  circle('z-bundle', 141, 4, 2.5, "Your family's bundle"),
+  circle('z-chest', 160, 3, 2.5, "Your family's chest"),
 ];
 const stageMarkers: MarkerDef[] = [
   marker('m-table', "The buyers' table", v(146, 2)),
@@ -585,6 +732,8 @@ const stageMarkers: MarkerDef[] = [
   marker('m-convict-ship', 'A convict ship', v(150, 46), false),
   marker('m-wi-vessel', 'A small vessel from the West Indies', v(150, 112), false),
   marker('m-wharf', 'The Market Street wharf', v(-300, 0), false),
+  marker('m-bundle', "Your family's bundle", 'z-bundle'),
+  marker('m-chest', "Your family's chest", 'z-chest'),
 ];
 const stagePaths: PathDef[] = [];
 
@@ -874,11 +1023,61 @@ const objectives: MissionDef['objectives'] = [
     failWhen: flag('apart'),
   },
   {
+    id: 'o-air',
+    text: 'Go up to the stern for air, then come back to your family.',
+    kind: 'primary',
+    initiallyActive: true,
+    marker: 'm-stern',
+    completeWhen: all(flag('aired'), inZone('z-table-hold')),
+  },
+  {
+    id: 'o-meal',
+    text: "Take the family's pot to the cook area and bring it back.",
+    kind: 'primary',
+    marker: 'm-cook',
+    completeWhen: all(flag('cooked'), inZone('z-table-hold')),
+  },
+  {
+    id: 'o-chores',
+    text: 'Draw the water and shake out the bedding.',
+    kind: 'primary',
+    marker: 'm-water',
+    completeWhen: flag('chores-done'),
+  },
+  {
+    id: 'o-prayers',
+    text: 'Go up on deck for the prayers.',
+    kind: 'primary',
+    marker: 'm-prayers',
+    completeWhen: flag('prayers-done'),
+  },
+  {
+    id: 'o-shore',
+    text: 'Go to the stern rail and look for land.',
+    kind: 'primary',
+    marker: 'm-stern',
+    completeWhen: flag('shore-seen'),
+  },
+  {
+    id: 'o-gear',
+    text: "Fetch your family's bundle and chest and bring them to the table.",
+    kind: 'primary',
+    marker: 'm-bundle',
+    completeWhen: flag('gear-done'),
+  },
+  {
     id: 'o-sign',
     text: "Sign your term of service at the buyers' table.",
     kind: 'primary',
     marker: 'm-table',
     completeWhen: flag('signed'),
+  },
+  {
+    id: 'o-pump',
+    text: 'Work the pump.',
+    kind: 'optional',
+    marker: 'm-pump',
+    completeWhen: atLeast('pumped', 3),
   },
   {
     id: 'o-child',
@@ -1004,6 +1203,7 @@ const choices: MissionDef['choices'] = [
         do: [
           say('d-n3-pumps'),
           show('m-pump'),
+          objectiveOn('o-pump'),
           setFlag('pump-route'),
           startTimer('t-storm', 120),
           setFlag('n3-done'),
@@ -1117,7 +1317,22 @@ const triggers: MissionDef['triggers'] = [
       say('d-wait'),
     ],
   },
-  { id: 'tr-n1', when: done('d-wait'), do: [startChoice('n-provisions')] },
+  // The air: up to the stern and back to the family table before the first choice.
+  {
+    id: 'tr-air-stern',
+    when: all(objective('o-air', 'active'), inZone('z-stern')),
+    do: [say('d-air-stern'), hide('m-stern'), show('m-family'), setFlag('aired')],
+  },
+  {
+    id: 'tr-air-back',
+    when: objective('o-air', 'complete'),
+    do: [hide('m-family'), say('d-air-back')],
+  },
+  {
+    id: 'tr-n1',
+    when: all(done('d-wait'), objective('o-air', 'complete')),
+    do: [startChoice('n-provisions')],
+  },
   // --- At sea ---
   {
     id: 'tr-sea',
@@ -1130,11 +1345,56 @@ const triggers: MissionDef['triggers'] = [
       say('d-sea'),
     ],
   },
-  { id: 'tr-n2', when: done('d-sea'), do: [startChoice('n-rations')] },
+  {
+    id: 'tr-meal-go',
+    when: done('d-sea'),
+    do: [objectiveOn('o-meal'), say('d-meal-go')],
+  },
+  {
+    id: 'tr-meal-cook',
+    when: all(objective('o-meal', 'active'), inZone('z-cook')),
+    do: [say('d-meal-cook'), hide('m-cook'), show('m-family'), setFlag('cooked')],
+  },
+  {
+    id: 'tr-meal-back',
+    when: objective('o-meal', 'complete'),
+    do: [hide('m-family'), say('d-meal-back')],
+  },
+  {
+    id: 'tr-n2',
+    when: all(done('d-sea'), objective('o-meal', 'complete')),
+    do: [startChoice('n-rations')],
+  },
+  // The chores and the prayers, between the rations and the gale.
+  {
+    id: 'tr-chores',
+    when: flag('n2-done'),
+    do: [objectiveOn('o-chores'), say('d-chores')],
+  },
+  {
+    id: 'tr-chores-cask',
+    when: all(objective('o-chores', 'active'), inZone('z-cask')),
+    do: [say('d-chores-cask'), hide('m-water'), show('m-berth'), setFlag('cask-done')],
+  },
+  {
+    id: 'tr-chores-berth',
+    when: all(flag('cask-done'), inZone('z-berth')),
+    do: [say('d-chores-berth'), hide('m-berth'), setFlag('chores-done'), objectiveOn('o-prayers')],
+  },
+  {
+    id: 'tr-prayers-call',
+    when: objective('o-prayers', 'active'),
+    do: [say('d-prayers-call')],
+  },
+  {
+    id: 'tr-prayers',
+    when: all(objective('o-prayers', 'active'), inZone('z-deck')),
+    do: [say('d-prayers'), setFlag('prayers-done')],
+  },
   // --- The gale ---
   {
     id: 'tr-storm',
-    when: flag('n2-done'),
+    when: all(flag('n2-done'), flag('prayers-done')),
     do: [
       env(22, 8, 'storm'),
       checkpoint('cp-storm'),
@@ -1148,6 +1408,16 @@ const triggers: MissionDef['triggers'] = [
     id: 'tr-pump',
     when: all(flag('pump-route'), interact('m-pump')),
     do: [sound('snd-pump-handle', 'm-pump'), addFlag('pumped')],
+  },
+  {
+    id: 'tr-pump-1',
+    when: all(atLeast('pumped', 1), not(atLeast('pumped', 2))),
+    do: [say('d-pump-1')],
+  },
+  {
+    id: 'tr-pump-2',
+    when: all(atLeast('pumped', 2), not(atLeast('pumped', 3))),
+    do: [say('d-pump-2')],
   },
   {
     id: 'tr-pump-done',
@@ -1168,10 +1438,20 @@ const triggers: MissionDef['triggers'] = [
       say('d-land'),
     ],
   },
+  {
+    id: 'tr-shore-go',
+    when: done('d-land'),
+    do: [objectiveOn('o-shore'), show('m-stern'), say('d-shore-go')],
+  },
+  {
+    id: 'tr-shore',
+    when: all(objective('o-shore', 'active'), inZone('z-stern')),
+    do: [say('d-shore'), hide('m-stern'), setFlag('shore-seen')],
+  },
   // --- The stage change: the ship at anchor off Philadelphia ---
   {
     id: 'tr-anchor',
-    when: done('d-land'),
+    when: all(done('d-land'), flag('shore-seen'), done('d-shore')),
     do: [
       despawn('g-passengers'),
       despawn('g-crew'),
@@ -1215,14 +1495,27 @@ const triggers: MissionDef['triggers'] = [
   {
     id: 'tr-ready',
     when: done('d-convict'),
-    do: [
-      setFlag('ready'),
-      objectiveOn('o-sign'),
-      objectiveOn('o-weiser'),
-      show('m-table'),
-      show('m-weiser'),
-      say('d-master'),
-    ],
+    do: [setFlag('ready'), objectiveOn('o-weiser'), show('m-weiser'), say('d-master')],
+  },
+  {
+    id: 'tr-gear-go',
+    when: done('d-master'),
+    do: [objectiveOn('o-gear'), say('d-gear-go')],
+  },
+  {
+    id: 'tr-gear-bundle',
+    when: all(objective('o-gear', 'active'), inZone('z-bundle')),
+    do: [say('d-gear-bundle'), hide('m-bundle'), show('m-chest'), setFlag('bundle-taken')],
+  },
+  {
+    id: 'tr-gear-chest',
+    when: all(flag('bundle-taken'), inZone('z-chest')),
+    do: [hide('m-chest'), show('m-table'), setFlag('chest-taken')],
+  },
+  {
+    id: 'tr-gear-table',
+    when: all(flag('chest-taken'), inZone('z-table')),
+    do: [say('d-gear-table'), setFlag('gear-done'), objectiveOn('o-sign')],
   },
   {
     id: 'tr-weiser',
@@ -1231,7 +1524,7 @@ const triggers: MissionDef['triggers'] = [
   },
   {
     id: 'tr-bargain',
-    when: all(flag('ready'), interact('m-table')),
+    when: all(flag('ready'), flag('gear-done'), interact('m-table')),
     do: [hide('m-table'), startChoice('n-bargain')],
   },
   // --- Endings ---
@@ -1276,6 +1569,7 @@ const LIMITS: string[] = [
   'Conrad Weiser. He is a caption-only figure at the German ship\'s gangway and speaks no line. The Conrad Weiser Homestead timeline has him at a conference in Philadelphia in August 1749 and at Onondaga in August and September 1750, and no source opened places him at Philadelphia in October 1750, so his presence is a design choice. "Farmer of Tulpehocken" and his work as the province\'s interpreter come from the earlier research and were not re-read; he interpreted Canassatego\'s words at Philadelphia in July 1742 (see The Walk). The Haudenosaunee Confederacy, whose nations Weiser dealt with, is here today (its own site calls itself "the official website of the Haudenosaunee Confederacy"). No Haudenosaunee person is shown in this mission, no nation was contacted and none reviewed it.',
   'The calendar. The Pennsylvania records and Mittelberger use different calendars for the same landing. The game uses our calendar for the arrival card and names the difference once.',
   'Scale and compression. About 40 people are shown on a ship that would have carried many more, the hold and the deck are one 60 m set piece, and eight weeks are told in three cards and a handful of captions. Mittelberger counts about 400 on his ship; Ulster ships carried tens (52 in 1717, 90 in 1720, 106 to 108 on the Seaflower), by search results and secondary counts.',
+  "The daily rounds added to lengthen the mission. The walk to the stern for air, the pot taken to the cook area, the water and the bedding, the prayers on deck, the look for land and the fetching of the family's bundle and chest are the game's own tasks; no source records what any Ulster passenger did on a given day. What they rest on is Mittelberger's account of his own German ship (warm food three times a week, black and wormy water, lice, daily prayers on deck when the weather allowed, people on deck weeping for joy at land), and the game says each time that it is his ship and not this one. How an Ulster ship fed its passengers in 1750 is not in anything opened. Where the cask, the cook fire, the berth and the stern lie is the game's placement, and so are the psalms (an Ulster Presbyterian company would have sung them; no words are given). The mate, the neighbour and the family say invented lines.",
   "The Louisbourg detail in the outline (the 1745 siege and the 1748 return to France) is not used: no source was opened for it. What was re-read at data lock (10 December 2026): Mittelberger's text (the passages quoted), Ford's chapter (the windbound sentence and the pumps), the Haudenosaunee Confederacy home page, and the Conrad Weiser Homestead timeline. Carried from the earlier research and not re-read: Ferris, Turner, the Encyclopedia of Greater Philadelphia essay and the Encyclopedia Virginia essay on convicts.",
 ];
 

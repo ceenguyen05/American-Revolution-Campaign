@@ -555,8 +555,8 @@ const markers: MarkerDef[] = [
   marker('m-ford', 'The ford', v(0, -45)),
   marker('m-fire', 'The fire', v(-238, -98)),
   marker('m-blaze', 'Marked trees', v(42, -108)),
-  marker('m-neighbour', 'A neighbour', v(-215, -125)),
-  marker('m-elder', 'An old man on the path', v(-120, -70)),
+  { ...marker('m-neighbour', 'A neighbour', v(-215, -125)), side: 'friend' },
+  { ...marker('m-elder', 'An old man on the path', v(-120, -70)), side: 'friend' },
   marker('m-north', 'The marked path north', v(78, -195), false),
 ];
 

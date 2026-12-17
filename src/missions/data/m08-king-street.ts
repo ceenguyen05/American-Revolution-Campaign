@@ -660,7 +660,7 @@ const markers: MarkerDef[] = [
   marker('m-ring-east', 'Dock Square end', v(92, -4), false),
   marker('m-lane', 'The lane', v(62, -48)),
   marker('m-watch', 'The watch house', v(150, 60)),
-  marker('m-wounded', 'A wounded man', v(36, 6)),
+  { ...marker('m-wounded', 'A wounded man', v(36, 6)), side: 'friend' },
   marker('m-lane-door', 'An open door', v(20, -40)),
   marker('m-mainguard', 'The Main Guard', v(-40, 14), false),
 ];

@@ -526,13 +526,13 @@ const stage1Zones: ZoneDef[] = [
 ];
 
 const stage1Markers: MarkerDef[] = [
-  marker('m-friend', 'A friend near Old North', s1(690, 340)),
+  { ...marker('m-friend', 'A friend near Old North', s1(690, 340)), side: 'friend' },
   marker('m-revere-door', 'Your house, for boots and surtout', s1(774, 78)),
   marker('m-boat', 'Your boat', 'z-boat'),
   marker('m-landing', 'Charlestown landing', 'z-charlestown-landing'),
   marker('m-larkin', "Deacon Larkin's horse", 'z-larkin'),
   marker('m-steeple', 'Old North Church', s1(708, 366), false),
-  marker('m-warren', 'Dr. Warren', s1(656, 196), false),
+  { ...marker('m-warren', 'Dr. Warren', s1(656, 196), false), side: 'friend' },
   marker('m-common-lights', 'The beach below the Common', s1(20, 60), false),
 ];
 

@@ -36,8 +36,8 @@ describe('M6 Edge Hill (mission data)', () => {
     expect(M6.outcomes.filter((o) => o.kind === 'pass')).toHaveLength(2);
     expect(M6.outcomes.filter((o) => o.kind === 'fail')).toHaveLength(2);
     expect(M6.outcomes.filter((o) => o.kind === 'whatif')).toHaveLength(1);
-    expect(M6.objectives.filter((o) => o.kind === 'primary')).toHaveLength(3);
-    expect(M6.objectives.filter((o) => o.kind === 'optional')).toHaveLength(4);
+    expect(M6.objectives.filter((o) => o.kind === 'primary')).toHaveLength(8);
+    expect(M6.objectives.filter((o) => o.kind === 'optional')).toHaveLength(5);
     expect(M6.cutscenes.map((c) => c.id)).toEqual(['c-intro', 'c-ambush', 'c-sally', 'c-end']);
     expect(M6.meters!.map((m) => m.id)).toEqual(['thirst']);
   });
@@ -344,7 +344,7 @@ describe('M6 Edge Hill (mission data)', () => {
     expect(
       words(n.whatHappened) + n.dramatized.reduce((sum, s) => sum + words(s), 0),
     ).toBeLessThanOrEqual(200);
-    expect(n.limits).toHaveLength(12);
+    expect(n.limits).toHaveLength(13);
     expect(n.sources).toHaveLength(15);
     for (const s of n.sources) expect(s.url).toMatch(/^https:\/\//);
     expect(new Set(n.sources.map((s) => s.url)).size).toBe(n.sources.length);

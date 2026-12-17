@@ -103,6 +103,7 @@ const objectiveOn = (id: string): Action => ({
   state: 'active',
 });
 const show = (id: string): Action => ({ do: 'showMarker', marker: id });
+const hide = (id: string): Action => ({ do: 'hideMarker', marker: id });
 const env = (
   transitionSeconds: number,
   hourValue: number,
@@ -259,6 +260,32 @@ const dialogue: Record<string, CaptionLine[]> = {
       "Don't wait for the word of command. Let each one of you be your own officer and do the very best you can.",
       'determined',
       { attested: ABT_KM },
+    ),
+    toPlayer(
+      'sgt',
+      'Walk the line before we go up. The rear of the column first, then the head of our men. Then take your file at the foot of the slope.',
+      'neutral',
+    ),
+  ],
+  'd-line-w': [
+    toPlayer(
+      'mate-a',
+      'All night on a horse and my knees are gone. My lock is still wrapped in my shirt, and I am afraid to unwrap it.',
+      'exhausted',
+    ),
+    nar(
+      'Some of the picked men lost their way in the dark and were rounded up by morning. The rest rode on to the ridge.',
+    ),
+  ],
+  'd-line-e': [
+    nar(
+      "Campbell's Virginians are the right-centre column, on the south-east slope. The Park Service has Shelby on the left of centre, Winston, Sevier and McDowell on the right, and Chronicle, Cleveland and Williams on the left.",
+      NPS_HANDBOOK,
+    ),
+    toPlayer(
+      'sgt',
+      'Good. Now to the foot of the slope, and take your file. When the first shot comes, you are your own officer.',
+      'determined',
     ),
   ],
   'd-n1-climb': [
@@ -457,6 +484,59 @@ const dialogue: Record<string, CaptionLine[]> = {
     toPlayer('sgt-cl', 'Put him with the rest. Well done.', 'neutral'),
     toPlayer('prisoner', 'I will remember this.', 'sad'),
   ],
+  'd-field-open': [
+    nar(
+      'The firing is over. The Patriots stay on the battlefield that night, and Dr. Uzal Johnson, a Loyalist surgeon, tends the wounded of both sides.',
+      NPS_HANDBOOK,
+    ),
+    toPlayer(
+      'sgt-cl',
+      'The prisoners grounded their arms in the clearing. Gather them up before dark, and mind the loads. Three piles.',
+      'neutral',
+    ),
+  ],
+  'd-arms-a': [
+    nar(
+      'The official report has the Loyalists laying down their arms, most of them loaded, Encyclopedia.com says. You unprime each piece before you lay it on the pile.',
+      ENCYCLOPEDIA,
+    ),
+  ],
+  'd-arms-b': [
+    toPlayer(
+      'sgt-cl',
+      'Leave nothing in the grass. A stray musket makes trouble in the dark.',
+      'neutral',
+    ),
+  ],
+  'd-arms-c': [
+    nar(
+      "Robert Campbell's narrative counts 1,500 stands of arms taken on the field. The game shows a few piles, not that many.",
+      CAMPBELL,
+    ),
+    toPlayer(
+      'sgt-cl',
+      'Dr. Johnson has more wounded than he has water. There is a spring on the north side. Take a kettle from the wagons and bring it to him.',
+      'neutral',
+    ),
+  ],
+  'd-water-spring': [
+    nar(
+      'You fill the kettle at the spring. The Park Service writes that the wounded of both sides are believed to have gone to the springs on the ridge.',
+      NPS_HANDBOOK,
+    ),
+  ],
+  'd-water-johnson': [
+    nar(
+      'Dr. Johnson takes the water and goes back to work. The Park Service has him tending Patriots and Loyalists alike. The game gives him no line.',
+      NPS_HANDBOOK,
+    ),
+  ],
+  'd-grave': [
+    nar(
+      "Ferguson was buried on the field. The Park Service marks the traditional place where he fell with a small marker, and the game's spot for it is a guess.",
+      NPS_HANDBOOK,
+    ),
+  ],
   'd-end': [
     nar(
       'The fight lasted about an hour. The Park Service counts 28 Patriots killed and 62 wounded. The Trust counts 157 Loyalists killed, 163 wounded and 698 taken. Other sources differ.',
@@ -555,23 +635,39 @@ const zones: ZoneDef[] = [
   circle('z-camp', 174, -126, 40),
   circle('z-clearing', 182, -132, 32),
   circle('z-spring-1', 117, -120, 8),
+  // Added beats (2026-12-17). Blockout values (G).
+  circle('z-line-w', -4, 121, 12),
+  circle('z-line-e', 101, 45, 12),
+  circle('z-arms-a', 170, -118, 8),
+  circle('z-arms-b', 196, -142, 8),
+  circle('z-arms-c', 158, -152, 8),
+  circle('z-johnson', 190, -90, 8),
+  circle('z-fall', 158, -132, 8),
 ];
 
 const markers: MarkerDef[] = [
   marker('m-foot', 'The foot of the slope', 'z-foot'),
   marker('m-rocks', 'The rock band', v(12, 26)),
   marker('m-charge-stop', 'Where the bayonets stop', v(19, 35), false),
-  marker('m-mate-b', 'The wounded neighbour', v(30, 25)),
+  { ...marker('m-mate-b', 'The wounded neighbour', v(30, 25)), side: 'friend' },
   marker('m-spring-2', 'The spring', 'z-spring-2'),
   marker('m-ne-view', 'The view of the camp', 'z-ne-view'),
   marker('m-edge', 'The edge of the clearing', 'z-clearing-edge'),
-  marker('m-prisoner', 'A man who has given himself up', v(183, -96)),
-  marker('m-guard', 'The guard', 'z-guard'),
+  { ...marker('m-prisoner', 'A man who has given himself up', v(183, -96)), side: 'foe' },
+  { ...marker('m-guard', 'The guard', 'z-guard'), side: 'foe' },
   marker('m-clearing', 'The clearing', 'z-clearing', false),
   marker('m-spring-1', 'The spring on the north side', 'z-spring-1'),
-  marker('m-loy-mate', 'The wounded neighbour', v(141, -112)),
+  { ...marker('m-loy-mate', 'The wounded neighbour', v(141, -112)), side: 'foe' },
   marker('m-ferguson-fall', 'Where Ferguson fell', v(158, -132), false),
   marker('m-flag', 'The flag', v(178, -124)),
+  // Added beats (2026-12-17).
+  marker('m-line-w', 'The rear of the column', 'z-line-w'),
+  marker('m-line-e', "The head of Campbell's men", 'z-line-e'),
+  marker('m-arms-a', 'The grounded arms', 'z-arms-a'),
+  marker('m-arms-b', 'More grounded arms', 'z-arms-b'),
+  marker('m-arms-c', 'The last pile of arms', 'z-arms-c'),
+  marker('m-surgeon', 'Dr. Johnson, the surgeon', 'z-johnson'),
+  marker('m-grave', 'Where Ferguson fell', 'z-fall'),
 ];
 
 const paths: PathDef[] = [
@@ -929,10 +1025,17 @@ const cutscenes: MissionDef['cutscenes'] = [
 
 const objectives: MissionDef['objectives'] = [
   {
+    id: 'o-line',
+    text: "Walk the column's line: the rear first, then the head of Campbell's men",
+    kind: 'primary',
+    initiallyActive: true,
+    marker: 'm-line-w',
+    completeWhen: flag('line-done'),
+  },
+  {
     id: 'o-place',
     text: 'Take your place on the slope',
     kind: 'primary',
-    initiallyActive: true,
     marker: 'm-rocks',
     completeWhen: inZone('z-slope-high'),
   },
@@ -963,6 +1066,27 @@ const objectives: MissionDef['objectives'] = [
     kind: 'primary',
     marker: 'm-edge',
     completeWhen: flag('ceased'),
+  },
+  {
+    id: 'o-arms',
+    text: "Gather the Loyalists' grounded arms in the clearing",
+    kind: 'primary',
+    marker: 'm-arms-a',
+    completeWhen: flag('arms-done'),
+  },
+  {
+    id: 'o-water',
+    text: "Bring water from the spring to the surgeon's wounded",
+    kind: 'primary',
+    marker: 'm-spring-1',
+    completeWhen: flag('water-done'),
+  },
+  {
+    id: 'o-grave',
+    text: 'Walk to the place where Ferguson fell',
+    kind: 'primary',
+    marker: 'm-grave',
+    completeWhen: flag('field-done'),
   },
   {
     id: 'o-neighbour',
@@ -1235,19 +1359,34 @@ const triggers: MissionDef['triggers'] = [
   // --- Beat 1: the foot of the slope and the climb ---
   {
     id: 'tr-start',
-    when: objective('o-place', 'active'),
+    when: objective('o-line', 'active'),
     do: [
       checkpoint('cp-start'),
       alertness(2),
       env(1, 14.5),
-      show('m-foot'),
       sound('snd-woods-drip'),
       say('d-form'),
     ],
   },
   {
+    id: 'tr-line-w',
+    when: all(objective('o-line', 'active'), inZone('z-line-w')),
+    do: [say('d-line-w'), hide('m-line-w'), show('m-line-e'), setFlag('line-w')],
+  },
+  {
+    id: 'tr-line-e',
+    when: all(flag('line-w'), inZone('z-line-e')),
+    do: [
+      say('d-line-e'),
+      hide('m-line-e'),
+      setFlag('line-done'),
+      objectiveOn('o-place'),
+      show('m-foot'),
+    ],
+  },
+  {
     id: 'tr-n1',
-    when: all(done('d-form'), inZone('z-foot')),
+    when: all(done('d-form'), flag('line-done'), inZone('z-foot')),
     do: [startChoice('n-approach')],
   },
   {
@@ -1494,9 +1633,45 @@ const triggers: MissionDef['triggers'] = [
     do: [unpair('prisoner'), setFlag('protect-helped'), say('d-protect-safe')],
   },
   // --- The close and the Catawba note ---
+  // --- The evening on the field (added 2026-12-17): the arms, the water, the place Ferguson fell ---
+  {
+    id: 'tr-field',
+    when: all(done('d-protect'), any(timer('t-end'), done('d-protect-safe'))),
+    do: [setFlag('protect-over'), objectiveOn('o-arms'), say('d-field-open')],
+  },
+  {
+    id: 'tr-arms-a',
+    when: all(objective('o-arms', 'active'), inZone('z-arms-a')),
+    do: [say('d-arms-a'), hide('m-arms-a'), show('m-arms-b'), setFlag('arms-a')],
+  },
+  {
+    id: 'tr-arms-b',
+    when: all(flag('arms-a'), inZone('z-arms-b')),
+    do: [say('d-arms-b'), hide('m-arms-b'), show('m-arms-c'), setFlag('arms-b')],
+  },
+  {
+    id: 'tr-arms-c',
+    when: all(flag('arms-b'), inZone('z-arms-c')),
+    do: [say('d-arms-c'), hide('m-arms-c'), setFlag('arms-done'), objectiveOn('o-water')],
+  },
+  {
+    id: 'tr-water-spring',
+    when: all(objective('o-water', 'active'), inZone('z-spring-1')),
+    do: [say('d-water-spring'), hide('m-spring-1'), show('m-surgeon'), setFlag('water-spring')],
+  },
+  {
+    id: 'tr-water-johnson',
+    when: all(flag('water-spring'), inZone('z-johnson')),
+    do: [say('d-water-johnson'), hide('m-surgeon'), setFlag('water-done'), objectiveOn('o-grave')],
+  },
+  {
+    id: 'tr-grave',
+    when: all(objective('o-grave', 'active'), inZone('z-fall')),
+    do: [say('d-grave'), setFlag('field-done')],
+  },
   {
     id: 'tr-end',
-    when: all(done('d-protect'), any(timer('t-end'), done('d-protect-safe'))),
+    when: flag('field-done'),
     do: [env(4, 17.3), cutscene('c-end')],
   },
   { id: 'tr-catawba', when: done('d-end'), do: [cutscene('c-catawba')] },
@@ -1540,6 +1715,7 @@ const LIMITS: string[] = [
   `The Catawba note and what it leaves out. The Catawba Indian Nation's own page says "During the Revolutionary War, the Catawba aligned with the patriots and fought with them against England to help them gain their independence"; it names no battle and no Catawba person in the war, and the note uses that sentence only. The page also says "one of only three tribes to do so" and that Washington's journals "mention the fierceness of the Catawba Warriors many times"; no journal was checked and neither is used. A news photo caption, quoted here and not on the note: WFAE, a Charlotte radio station, prints under a photo of a mural in downtown Kings Mountain "Catawba warriors supported the patriots during the nearby Battle of Kings Mountain in 1780." It is the station's own photo caption, not the Nation's and not a museum's, and it names no source. No other source this game opened places Catawba men on the ridge, so none appears in the mission. The station's report also quotes the Nation's archivist that Catawba men "served as scouts, as skirmishers, as backcountry guides", and the reporter's line that the Catawba "supported the patriots at almost every major battle and skirmish that took place in the South"; none of that names Kings Mountain. No population figure is printed: the Nation's page has "less than 1,000" in 1760 and the archivist "from 1,000 to about 300". The Nation's self-name is on its page and not on the note. The game does not say what Catawba men did on the ridge.`,
   `Native people near the ridge, as the sources give them. The Park Service teachers' reading: before settlement the area "was considered a buffer zone between the Catawba and Cherokee Indian nations". The Park Service's Forest page: the Carolina piedmont "was first occupied by Native Americans who shaped the landscape through burnings and agriculture", and "perhaps earlier Native American inhabitants of the region had cleared the top of the mountain"; the page names no nation. The handbook: the march "followed old hunting and Indian trails" and some volunteers stayed home "to protect the settlements from the Indians", with no nation named. The Trust: the backcountry settlements "had fraught relationships with the neighboring Cherokee and Shawnee Nations". No page opened places Cherokee or Shawnee men on the ridge, on either side. The Cherokee Nation and the United Keetoowah Band of Cherokee Indians are present today, and so is the Absentee-Shawnee Tribe of Indians of Oklahoma, whose own page says there are three federally recognized Shawnee tribes.`,
   `Period words and the climbers' shout. The handbook has the climbers moving "Indian fashion, from tree to rock" and "the shrill whoops of the mountaineers"; Campbell's narrative has the order given "to raise the Indian war-whoop and charge". These are the authors' words for how Patriot militiamen fought and are not used in a caption. The game plays a men's shout and no Native sound.`,
+  `The walked beats added to lengthen the mission. None is a recorded act of a rifleman. Walking the column's line before the climb uses the Park Service's column positions (limit 6) and an invented neighbour's line; the Shelby remark is not used (see "Words not used"). After the surrender the evening follows the handbook (the Patriots rested on the field; Dr. Johnson tended the wounded of both sides; Ferguson was buried on the field), Encyclopedia.com's report that the Loyalists laid down their arms, most of them loaded, and Campbell's narrative for the count of 1,500 stands of arms (that number was read in the earlier research from a transcription with OCR errors and not re-read when these lines were added). Gathering the arms, carrying water from the spring to the surgeon and visiting the place Ferguson fell are the game's tasks. No source records water being carried, who gathered the arms or who stood at Ferguson's grave. Dr. Johnson has no line. The places of the piles, the spring and the marker are guesses.`,
   `Women and families. No woman is on the field in any page opened. Allaire writes that Loyalist women brought butter, milk and honey to the prisoners at Bethabara on 21 October. None is on the map.`,
   `The weaker sources. One researcher's web page (updated 31 December 2024, no sources named) is used only for what it says its own way and always labelled. The 1955 handbook is dated and writes "Tories". The Royalist letter is by an unnamed Loyalist officer. Campbell's narrative is dated "October 1780" by the page and its transcription has scanning errors. Draper, Shelby's pamphlet and Chesney's diary were not opened. At data lock the Trust's battle page, the Royalist letter, Encyclopedia.com, Campbell's narrative, Queen City News and the Catawba page were read again; the Park Service handbook and teachers' reading, the Allaire transcription and the Journal articles were not.`,
 ];

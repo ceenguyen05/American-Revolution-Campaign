@@ -607,15 +607,15 @@ const stage1Zones: ZoneDef[] = [
 ];
 
 const stage1Markers: MarkerDef[] = [
-  marker('m-acton', "Davis's company", 'z-acton-file'),
+  { ...marker('m-acton', "Davis's company", 'z-acton-file'), side: 'friend' },
   marker('m-bridge', 'The causeway, toward North Bridge', v(75, 55)),
   marker('m-bridge-east', 'East end of the bridge', 'z-bridge-east'),
-  marker('m-guard', "Laurie's guard", v(150, 60), false),
-  marker('m-davis-body', 'Captain Davis', v(82, 55)),
-  marker('m-blanchard', 'Luther Blanchard', v(78, 52)),
+  { ...marker('m-guard', "Laurie's guard", v(150, 60), false), side: 'foe' },
+  { ...marker('m-davis-body', 'Captain Davis', v(82, 55)), side: 'friend' },
+  { ...marker('m-blanchard', 'Luther Blanchard', v(78, 52)), side: 'friend' },
   marker('m-wounded', 'Wounded regular', v(138, 62)),
   marker('m-smoke', 'Smoke over Concord', v(230, 395)),
-  marker('m-hosmer', 'Abner Hosmer', v(-104, 24)),
+  { ...marker('m-hosmer', 'Abner Hosmer', v(-104, 24)), side: 'friend' },
   marker('m-flank', 'River meadow route', v(30, 28), false),
 ];
 
@@ -649,8 +649,9 @@ const stage2Zones: ZoneDef[] = [
 
 const stage2Markers: MarkerDef[] = [
   marker('m-meriam-corner', "Meriam's Corner", v(-99, 3)),
+  marker('m-brook-east', 'East of the brook', 'z-brook-east'),
   marker('m-brooks-hill', 'Brooks Hill', v(110, -45)),
-  marker('m-percy', "Percy's brigade", v(290, 38)),
+  { ...marker('m-percy', "Percy's brigade", v(290, 38)), side: 'foe' },
   marker('m-neck', 'Charlestown Neck', v(470, 85)),
   marker('m-house-run', 'Shut farmhouse', v(230, 30), false),
 ];
@@ -1132,7 +1133,7 @@ const objectives: MissionDef['objectives'] = [
     id: 'o-brook',
     text: 'Get your file across Elm Brook.',
     kind: 'primary',
-    marker: 'm-meriam-corner',
+    marker: 'm-brook-east',
     completeWhen: inZone('z-brook-east'),
   },
   {

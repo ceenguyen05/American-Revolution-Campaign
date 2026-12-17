@@ -45,8 +45,8 @@ describe('M19 The Hottest Day (mission data)', () => {
       ['o-fail-heat', 'fail'],
       ['o-wi-sponge', 'whatif'],
     ]);
-    expect(M19.objectives.filter((o) => o.kind === 'primary')).toHaveLength(4);
-    expect(M19.objectives.filter((o) => o.kind === 'optional')).toHaveLength(3);
+    expect(M19.objectives.filter((o) => o.kind === 'primary')).toHaveLength(5);
+    expect(M19.objectives.filter((o) => o.kind === 'optional')).toHaveLength(4);
     expect(M19.failConditions.map((f) => [f.id, f.outcome])).toEqual([
       ['fc-killed', 'o-fail-killed'],
       ['fc-heat', 'o-fail-heat'],
@@ -132,7 +132,7 @@ describe('M19 The Hottest Day (mission data)', () => {
       expect(trigger('tr-fill').do).toContainEqual({ do: 'meter', meter: 'thirst', set: 0 });
     });
 
-    it('runs the cannonade as a fixed 280 s window of timers', () => {
+    it('runs the cannonade as a fixed 430 s window of timers', () => {
       const t = trigger('tr-cannon').do.flatMap((a) =>
         a.do === 'startTimer' ? [[a.timer, a.seconds]] : [],
       );
@@ -142,7 +142,9 @@ describe('M19 The Hottest Day (mission data)', () => {
         ['t-heat', 80],
         ['t-word', 105],
         ['t-greene', 135],
-        ['t-hedgerow', 280],
+        ['t-crew3', 150],
+        ['t-boxes', 235],
+        ['t-hedgerow', 430],
       ]);
     });
 
@@ -160,7 +162,7 @@ describe('M19 The Hottest Day (mission data)', () => {
       expect(M19.objectives.find((o) => o.id === 'o-water-b')!.completeWhen).toEqual({
         kind: 'flagAtLeast',
         flag: 'water-trips',
-        value: 4,
+        value: 6,
       });
     });
 
@@ -524,7 +526,7 @@ describe('M19 The Hottest Day (mission data)', () => {
       words(n.whatHappened) + n.dramatized.reduce((sum, s) => sum + words(s), 0),
     ).toBeLessThanOrEqual(200);
     expect(n.dramatized).toHaveLength(3);
-    expect(n.limits).toHaveLength(22);
+    expect(n.limits).toHaveLength(23);
     expect(n.sources).toHaveLength(25);
     for (const s of n.sources) expect(s.url).toMatch(/^https:\/\//);
     expect(new Set(n.sources.map((s) => s.url)).size).toBe(n.sources.length);
@@ -616,9 +618,18 @@ describe('M19 The Hottest Day (mission data)', () => {
       t.move('z-crew');
       expect(t.rt.flag('word-given')).toBe(true);
       t.move('z-spring');
-      t.wait(70);
+      t.wait(40);
+      t.move('z-crew3');
+      expect(t.rt.flag('crew3-fed')).toBe(true);
+      t.move('z-spring');
+      t.wait(85);
+      t.move('z-wagons');
+      t.move('z-crew2');
+      expect(t.rt.flag('boxes-done')).toBe(true);
       t.cycle();
-      t.wait(80);
+      t.wait(120);
+      t.cycle();
+      t.wait(60);
       t.choose('n-line', 'stay');
       t.wait(13);
       expect(t.host.calls.filter((c) => c.startsWith('spawnGroup g-brit-charge'))).toHaveLength(1);
@@ -672,6 +683,8 @@ describe('M19 The Hottest Day (mission data)', () => {
       t.wait(4);
       for (let i = 0; i < 4; i++) t.cycle();
       t.wait(150);
+      t.cycle();
+      t.wait(130);
       t.cycle();
       t.wait(130);
       t.choose('n-line', 'stay');

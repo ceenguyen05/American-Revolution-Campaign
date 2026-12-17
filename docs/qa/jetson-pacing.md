@@ -97,3 +97,30 @@ M1 4.8, M2 4.2, M4 7.5, M6 2.8, M11 5.8, M19 6.7, M21 5.6 minutes walked. M6 at 
 - M10 not driven (horse). M15 length beyond the attack, M16 past the lip, M3 and M7 endings, M12 after Meriam's Corner, and M17/M18 ends need a bot that fires and carries, or the laptop playing them.
 - The M23 and M13 runs used a non-firing bot, so the parapet deaths are a bot artifact unless a human finds the same.
 - K affects only caption pace; two browsers at once dropped fps to 10 to 13 and changed caption timing, so all kept records were run singly.
+
+## Re-run after the 2026-12-17 data fixes (MODE_30W_ALL, Chrome 159 headless, WebGL2, Low, walk gait, caption speed x4)
+Build: all 24 missions from `src/missions/data/index.ts` (the scratch all-missions config is no longer needed). The spec now loads every exported mission.
+
+| Mission | Result | Mission minutes | Note |
+|---|---|---|---|
+| M3 a1-road-south | pass `o-pass-bond` | 6.5 | was stuck at camp for 17 min |
+| M5 a2-monongahela | pass `o-pass-rally` | 9.5 | was stuck 23 min; `o-road` now reads "March to the head of the column" |
+| M7 a3-distributor | pass `o-pass-oath`, two routes | 8.5 and 9.6 | failed at 450 s on every run before (`fc-harm`) |
+| M12 a4-north-bridge | pass `o-pass-full` | 10.3 | `o-brook` now points at `m-brook-east`; was stuck at Meriam's Corner |
+| M13 a4-breeds-hill | pass `o-pass-full` | 20.6 | 4 stalls inside; run-only `t-run` now 190 s. Over the 15 min ceiling at a walking bot with stalls; net length still to be read |
+| M15 a5-trenton | killed at 7.8 min | 7.8 | non-firing bot is shot at the outpost; as before, not a data fault |
+| M16 a5-oriskany | not finished | 7.4 and counting | `m-lip` now points at the creek (`z-creek`), the real ambush trigger; the bot still waits 150 s on each `m-look` press (offered, then slow to register). Looks like a bot press issue; not yet confirmed by a player |
+| M20 a6-camden | pass `o-pass-rally`, two routes | 9.4 and 10.6 | |
+| M23 a6-redoubts | killed at 3.8 min | 3.8 | non-firing bot dies at the parapet, as in the first read |
+
+Real finding from this round: in M16 the ambush needs the player at `z-creek` (-40, 0), 85 m past `z-lip`, so the first `m-lip` marker pointed at the wrong place twice (at the old lip, then at the hill).
+
+## Short missions after the added beats (same setup; bot walks, caption speed x4)
+| Mission | Before | After (bot) | Outcome | Note |
+|---|---|---|---|---|
+| M6 a2-edge-hill | 2.8 min | 15.2 min | pass `o-pass-ring` | At the 15 min ceiling for a walking bot; a player who skips nothing is the long case |
+| M21 a6-kings-mountain | 5.6 min | 13.5 min | pass `o-pass-ridge` | |
+| M2 a1-below-deck | 4.2 min | 10.8 min | pass `o-pass-contract` | 1 stall (150 s wait) inside |
+| M19 a5-monmouth | about 5 min | 9.2 min | pass `o-pass-guns` | |
+| M11 a4-lexington-green | about 3 to 4 min | 11.1 min to `o-collect` | not finished | Bot artifact: `o-collect` keeps `m-lots` as its marker after the lots are done; the pip a player sees moves to `m-rally`, the bot follows the objective's marker only |
+| M18 a5-valley-forge | n/a | 5 min, stalled | no ending | Known: crowd at `m-issue` (engine side, in to-laptop.md) |

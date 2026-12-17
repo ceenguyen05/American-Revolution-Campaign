@@ -32,6 +32,7 @@ import { createLazyMusic, type LazyMusic, type LazyMusicOptions } from './music/
 import { applyMoment, soundCue } from './music/moments';
 import { CUE_IDS, type MomentDetail, type MomentKind, type MusicProbe } from './music/types';
 import { createPositionLookup, type PositionLookup } from './spatial';
+import { captionFor, directionOf, REPEAT_GAP_S, type SoundCueOut } from './sound-captions';
 import {
   MISFIRE_SOUNDS,
   SOUND_BAYONET_FIX,
@@ -84,6 +85,11 @@ export interface MissionAudioOptions {
    * disposing the mission audio leaves them running. Without one a fresh backend is built.
    */
   host?: AudioHost;
+  /**
+   * Where captioned sound cues go (the app passes the UI's `announceSoundCue`; audio may not import
+   * the UI). Without it nothing is captioned.
+   */
+  soundCue?: (cue: SoundCueOut) => void;
   /** Music options (test seams). */
   music?: LazyMusicOptions;
 }
@@ -176,6 +182,20 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
   const music = options.host?.music ?? createLazyMusic(backend, options.music);
   const positions: PositionLookup = createPositionLookup(def, options.currentStage);
   const cuesFired: AudioProbe['cuesFired'] = [];
+  /** Captioned sound cues: label to the last time (ms) it was shown. */
+  const lastCaption = new Map<string, number>();
+  const caption = (
+    label: string | undefined,
+    at?: { x: number; y: number; z: number } | null,
+  ): void => {
+    if (label === undefined) return;
+    const now = Date.now();
+    if (now - (lastCaption.get(label) ?? -Infinity) < REPEAT_GAP_S * 1000) return;
+    lastCaption.set(label, now);
+    const ear = options.listener();
+    const direction = ear && at ? directionOf(ear, at) : undefined;
+    options.soundCue?.(direction ? { label, direction } : { label });
+  };
   const cutsceneCues = new Map<string, CutsceneCue[]>(
     def.cutscenes.filter((c) => c.cues?.length).map((c) => [c.id, c.cues as CutsceneCue[]]),
   );
@@ -185,6 +205,7 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
       cuesFired.push({ cutscene, sound: cue.sound, at: cue.at, elapsed });
       if (cuesFired.length > 200) cuesFired.shift();
       backend.play(cue.sound, { source: 'cue' });
+      caption(captionFor(cue.sound));
       const m = soundCue(cue.sound);
       if (m) music.play(m.cue, { delayMs: m.delayMs, source: `cutscene:${cutscene}` });
     },
@@ -211,9 +232,11 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
     if (loop === true) return;
     if (at === undefined) {
       backend.play(sound, { source: 'action' });
+      caption(captionFor(sound));
       return;
     }
     const position = positions.resolve(at);
+    caption(captionFor(sound), position);
     if (!position && import.meta.env.DEV) log.warn(`audio: "${at}" is not a marker or zone`);
     backend.play(sound, { source: 'action', at, ...(position ? { position } : {}) });
   };
@@ -313,12 +336,11 @@ export function createMissionAudio(options: MissionAudioOptions): MissionAudio {
     // Wading: a splash a stride (wading.ts), a little under the weapon sounds.
     engine.bus.on('player.wadeStep', () => backend.play('snd-wade-step', { source: 'action' })),
     // E-19: one field-gun report where the piece stands (gameplay/gun).
-    engine.bus.on('gun.fired', (e) =>
-      backend.play(GUN_REPORTS[e.variant ?? ''] ?? 'snd-gun-fire', {
-        source: 'action',
-        position: { x: e.x, y: e.y, z: e.z },
-      }),
-    ),
+    engine.bus.on('gun.fired', (e) => {
+      const position = { x: e.x, y: e.y, z: e.z };
+      backend.play(GUN_REPORTS[e.variant ?? ''] ?? 'snd-gun-fire', { source: 'action', position });
+      caption('Cannon', position);
+    }),
     engine.bus.on('weapon.fired', () => backend.play(SOUND_FIRED, { source: 'weapon' })),
     engine.bus.on('weapon.panFlash', () => backend.play(SOUND_PAN_FLASH, { source: 'weapon' })),
     engine.bus.on('weapon.click', () => backend.play(SOUND_CLICK, { source: 'weapon' })),

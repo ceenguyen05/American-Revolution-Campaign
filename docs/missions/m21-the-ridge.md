@@ -1208,3 +1208,11 @@ If K2 is not added, limit 18 loses the photo caption and the statement about oth
 
 
 **Update 2026-12-11 (MD-16).** `t-volley` 14 to 21 s, `t-loy-wound` 20 to 31 s, `t-first` 3 to 5 s, `t-prov-back` 13, 14 and 11 s (fall, stand, press) and `t-loy-fire` 11 and 12 s (ground, resist), so each caption starts after the one before it ends.
+
+## 18. Walked beats added 2026-12-17 (length work)
+
+Data: `src/missions/data/m21-the-ridge.ts`; one limit added (24 in all).
+
+- **Walk the column's line** (`o-line`, primary, now the first objective; `o-place` follows it): to the rear of the column (`z-line-w` (-4, 121)) and the head of Campbell's men (`z-line-e` (101, 45)), then the foot of the slope. Captions: an invented neighbour, and the Park Service's column positions. The Shelby remark stays unused.
+- **The evening on the field** (after the prisoners, before `c-end`): `o-arms` (three piles of grounded arms in the clearing, `z-arms-a/b/c`), `o-water` (a kettle from the spring `z-spring-1` to Dr. Johnson at `z-johnson`), `o-grave` (the place Ferguson fell, `z-fall`). Basis: the handbook (the Patriots rested on the field, Dr. Johnson tended both sides, Ferguson was buried on the field), Encyclopedia.com on the grounded arms, Campbell's narrative for 1,500 stands of arms. Dr. Johnson has no line. `tr-end` now waits for `field-done`.
+- The Loyalist segment is unchanged.

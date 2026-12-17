@@ -49,7 +49,7 @@ describe('M21 The Ridge (mission data)', () => {
       ['o-fail-killed', 'fail'],
       ['o-wi-stand', 'whatif'],
     ]);
-    expect(M21.objectives.filter((o) => o.kind === 'primary')).toHaveLength(5);
+    expect(M21.objectives.filter((o) => o.kind === 'primary')).toHaveLength(9);
     expect(M21.objectives.filter((o) => o.kind === 'optional')).toHaveLength(3);
     expect(M21.failConditions.map((f) => [f.id, f.outcome])).toEqual([
       ['fc-killed', 'o-fail-killed'],
@@ -147,7 +147,7 @@ describe('M21 The Ridge (mission data)', () => {
       );
       for (const o of M21.objectives)
         expect(o.initiallyActive === true || on.has(o.id), o.id).toBe(true);
-      expect(M21.objectives.filter((o) => o.initiallyActive).map((o) => o.id)).toEqual(['o-place']);
+      expect(M21.objectives.filter((o) => o.initiallyActive).map((o) => o.id)).toEqual(['o-line']);
     });
 
     it('sets every flag a condition reads', () => {
@@ -447,7 +447,7 @@ describe('M21 The Ridge (mission data)', () => {
       words(n.whatHappened) + n.dramatized.reduce((sum, s) => sum + words(s), 0),
     ).toBeLessThanOrEqual(200);
     expect(n.dramatized).toHaveLength(3);
-    expect(n.limits).toHaveLength(23);
+    expect(n.limits).toHaveLength(24);
     expect(n.sources).toHaveLength(21);
     for (const s of n.sources) expect(s.url).toMatch(/^https:\/\//);
     expect(new Set(n.sources.map((s) => s.url)).size).toBe(n.sources.length);
@@ -480,13 +480,27 @@ describe('M21 The Ridge (mission data)', () => {
         who,
       });
       const use = (target: string): MissionEvent => ({ type: 'interact', target });
-      return { host, rt, wait, send, choose, enter, use };
+      /** Walks the column's line (the rear, then the head) before the foot of the slope. */
+      const line = () => {
+        wait(2);
+        send(enter('z-line-w'));
+        send(enter('z-line-e'));
+      };
+      /** The evening on the field: the arms, the water, the place Ferguson fell. */
+      const field = () => {
+        wait(60);
+        for (const z of ['z-arms-a', 'z-arms-b', 'z-arms-c', 'z-spring-1', 'z-johnson', 'z-fall']) {
+          send(enter(z));
+          wait(1);
+        }
+      };
+      return { host, rt, wait, send, choose, enter, use, line, field };
     }
     type Play = ReturnType<typeof begin>;
 
     /** Plays the slope and the ring, to the point where the segment opens. */
     function toSegment(t: Play, approach: string, charge: string, help: boolean) {
-      t.wait(2);
+      t.line();
       t.send(t.enter('z-foot'));
       t.choose('n-approach', approach);
       t.wait(14);
@@ -528,6 +542,7 @@ describe('M21 The Ridge (mission data)', () => {
       t.wait(8);
       t.send(t.use('prisoner'));
       t.send(t.enter('z-guard', 'prisoner'));
+      t.field();
       t.wait(100);
       const r = t.rt.result;
       expect(r?.outcome).toBe('o-pass-ridge');
@@ -553,6 +568,7 @@ describe('M21 The Ridge (mission data)', () => {
       throughSegment(t, 'wait', false);
       t.send(t.enter('z-clearing-edge'));
       t.choose('n-prisoners', 'watch');
+      t.field();
       t.wait(100);
       const r = t.rt.result;
       expect(r?.outcome).toBe('o-pass-ridge');
@@ -563,7 +579,7 @@ describe('M21 The Ridge (mission data)', () => {
 
     it('takes the hesitate result at the first two nodes', () => {
       const t = begin();
-      t.wait(2);
+      t.line();
       t.send(t.enter('z-foot'));
       t.choose('n-approach', null);
       expect(t.rt.flag('n1-done')).toBe(true);
@@ -575,7 +591,7 @@ describe('M21 The Ridge (mission data)', () => {
 
     it('carries a slow player into the charge by a timer', () => {
       const t = begin();
-      t.wait(2);
+      t.line();
       t.send(t.enter('z-foot'));
       t.choose('n-approach', 'climb');
       t.wait(85);

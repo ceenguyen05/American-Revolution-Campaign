@@ -20,8 +20,7 @@ import { dirname } from 'node:path';
 import { test } from '@playwright/test';
 import type {} from '../../../src/app/mission-boot';
 import type {} from '../../../src/core/test-hook';
-import { M10, M11, M12 } from '../../../src/missions/data';
-import { UNRELEASED_MISSIONS } from '../../../src/missions/data/unreleased';
+import * as data from '../../../src/missions/data';
 import type { MissionDef, ZoneDef } from '../../../src/missions/schema';
 
 // ---------------------------------------------------------------------------------------------
@@ -210,7 +209,11 @@ interface Plan {
   assist: Array<{ trigger: string; zone: string; who: string }>;
 }
 
-const ALL: MissionDef[] = [M10, M11, M12, ...UNRELEASED_MISSIONS];
+// Every mission the data index exports (all 24 since the release; `unreleased.ts` is empty).
+const ALL: MissionDef[] = Object.values(data).filter(
+  (m): m is MissionDef =>
+    typeof m === 'object' && m !== null && 'objectives' in m && 'triggers' in m,
+);
 
 function zoneCentre(z: ZoneDef): { x: number; z: number; r: number } {
   if (z.shape === 'polygon') {
@@ -220,7 +223,8 @@ function zoneCentre(z: ZoneDef): { x: number; z: number; r: number } {
     const r = Math.max(...z.points.map((p) => Math.hypot(p.x - x, p.z - zz)));
     return { x, z: zz, r };
   }
-  if (z.shape === 'box') return { x: z.center.x, z: z.center.z, r: Math.min(z.size.x, z.size.z) / 2 };
+  if (z.shape === 'box')
+    return { x: z.center.x, z: z.center.z, r: Math.min(z.size.x, z.size.z) / 2 };
   return { x: z.center.x, z: z.center.z, r: z.radius };
 }
 
@@ -234,7 +238,8 @@ function collectInteract(node: unknown, out: Set<string>): void {
   }
 }
 
-const MOVING = /^(goto|follow|ride|patrol|flee|column-march|walk|run|charge|retreat|approach|panic|open-order|skirmish|line-advance)/;
+const MOVING =
+  /^(goto|follow|ride|patrol|flee|column-march|walk|run|charge|retreat|approach|panic|open-order|skirmish|line-advance)/;
 
 /** Actor ids that spawn with, or are later given, a behavior that moves them. */
 function movers(def: MissionDef): string[] {
@@ -246,7 +251,11 @@ function movers(def: MissionDef): string[] {
       for (const n of node) walk(n);
     } else if (node && typeof node === 'object') {
       const o = node as Record<string, unknown>;
-      if (o['do'] === 'setBehavior' && typeof o['target'] === 'string' && typeof o['behavior'] === 'string') {
+      if (
+        o['do'] === 'setBehavior' &&
+        typeof o['target'] === 'string' &&
+        typeof o['behavior'] === 'string'
+      ) {
         if (ids.has(o['target']) && MOVING.test(o['behavior'])) found.add(o['target']);
       }
       for (const k of Object.keys(o)) walk(o[k]);
@@ -279,7 +288,8 @@ function assists(def: MissionDef): Array<{ trigger: string; zone: string; who: s
     const walk = (c: unknown): void => {
       if (!c || typeof c !== 'object') return;
       const o = c as Record<string, unknown>;
-      if (o['kind'] === 'inZone' && typeof o['who'] === 'string' && o['who'] !== 'player') out.push({ trigger: t.id, zone: String(o['zone']), who: o['who'] });
+      if (o['kind'] === 'inZone' && typeof o['who'] === 'string' && o['who'] !== 'player')
+        out.push({ trigger: t.id, zone: String(o['zone']), who: o['who'] });
       else if (o['kind'] === 'not') return;
       else if (Array.isArray(o['of'])) o['of'].forEach(walk);
     };
@@ -300,7 +310,9 @@ function buildPlan(def: MissionDef, route: Route): Plan {
     for (const k of map.markers) {
       const z = typeof k.at === 'string' ? map.zones.find((q) => q.id === k.at) : undefined;
       if (typeof k.at === 'string' && !z) continue;
-      const c = z ? zoneCentre(z) : { x: (k.at as { x: number }).x, z: (k.at as { z: number }).z, r: 0 };
+      const c = z
+        ? zoneCentre(z)
+        : { x: (k.at as { x: number }).x, z: (k.at as { z: number }).z, r: 0 };
       markers[k.id] = {
         x: c.x,
         z: c.z,
@@ -312,7 +324,10 @@ function buildPlan(def: MissionDef, route: Route): Plan {
     }
   }
   const use = new Set<string>();
-  collectInteract([def.objectives, def.triggers, def.failConditions, def.segments, def.stages], use);
+  collectInteract(
+    [def.objectives, def.triggers, def.failConditions, def.segments, def.stages],
+    use,
+  );
   return {
     id: def.id,
     route,
@@ -324,7 +339,9 @@ function buildPlan(def: MissionDef, route: Route): Plan {
     failTimers: [...new Set([...route.timers, ...failTimerIds(def)])],
     watch: movers(def),
     assist: assists(def),
-    historical: Object.fromEntries(def.choices.map((c) => [c.id, (c.options.find((o) => o.historical) ?? c.options[0])!.id])),
+    historical: Object.fromEntries(
+      def.choices.map((c) => [c.id, (c.options.find((o) => o.historical) ?? c.options[0])!.id]),
+    ),
   };
 }
 
@@ -354,9 +371,21 @@ interface BotResult {
   avgFps: number;
   walkedMetres: number;
   objectives: Array<{ t: number; id: string; state: string }>;
-  choices: Array<{ t: number; node: string; pick: string | null; options: string[]; at: number[]; target: string | null; distance: number | null; walking: boolean }>;
+  choices: Array<{
+    t: number;
+    node: string;
+    pick: string | null;
+    options: string[];
+    at: number[];
+    target: string | null;
+    distance: number | null;
+    walking: boolean;
+  }>;
   stages: Array<{ t: number; stage: string; segment: string; at: number[] }>;
-  timers: Record<string, { first: number; startedAt: number; minLeft: number; goneAt: number | null; hitZero: boolean }>;
+  timers: Record<
+    string,
+    { first: number; startedAt: number; minLeft: number; goneAt: number | null; hitZero: boolean }
+  >;
   stalls: Array<Record<string, unknown>>;
   /** Waits of 60 s or more on the mission clock with nothing to do and no change in the script. */
   dead: Array<Record<string, unknown>>;
@@ -477,8 +506,16 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
   let lastGearPress = -99;
   let waitStalls = 0;
   const assisted = new Set<string>();
-  const actorTrack: Record<string, { first: [number, number]; last: [number, number]; stillFrom: number }> = {};
-  let choiceCtx: { at: number[]; target: string | null; distance: number | null; walking: boolean } | null = null;
+  const actorTrack: Record<
+    string,
+    { first: [number, number]; last: [number, number]; stillFrom: number }
+  > = {};
+  let choiceCtx: {
+    at: number[];
+    target: string | null;
+    distance: number | null;
+    walking: boolean;
+  } | null = null;
   let lastProgressAt = 0;
   let bestDist = Infinity;
   let bestTarget = '';
@@ -498,13 +535,24 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
   const spotted = new Set<string>();
   const visited = new Set<string>();
   const strayDone = new Set<string>();
-  let sticky: { id: string; x: number; z: number; tol: number; zone: boolean; objective: string; dwell?: number } | null = null;
+  let sticky: {
+    id: string;
+    x: number;
+    z: number;
+    tol: number;
+    zone: boolean;
+    objective: string;
+    dwell?: number;
+  } | null = null;
   let idleDone = false;
   const strayLogged = new Set<string>();
 
   // Targets: the active primary objectives' markers (nearest first), then the route's optional
   // ones, then a hint. A marker in another stage is skipped; an actor id is read live.
-  const where = (id: string, stage: string): { x: number; z: number; tol: number; zone: boolean } | null => {
+  const where = (
+    id: string,
+    stage: string,
+  ): { x: number; z: number; tol: number; zone: boolean } | null => {
     const m = plan.markers[id];
     if (m) return m.stage === stage ? m : null;
     if (plan.actorIds.includes(id)) {
@@ -517,7 +565,14 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
     rt: Rt,
     p: Pose,
   ): { id: string; x: number; z: number; tol: number; zone: boolean; objective: string } | null => {
-    const cands: Array<{ id: string; x: number; z: number; tol: number; zone: boolean; objective: string }> = [];
+    const cands: Array<{
+      id: string;
+      x: number;
+      z: number;
+      tol: number;
+      zone: boolean;
+      objective: string;
+    }> = [];
     for (const o of plan.objectives) {
       if (rt.objectives[o.id] !== 'active' || visited.has(o.id)) continue;
       if (o.kind === 'optional' && !plan.route.optional.includes(o.id)) continue;
@@ -544,7 +599,8 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
       const ib = pref.indexOf(b.objective);
       if (ia !== ib) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
       if (ka !== kb) return first ? kb - ka : ka - kb;
-      if (first && ka === 1) return plan.route.optional.indexOf(a.objective) - plan.route.optional.indexOf(b.objective);
+      if (first && ka === 1)
+        return plan.route.optional.indexOf(a.objective) - plan.route.optional.indexOf(b.objective);
       return Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z);
     });
     return cands[0] ?? null;
@@ -591,26 +647,39 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
     // --- bookkeeping -------------------------------------------------------------------------
     const t = rt.elapsedSeconds;
     for (const [id, st] of Object.entries(rt.objectives)) {
-      if (prevObj[id] !== st && st !== 'hidden') out.objectives.push({ t: round(t), id, state: st });
+      if (prevObj[id] !== st && st !== 'hidden')
+        out.objectives.push({ t: round(t), id, state: st });
     }
     prevObj = { ...rt.objectives };
     if (rt.stage !== prevStage || rt.segment !== prevSegment) {
       const sp = pose();
-      out.stages.push({ t: round(t), stage: rt.stage, segment: rt.segment, at: [round(sp.x), round(sp.z)] });
+      out.stages.push({
+        t: round(t),
+        stage: rt.stage,
+        segment: rt.segment,
+        at: [round(sp.x), round(sp.z)],
+      });
       prevStage = rt.stage;
       prevSegment = rt.segment;
     }
     for (const [id, left] of Object.entries(rt.timers)) {
       const rec = out.timers[id];
       if (!rec) {
-        out.timers[id] = { first: round(left), startedAt: round(t), minLeft: round(left), goneAt: null, hitZero: left <= 0 };
+        out.timers[id] = {
+          first: round(left),
+          startedAt: round(t),
+          minLeft: round(left),
+          goneAt: null,
+          hitZero: left <= 0,
+        };
       } else {
         rec.goneAt = null;
         if (left < rec.minLeft) rec.minLeft = round(left);
         if (left <= 0) rec.hitZero = true;
       }
     }
-    for (const [id, rec] of Object.entries(out.timers)) if (rec.goneAt === null && !(id in rt.timers)) rec.goneAt = round(t);
+    for (const [id, rec] of Object.entries(out.timers))
+      if (rec.goneAt === null && !(id in rt.timers)) rec.goneAt = round(t);
     for (const s of rt.facts.spotted ?? []) spotted.add(s);
 
     // --- choice card: hold still, answer after a gap ------------------------------------------
@@ -623,14 +692,26 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
         const cp = pose();
         const ct = pickTarget(rt, cp);
         const cd = ct ? Math.hypot(ct.x - cp.x, ct.z - cp.z) : null;
-        choiceCtx = { at: [round(cp.x), round(cp.z)], target: ct ? ct.id : null, distance: cd === null ? null : round(cd), walking: ct !== null && cd !== null && cd > ct.tol };
+        choiceCtx = {
+          at: [round(cp.x), round(cp.z)],
+          target: ct ? ct.id : null,
+          distance: cd === null ? null : round(cd),
+          walking: ct !== null && cd !== null && cd > ct.tol,
+        };
       }
       if (now - choiceSince >= opt.choiceGapMs) {
         const ids = (ch.options ?? []).map((o) => (typeof o === 'string' ? o : o.id));
         const node = ch.node ?? '?';
-        let pick: string | null = opt.picks[node] ?? plan.route.picks[node] ?? plan.historical[node] ?? null;
+        let pick: string | null =
+          opt.picks[node] ?? plan.route.picks[node] ?? plan.historical[node] ?? null;
         if (pick === null || !ids.includes(pick)) pick = ids[0] ?? null;
-        out.choices.push({ t: round(t), node, pick, options: ids, ...(choiceCtx ?? { at: [], target: null, distance: null, walking: false }) });
+        out.choices.push({
+          t: round(t),
+          node,
+          pick,
+          options: ids,
+          ...(choiceCtx ?? { at: [], target: null, distance: null, walking: false }),
+        });
         w.__mission.choose(pick);
         g.step(2);
         choiceSince = null;
@@ -661,8 +742,11 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
       for (const id of plan.watch) {
         const q = g.command('npc.where', id) as { x: number; z: number } | null;
         if (!q) continue;
-        const rec = out.actors[id] ?? (out.actors[id] = { samples: 0, stillMax: 0, spread: 0, moved: 0 });
-        const tr = actorTrack[id] ?? (actorTrack[id] = { first: [q.x, q.z], last: [q.x, q.z], stillFrom: t });
+        const rec =
+          out.actors[id] ?? (out.actors[id] = { samples: 0, stillMax: 0, spread: 0, moved: 0 });
+        const tr =
+          actorTrack[id] ??
+          (actorTrack[id] = { first: [q.x, q.z], last: [q.x, q.z], stillFrom: t });
         rec.samples++;
         const step = Math.hypot(q.x - tr.last[0], q.z - tr.last[1]);
         rec.moved += step;
@@ -674,7 +758,16 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
     }
 
     // Progress and stall bookkeeping (mission clock).
-    const sig = JSON.stringify([rt.objectives, rt.flags, rt.stage, rt.segment, rt.markers, rt.alertness, Object.keys(rt.timers), rt.choices]);
+    const sig = JSON.stringify([
+      rt.objectives,
+      rt.flags,
+      rt.stage,
+      rt.segment,
+      rt.markers,
+      rt.alertness,
+      Object.keys(rt.timers),
+      rt.choices,
+    ]);
     const sigChanged = sig !== prevSig;
     if (sigChanged) {
       prevSig = sig;
@@ -718,7 +811,12 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
           targetL = { id: 'idle-goto', x: ix, z: iz, tol: 4, zone: true, objective: '@marker' };
           if (!strayLogged.has('idle-goto')) {
             strayLogged.add('idle-goto');
-            out.fallbacks.push({ t: round(t), marker: 'idle-goto (route hint, no pointer in the mission)', distance: round(d), objectives: [] });
+            out.fallbacks.push({
+              t: round(t),
+              marker: 'idle-goto (route hint, no pointer in the mission)',
+              distance: round(d),
+              objectives: [],
+            });
           }
         }
       }
@@ -729,7 +827,14 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
         sticky = targetL;
         if (!strayLogged.has(best.id)) {
           strayLogged.add(best.id);
-          out.fallbacks.push({ t: round(t), marker: best.id, distance: round(best.d), objectives: Object.entries(rt.objectives).filter(([, v]) => v === 'active').map(([k]) => k) });
+          out.fallbacks.push({
+            t: round(t),
+            marker: best.id,
+            distance: round(best.d),
+            objectives: Object.entries(rt.objectives)
+              .filter(([, v]) => v === 'active')
+              .map(([k]) => k),
+          });
         }
       }
     }
@@ -745,7 +850,8 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
       lastProgressAt = t;
     }
     const arrived = target !== null && dist <= target.tol;
-    if (target && arrived && target.objective === '@marker') strayDone.add(`${rt.stage}:${target.id}`);
+    if (target && arrived && target.objective === '@marker')
+      strayDone.add(`${rt.stage}:${target.id}`);
     const waiting = target === null || arrived;
     // Dead stretch: standing with nothing to walk to and no change in the script for 60 s or more.
     {
@@ -755,7 +861,9 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
             from: round(quietFrom),
             to: round(t),
             at: [round(p.x), round(p.z)],
-            objectives: Object.entries(rt.objectives).filter(([, v]) => v === 'active').map(([k]) => k),
+            objectives: Object.entries(rt.objectives)
+              .filter(([, v]) => v === 'active')
+              .map(([k]) => k),
             target: target ? target.id : null,
           });
         }
@@ -769,7 +877,8 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
     }
     // Long legs: one marker, 90 s or more of walking.
     const closeLeg = (): void => {
-      if (!legClosed && legKey !== '' && t - legT >= 90) out.longWalks.push({ target: legKey, seconds: round(t - legT), metres: round(legD0) });
+      if (!legClosed && legKey !== '' && t - legT >= 90)
+        out.longWalks.push({ target: legKey, seconds: round(t - legT), metres: round(legD0) });
       legClosed = true;
     };
     if (tkey !== legKey) {
@@ -785,24 +894,45 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
     const stallRef = waiting ? lastChangeAt : lastProgressAt;
     if (t - stallRef > stallLimit && rt.elapsedSeconds > 0 && gs.simScale > 0.5) {
       stallCount++;
-      const sec = gs.sections as Record<string, { offered?: string | null; prompt?: string | null; markersShown?: string[]; cutscene?: unknown } | undefined>;
+      const sec = gs.sections as Record<
+        string,
+        | {
+            offered?: string | null;
+            prompt?: string | null;
+            markersShown?: string[];
+            cutscene?: unknown;
+          }
+        | undefined
+      >;
       out.stalls.push({
         n: stallCount,
         t: round(t),
         at: [round(p.x), round(p.z), round(p.y)],
         target: target ? target.id : null,
         distance: round(dist),
-        objectives: Object.entries(rt.objectives).filter(([, v]) => v === 'active').map(([k]) => k),
+        objectives: Object.entries(rt.objectives)
+          .filter(([, v]) => v === 'active')
+          .map(([k]) => k),
         markers: rt.markers,
         offered: sec['level']?.offered ?? null,
         flags: Object.keys(rt.flags).slice(-12),
         timers: rt.timers,
         tries,
         npcs: (
-          (g.command('npc', 'agents') as Array<{ id: string; behavior: string; pos: number[]; dead: boolean }> | null) ?? []
+          (g.command('npc', 'agents') as Array<{
+            id: string;
+            behavior: string;
+            pos: number[];
+            dead: boolean;
+          }> | null) ?? []
         )
           .filter((a) => !a.dead && a.behavior.includes(':'))
-          .map((a) => ({ id: a.id, b: a.behavior, at: [Math.round(a.pos[0] ?? 0), Math.round(a.pos[2] ?? 0)], d: Math.round(Math.hypot((a.pos[0] ?? 0) - p.x, (a.pos[2] ?? 0) - p.z)) }))
+          .map((a) => ({
+            id: a.id,
+            b: a.behavior,
+            at: [Math.round(a.pos[0] ?? 0), Math.round(a.pos[2] ?? 0)],
+            d: Math.round(Math.hypot((a.pos[0] ?? 0) - p.x, (a.pos[2] ?? 0) - p.z)),
+          }))
           .sort((a, b) => a.d - b.d)
           .slice(0, 14),
       });
@@ -884,8 +1014,11 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
         want += 90 * detourDir;
       }
       const turn = wrap(want - p.headingDeg);
-      const frames: unknown[] = [{ steps: 1, look: [turn, -(p.pitchDeg ?? 0)], move: [0, 1], hold: runHold }];
-      if (n > 1) frames.push({ steps: n - 1, move: [0, 1], hold: jump ? [...runHold, 'jump'] : runHold });
+      const frames: unknown[] = [
+        { steps: 1, look: [turn, -(p.pitchDeg ?? 0)], move: [0, 1], hold: runHold },
+      ];
+      if (n > 1)
+        frames.push({ steps: n - 1, move: [0, 1], hold: jump ? [...runHold, 'jump'] : runHold });
       g.input(frames);
     } else if (target) {
       // Arrived: face it, and use it when the level offers it.
@@ -901,9 +1034,13 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
         visited.add(target.objective);
       } else if (!plan.interact.includes(target.id) && !plan.actorIds.includes(target.id)) {
         // A plain place: being there is the visit (the objective's own state decides the rest).
-        if (plan.objectives.find((q) => q.id === target.objective)?.kind === 'optional') visited.add(target.objective);
+        if (plan.objectives.find((q) => q.id === target.objective)?.kind === 'optional')
+          visited.add(target.objective);
       }
-      g.input([{ steps: 1, look: [turn, -(p.pitchDeg ?? 0)], hold: usePress ? ['interact'] : [] }, ...(n > 1 ? [{ steps: n - 1 }] : [])]);
+      g.input([
+        { steps: 1, look: [turn, -(p.pitchDeg ?? 0)], hold: usePress ? ['interact'] : [] },
+        ...(n > 1 ? [{ steps: n - 1 }] : []),
+      ]);
     } else {
       // No target: stand and let the script run. Press use if something relevant is offered.
       const sec = gs.sections as Record<string, { offered?: string | null } | undefined>;
@@ -912,13 +1049,17 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
         usePress = true;
         lastPress = t;
       }
-      g.input([{ steps: 1, hold: usePress ? ['interact'] : [] }, ...(n > 1 ? [{ steps: n - 1 }] : [])]);
+      g.input([
+        { steps: 1, hold: usePress ? ['interact'] : [] },
+        ...(n > 1 ? [{ steps: n - 1 }] : []),
+      ]);
     }
     g.step(n);
 
     // Held time: the mission clock did not move (a cutscene, a card, a stage load).
     const after = g.mission.state();
-    if (after && after.elapsedSeconds - prevElapsed < (n / 60) * 0.25) out.heldWallSeconds += dtms / 1000;
+    if (after && after.elapsedSeconds - prevElapsed < (n / 60) * 0.25)
+      out.heldWallSeconds += dtms / 1000;
     prevElapsed = after ? after.elapsedSeconds : prevElapsed;
     if (out.frames % 20 === 0) progress(rt);
   }
@@ -931,7 +1072,9 @@ async function runBot(arg: { plan: Plan; opt: BotOpts }): Promise<BotResult> {
   out.avgFps = round(out.frames / Math.max(1, (performance.now() - wall0) / 1000));
   out.detections = (g.mission.state()?.stats.detections as number | undefined) ?? 0;
   out.spottedSeen = [...spotted];
-  out.finalFlags = Object.entries(g.mission.state()?.flags ?? {}).map(([k, v]) => (v === true ? k : `${k}=${String(v)}`));
+  out.finalFlags = Object.entries(g.mission.state()?.flags ?? {}).map(([k, v]) =>
+    v === true ? k : `${k}=${String(v)}`,
+  );
   for (const a of Object.values(out.actors)) {
     a.stillMax = round(a.stillMax);
     a.spread = round(a.spread);
@@ -960,7 +1103,14 @@ const ids = ONLY ? ONLY.split(',') : [...ALL].sort((a, b) => a.order - b.order).
 for (const id of ids) {
   const def = ALL.find((m) => m.id === id);
   const routes: Route[] = ROUTES[id] ?? [
-    { name: 'main (historical picks)', picks: {}, optional: [], hints: {}, wander: true, timers: [] },
+    {
+      name: 'main (historical picks)',
+      picks: {},
+      optional: [],
+      hints: {},
+      wander: true,
+      timers: [],
+    },
   ];
   for (const route of routes) {
     test(`pace ${id} ${route.name} (${GAIT})`, async ({ page }) => {
@@ -968,7 +1118,10 @@ for (const id of ids) {
       test.setTimeout(3 * 3600 * 1000);
       const errors: string[] = [];
       page.on('console', (m) => {
-        if (m.type() === 'error' && !/GL Driver|adapter|ReadPixels|powerPreference|favicon/i.test(m.text()))
+        if (
+          m.type() === 'error' &&
+          !/GL Driver|adapter|ReadPixels|powerPreference|favicon/i.test(m.text())
+        )
           errors.push(m.text().slice(0, 200));
       });
       page.on('pageerror', (e) => errors.push(e.message.slice(0, 200)));
@@ -986,7 +1139,14 @@ for (const id of ids) {
       await page.waitForTimeout(1500);
       const run = page.evaluate(runBot, {
         plan,
-        opt: { gait: GAIT, k: K, maxMin: MAXMIN, choiceGapMs: 1500, picks: PICKS, god: process.env['PACE_GOD'] === '1' },
+        opt: {
+          gait: GAIT,
+          k: K,
+          maxMin: MAXMIN,
+          choiceGapMs: 1500,
+          picks: PICKS,
+          god: process.env['PACE_GOD'] === '1',
+        },
       });
       let done = false;
       void run.finally(() => {
@@ -995,7 +1155,9 @@ for (const id of ids) {
       while (!done) {
         await Promise.race([run.catch(() => undefined), page.waitForTimeout(60_000)]);
         if (done) break;
-        const prog = await page.evaluate(() => (window as unknown as { __pace?: unknown }).__pace).catch(() => null);
+        const prog = await page
+          .evaluate(() => (window as unknown as { __pace?: unknown }).__pace)
+          .catch(() => null);
         console.log(`[pace ${id}] ${JSON.stringify(prog)}`);
       }
       const result = (await run) as BotResult;

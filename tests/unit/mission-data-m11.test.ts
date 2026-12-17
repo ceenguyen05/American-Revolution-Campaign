@@ -32,13 +32,13 @@ describe('M11 The Green (mission data)', () => {
     expect(M11.outcomes.filter((o) => o.kind === 'pass')).toHaveLength(3);
     expect(M11.outcomes.filter((o) => o.kind === 'fail')).toHaveLength(2);
     expect(M11.outcomes.filter((o) => o.kind === 'whatif')).toHaveLength(3);
-    expect(M11.objectives.filter((o) => o.kind === 'primary')).toHaveLength(4);
+    expect(M11.objectives.filter((o) => o.kind === 'primary')).toHaveLength(6);
     expect(M11.objectives.filter((o) => o.kind === 'optional')).toHaveLength(3);
     expect(M11.failConditions).toHaveLength(2);
     expect(M11.checkpoints).toHaveLength(4);
     expect(M11.cutscenes).toHaveLength(4);
-    expect(Object.keys(M11.dialogue)).toHaveLength(23);
-    expect(new Set(Object.values(M11.dialogue).flat()).size).toBe(50);
+    expect(Object.keys(M11.dialogue)).toHaveLength(28);
+    expect(new Set(Object.values(M11.dialogue).flat()).size).toBe(60);
     expect(M11.actors).toHaveLength(15);
     expect(M11.groups).toHaveLength(4);
   });
