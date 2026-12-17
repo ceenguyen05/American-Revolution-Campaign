@@ -561,7 +561,7 @@ const markers: MarkerDef[] = [
   marker('m-advance', 'The advance', 'z-advance'),
   marker('m-first-line', 'The First Brigade', v(-90, -188)),
   marker('m-brit-line', 'The British line', v(-20, 178), false),
-  marker('m-second-brigade', 'The Second Brigade', 'z-second-brigade'),
+  marker('m-second-brigade', 'The Second Brigade', v(-150, 0)),
   marker('m-lt-md', 'The wounded lieutenant', v(-150, -170)),
   marker('m-rally', 'The rally', 'z-rally'),
   marker('m-strag', 'A lost militiaman', v(-205, -250)),

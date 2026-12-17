@@ -1,11 +1,11 @@
-# Jetson handoff (2026-12-16)
+# Jetson handoff (2026-12-17)
 
-State: J-1, J-3, J-4, J-5 done; J-6 skipped (no files sent). J-2 partly done. Nothing is running. Gate: tsc clean, tests pass (mission and audio suites), build green; lint red only on the tracked `zz-viewer.ts` (request in `docs/requests/to-laptop.md`).
+State: J-1 to J-5 done, J-6 skipped. Mission-feel pass (the laptop's 12-16 note) is partly done: pacing report `docs/qa/jetson-pacing.md`, ten data fixes in `src/missions/data` (listed in `docs/jetson/STATUS.md`). Gate green (tsc, eslint, 3435 tests). Everything is uncommitted; the user commits. I did not read the 2026-12-17 laptop note (not pulled yet).
 
 Next steps:
-1. Read `docs/requests/to-jetson.md` first.
-2. J-2: regression play of M10 to M12 and the BT-19/21/22 read; M13 to M24 have only been loaded, not played. Append findings to `docs/qa/jetson-playtest.md`, `JBT-nn` rows in `docs/jetson/TASKS.md`.
-3. Once the laptop answers the audio request (four layouts without a bed), re-run `npx vitest run tests/unit/level-beds.test.ts`.
-4. Someone should listen to the audio by ear (Listen panel), especially a heavy volley in M17 or M19.
+1. After the user pulls, read `docs/requests/to-jetson.md` (including the 12-17 note) first.
+2. Re-run the bot on M13, M15, M23 (data fixes not yet re-checked) and look at M12 (stalls at Meriam's Corner `o-brook`) and M16 (stalls at the `m-look-3` press; may be a bot problem). Then M17, M18 (stalls not diagnosed).
+3. Write a short list of optional beats for the short missions (M6, M21, M2, M1) for the user to approve; add nothing unasked.
+4. Re-run `docs/qa/jetson-pacing.md` rows that changed.
 
-Run setup: `source /mnt/nvme/tools/arc-env.sh`. For GPU Chrome use `--use-gl=angle --use-angle=gl-egl` (in `tests/e2e/jetson/playwright.jetson.config.ts`). The all-missions scratch build needs recreating (`/mnt/nvme/tmp/dist-all` was removed). The laptop sync scripts need `JETSON_HOST=10.0.5.54` and `JETSON_DIR=/mnt/nvme/American-Revolution-Campaign`.
+Run setup: `source /mnt/nvme/tools/arc-env.sh`. Scratch build: `npx vite build -c /mnt/nvme/tmp/qa/vite.all.config.mjs --outDir /mnt/nvme/tmp/dist-all --emptyOutDir`, then `vite preview -c /mnt/nvme/tmp/qa/vite.all.config.mjs --outDir /mnt/nvme/tmp/dist-all --port 4281`. Bot: `PACE=1 PACE_ONLY=<id> npx playwright test -c tests/e2e/jetson/playwright.jetson.config.ts pace-bot`. Delete `/mnt/nvme/tmp/dist-all` and stop the preview server when done. Jetson address is now 10.0.7.131.

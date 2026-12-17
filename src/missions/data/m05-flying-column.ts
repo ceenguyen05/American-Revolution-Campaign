@@ -73,6 +73,7 @@ const marker = (id: string, label: string, where: string | Vec3, compass = true)
 const flag = (name: string, equals?: FlagValue): Condition =>
   equals === undefined ? { kind: 'flag', flag: name } : { kind: 'flag', flag: name, equals };
 const all = (...of: Condition[]): Condition => ({ kind: 'all', of });
+const any = (...of: Condition[]): Condition => ({ kind: 'any', of });
 const not = (of: Condition): Condition => ({ kind: 'not', of });
 const inZone = (zone: string, who?: string): Condition =>
   who === undefined ? { kind: 'inZone', zone } : { kind: 'inZone', zone, who };
@@ -1003,6 +1004,7 @@ const triggers: MissionDef['triggers'] = [
       env(13.8, 10),
       sound('snd-drums-fifes', 'm-ford'),
       setFlag('crossed'),
+      objectiveOn('o-road'),
       behave('g-regulars', 'column-march:p-east'),
       behave('g-file', 'column-march:p-east'),
       say('d-cross'),
@@ -1064,7 +1066,7 @@ const triggers: MissionDef['triggers'] = [
   },
   {
     id: 'tr-river',
-    when: all(flag('n3-done'), inZone('z-ford')),
+    when: all(flag('n3-done'), any(inZone('z-ford'), inZone('z-rally'))),
     do: [
       checkpoint('cp-river'),
       spawn('g-rally'),

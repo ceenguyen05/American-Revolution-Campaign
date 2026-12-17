@@ -573,7 +573,7 @@ const HERO: RoleDef = {
 
 const zones: ZoneDef[] = [
   circle('z-ford', 0, -205, 22, 'The creek ford'),
-  circle('z-store', -30, -110, 16, 'A store on the road'),
+  circle('z-store', -8, -110, 42, 'A store on the road'),
   circle('z-camp', 60, 20, 34, 'A camp at a spring'),
   circle('z-halt', 10, 52, 10),
   circle('z-claim', -60, 262, 40, 'The claim'),
@@ -743,7 +743,7 @@ const objectives: MissionDef['objectives'] = [
   },
   {
     id: 'o-camp',
-    text: 'Make camp at the spring before dark.',
+    text: 'Stop at the store on the road, then make camp at the spring before dark.',
     kind: 'primary',
     initiallyActive: true,
     marker: 'm-camp',

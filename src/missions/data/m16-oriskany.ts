@@ -623,7 +623,7 @@ const zones: ZoneDef[] = [
 
 const markers: MarkerDef[] = [
   marker('m-officer', 'Your company officer', v(240, 8)),
-  marker('m-lip', 'The lip of the ravine', v(45, 0)),
+  marker('m-lip', 'The lip of the ravine', v(95, -40)),
   marker('m-look-1', 'The road ahead', v(170, 0)),
   marker('m-look-2', 'The north side of the road', v(150, -45)),
   marker('m-look-3', 'The south side of the road', v(140, 50)),

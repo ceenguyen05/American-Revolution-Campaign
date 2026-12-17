@@ -122,3 +122,11 @@ Load times for M10 to M12 on the released build: probe (scene up) 28 to 31 s wit
 - fps below 30 at the M15, M20, M23, M24 first frames and at the M11 and M12 spawns on a loaded MAXN machine. Stage draws (M15 458) exceed the 400-draw Low budget. Engine/Art.
 - `tests/e2e/npc-crowd.spec.ts:259` now expects the Low cap (48 dressed of 79). Its fps assertion (greater than 30 on the S-24 layout) failed at 26.1 on a loaded MAXN machine with 48 dressed, 120 draws on the first read; it is a real performance miss, not a stale expectation.
 - The first-person walk into an NPC reaches 0.01 m: the player walks into a standing man (the friend at Old North) with no push-back. Collision between the player and idle NPCs is absent or very soft. Engine to confirm intended.
+
+## Caption reads BT-03, BT-04, BT-06 (Jetson, 2026-12-16)
+
+Read from the data and the engine rule in `src/missions/captions.ts` (600 ms plus 60 ms per character, at least 1.5 s, divided by caption speed; two lines stack at most). Not yet confirmed by eye.
+
+- **BT-03 (M11, `d-pitcairn-hold` over `d-walk`, `d-wall`, `d-froze`): reads fine at normal speed.** `d-walk` runs about 2.9 s and `d-pitcairn-hold` about 4.4 s. Both sit in the two-line stack for the first 2.9 s, so a whisper and a shout share the screen, but `t-shot` fires at 5 to 6 s and `d-shot` line 1 (about 2.8 s) arrives after Pitcairn has cleared. It would get muddy only at a caption speed near 0.5. No data change.
+- **BT-04 (M10, `d-stuck` against the tail of `d-wheel`): tight but fine.** `d-wheel` is about 4.4 s. The officer starts about 45 m from the clay pond edge and gallops at 11.5 m/s (`npc-tuning.ts`), so `d-stuck` lands at about 4 to 5 s, at or just after the end of `d-wheel`. The stack holds both if it lands early. Worth one measured run once the pacing bot covers M10.
+- **BT-06 (M11 `d-intro[1]`, `d-roll-call[0]`, M12 `d-road[1]`, `d-menotomy[1]`): dense but not muddy.** Each is 151 to 169 characters, about 9.7 to 10.7 s, which is about 16 characters a second, the top of the comfortable subtitle range. Nothing else is queued behind them in the data I read. If the laptop wants them easier, split the sentence at the quote (the split stays at 210 by decision, so no change is asked).

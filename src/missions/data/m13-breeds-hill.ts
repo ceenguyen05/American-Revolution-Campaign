@@ -1524,7 +1524,7 @@ const triggers: MissionDef['triggers'] = [
       spawnActor('neighbour-poor'),
       behave('peter-brown', 'flee:m-west-edge'),
       objectiveOn('o-neighbour'),
-      startTimer('t-run', 140),
+      startTimer('t-run', 190),
       checkpoint('cp-poor'),
       hour(16.9, 20),
       say('d-poor-start'),
