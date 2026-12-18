@@ -29,7 +29,12 @@ import { SLICE_REGISTRIES } from './registries';
 export const M20_OUTFITS = ['militia-summer'] as const;
 
 /** Sound cues the script proposes (script 1.2). No music id: the fight has none. */
-export const M20_SOUNDS = ['snd-night-pines', 'snd-cannon-six', 'snd-groan'] as const;
+export const M20_SOUNDS = [
+  'snd-night-pines',
+  'snd-cannon-six',
+  'snd-groan',
+  'snd-march-column',
+] as const;
 
 /** The slice registries plus the Act V and VI ids M20 reuses and the M20 additions. */
 export const M20_REGISTRIES: MissionRegistries = {

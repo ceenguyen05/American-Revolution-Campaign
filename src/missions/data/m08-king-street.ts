@@ -281,6 +281,16 @@ const dialogue: Record<string, CaptionLine[]> = {
       'neutral',
     ),
   ],
+  // Added 2026-12-17 (mission-feel pass): a nudge for the player who lingers in the room, and one
+  // line on the walk to King Street. Composite speakers, invented like the rest of their lines.
+  'd-bee-nudge': [
+    l('host', 'The flax will not spin itself. Come and take the wheel by the window.', 'warm', {
+      to: 'player',
+    }),
+  ],
+  'd-street-walk': [
+    l('shipmate', 'This way. You can hear them from here.', 'neutral', { to: 'player' }),
+  ],
   'd-bee-end': [
     l('narrator', 'The shopkeeper goes out into the cold, and the wheels start again.', 'neutral'),
   ],
@@ -649,6 +659,7 @@ const zones: ZoneDef[] = [
   circle('z-lane', 62, -48, 8, 'The lane by the Custom House'),
   circle('z-watch', 150, 60, 8, 'The watch house'),
   circle('z-houses', 20, -40, 6),
+  circle('z-street-walk', 125, -36, 20),
 ];
 
 const markers: MarkerDef[] = [
@@ -1275,6 +1286,14 @@ const triggers: MissionDef['triggers'] = [
     when: all(done('d-shop'), inZone('z-circle')),
     do: [startChoice('n-bee')],
   },
+  { id: 'tr-bee-wait', when: done('d-shop'), do: [startTimer('t-bee-nudge', 25)] },
+  {
+    // A player who has not gone to the circle yet hears the host once; one in the circle has the
+    // choice card, so no line is added then.
+    id: 'tr-bee-nudge',
+    when: all(timer('t-bee-nudge'), not(inZone('z-circle')), not(flag('n1-done'))),
+    do: [say('d-bee-nudge')],
+  },
   {
     id: 'tr-bee-after',
     when: flag('n1-done'),
@@ -1303,6 +1322,11 @@ const triggers: MissionDef['triggers'] = [
       sound('snd-crowd-murmur', 'm-ring'),
       say('d-street'),
     ],
+  },
+  {
+    id: 'tr-street-walk',
+    when: all(inZone('z-street-walk'), done('d-street'), not(flag('n2-done'))),
+    do: [say('d-street-walk')],
   },
   {
     id: 'tr-sentry',

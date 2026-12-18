@@ -46,8 +46,8 @@ describe('M14 The Night Crossing (mission data)', () => {
     expect(M14.failConditions).toHaveLength(2);
     expect(M14.checkpoints).toHaveLength(5);
     expect(M14.cutscenes).toHaveLength(5);
-    expect(Object.keys(M14.dialogue)).toHaveLength(40);
-    expect(lines).toHaveLength(80);
+    expect(Object.keys(M14.dialogue)).toHaveLength(44);
+    expect(lines).toHaveLength(84);
     expect(M14.actors).toHaveLength(9);
     expect(M14.groups).toHaveLength(7);
   });

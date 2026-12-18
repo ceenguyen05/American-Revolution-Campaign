@@ -124,3 +124,5 @@ Real finding from this round: in M16 the ambush needs the player at `z-creek` (-
 | M19 a5-monmouth | about 5 min | 9.2 min | pass `o-pass-guns` | |
 | M11 a4-lexington-green | about 3 to 4 min | 11.1 min to `o-collect` | not finished | Bot artifact: `o-collect` keeps `m-lots` as its marker after the lots are done; the pip a player sees moves to `m-rally`, the bot follows the objective's marker only |
 | M18 a5-valley-forge | n/a | 5 min, stalled | no ending | Known: crowd at `m-issue` (engine side, in to-laptop.md) |
+
+M13 net length: 1235.8 s gross includes 600 s the bot spent waiting on three NPC assault groups that halt short (the engine-side ask in `docs/requests/to-laptop.md`, 4 assists). Net about 10.6 min, inside the 8 to 15 target.

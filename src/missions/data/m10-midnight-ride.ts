@@ -338,6 +338,18 @@ const C = {
   k02: l('player', 'Aye. Quickly.', 'determined'),
   k03: l('player', 'The Regulars. Upon a full march.', 'afraid', { attested: MHS }),
   k04: l('lowell', 'Take the trunk. Mind the militia on the Green.', 'determined'),
+  // Road lines (added 2026-12-17, mission-feel pass): short narrator beats on the long ride legs.
+  // They are not script ids; each plays once, from a zone on the leg (tr-road-*).
+  v01: l('narrator', 'Medford sleeps behind its shutters. Only the horse is loud.', 'neutral'),
+  v02: l(
+    'narrator',
+    'Menotomy. He wrote later that he alarmed almost every house on the road.',
+    'neutral',
+  ),
+  v03: l('narrator', 'Dark farms, stone walls, a dog somewhere behind. Lexington is close.', 'neutral'),
+  v04: l('narrator', 'Lexington. A guard of militia stands at the Clarke house.', 'neutral'),
+  v05: l('narrator', 'Past one in the morning. Concord is six miles on.', 'neutral'),
+  v06: l('narrator', 'Wet fields on both sides, and not a light in any window.', 'neutral'),
 } as const satisfies Record<string, CaptionLine>;
 
 type CaptionId = keyof typeof C;
@@ -401,6 +413,12 @@ const dialogue: Record<string, CaptionLine[]> = {
   'k-lowell': lines('k01', 'k02'),
   'k-chamber': lines('k03'),
   'k-trunk': lines('k04'),
+  'v-medford': lines('v01'),
+  'v-menotomy-a': lines('v02'),
+  'v-menotomy-b': lines('v03'),
+  'v-lexington': lines('v04'),
+  'v-coda-a': lines('v05'),
+  'v-coda-b': lines('v06'),
 };
 
 // ---------------------------------------------------------------------------
@@ -574,6 +592,13 @@ const stage2Zones: ZoneDef[] = [
   circle('z-pasture-approach', v(-300, -125), 35),
   circle('z-pasture', v(-355, -123), 55),
   circle('z-green-edge', s2(585, 407), 12, 'The Green'),
+  // Road-line triggers on the long ride legs (one caption each, once).
+  circle('z-road-medford', v(-80, 445), 30),
+  circle('z-road-menotomy-a', v(-290, 445), 30),
+  circle('z-road-menotomy-b', v(-410, 445), 30),
+  circle('z-road-lexington', s2(930, 540), 40),
+  circle('z-road-coda-a', v(-30, -122), 22),
+  circle('z-road-coda-b', v(-205, -125), 20),
 ];
 
 const stage2Markers: MarkerDef[] = [
@@ -1571,7 +1596,12 @@ const triggers: MissionDef['triggers'] = [
       { do: 'showMarker', marker: 'm-clarke' },
     ],
   },
+  // Road lines: a narrator beat on each long ride leg, once, so no leg runs silent.
+  { id: 'tr-road-medford', when: inZone('z-road-medford'), do: [say('v-medford')] },
+  { id: 'tr-road-menotomy-a', when: inZone('z-road-menotomy-a'), do: [say('v-menotomy-a')] },
+  { id: 'tr-road-menotomy-b', when: inZone('z-road-menotomy-b'), do: [say('v-menotomy-b')] },
   // --- Lexington -----------------------------------------------------------------------------
+  { id: 'tr-road-lexington', when: inZone('z-road-lexington'), do: [say('v-lexington')] },
   {
     id: 'tr-clarke',
     when: all(objective('O-P5', 'active'), inZone('z-clarke-door')),
@@ -1621,6 +1651,8 @@ const triggers: MissionDef['triggers'] = [
     do: [behave('prescott', 'ride:p-prescott'), say('j-prescott'), sound('snd-hooves-road')],
   },
   { id: 'tr-prescott-follow', when: done('j-prescott'), do: [behave('prescott', 'follow:player')] },
+  { id: 'tr-road-coda-a', when: inZone('z-road-coda-a'), do: [say('v-coda-a')] },
+  { id: 'tr-road-coda-b', when: inZone('z-road-coda-b'), do: [say('v-coda-b')] },
   {
     id: 'tr-pasture',
     when: all(afterCapture, inZone('z-pasture-approach')),

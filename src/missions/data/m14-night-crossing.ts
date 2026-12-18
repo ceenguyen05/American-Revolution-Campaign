@@ -388,6 +388,29 @@ const dialogue: Record<string, CaptionLine[]> = {
     ),
   ],
   'd-cross-4': [l('mate-eben', 'There. The stairs. Easy, easy.', 'neutral', { to: 'player' })],
+  // Mid-river lines (mission-feel pass 2026-12-17): the long gaps between the first four beats.
+  // Composite crewmen, invented like the rest of their lines. The free Black crewman has no line.
+  'd-cross-1b': [
+    l('mate-eben', 'The tide is against us. Long strokes and she will carry.', 'neutral', {
+      to: 'player',
+    }),
+  ],
+  'd-cross-1c': [
+    l('mate-nick', 'Oars muffled, voices low. Sound goes a long way on water.', 'neutral', {
+      to: 'player',
+      delivery: 'whisper',
+    }),
+  ],
+  'd-cross-2b': [
+    l('mate-eben', 'That creak is another boat, just there. All night, back and forth.', 'neutral', {
+      to: 'player',
+    }),
+  ],
+  'd-cross-3b': [
+    l('mate-nick', 'Dark shore ahead. Not far now, and she is riding well.', 'warm', {
+      to: 'player',
+    }),
+  ],
   'd-landed': [
     l(
       'narrator',
@@ -590,6 +613,11 @@ const zones: ZoneDef[] = [
   circle('z-cross-2', -3, -32, 14),
   circle('z-cross-3', -172, -47, 14),
   circle('z-cross-4', -292, -56, 14),
+  // Between the beats above: one line each, so no stretch of the crossing is silent for long.
+  circle('z-cross-1b', 150, -14, 14),
+  circle('z-cross-1c', 60, -25, 14),
+  circle('z-cross-2b', -85, -41, 14),
+  circle('z-cross-3b', -235, -52, 14),
   circle('z-manhattan-landing', -345, -60, 15, 'The Manhattan landing'),
   circle('z-last-boat', 343, 3, 6, 'The last boat'),
   circle('z-last-n5', 335, 4, 4),
@@ -1327,6 +1355,10 @@ const triggers: MissionDef['triggers'] = [
     do: [say('d-cross-3'), env(10, 23.5)],
   },
   { id: 'tr-cross-4', when: all(inZone('z-cross-4'), flag('phase-b')), do: [say('d-cross-4')] },
+  { id: 'tr-cross-1b', when: all(inZone('z-cross-1b'), flag('phase-b')), do: [say('d-cross-1b')] },
+  { id: 'tr-cross-1c', when: all(inZone('z-cross-1c'), flag('phase-b')), do: [say('d-cross-1c')] },
+  { id: 'tr-cross-2b', when: all(inZone('z-cross-2b'), flag('phase-b')), do: [say('d-cross-2b')] },
+  { id: 'tr-cross-3b', when: all(inZone('z-cross-3b'), flag('phase-b')), do: [say('d-cross-3b')] },
   {
     id: 'tr-arrive',
     when: all(inZone('z-manhattan-landing'), flag('phase-b')),

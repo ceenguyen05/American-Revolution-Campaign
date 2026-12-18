@@ -1179,6 +1179,7 @@ const triggers: MissionDef['triggers'] = [
       show('m-mate-2'),
       objectiveOn('o-sick'),
       sound('snd-night-pines'),
+      { do: 'playSound', sound: 'snd-march-column', loop: true },
       say('d-column'),
     ],
   },
@@ -1196,6 +1197,7 @@ const triggers: MissionDef['triggers'] = [
     id: 'tr-clash',
     when: inZone('z-clash'),
     do: [
+      { do: 'stopSound', sound: 'snd-march-column' },
       setFlag('halted'),
       objectiveOn('o-line'),
       show('m-va-line'),

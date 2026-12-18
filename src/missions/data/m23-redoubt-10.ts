@@ -502,6 +502,11 @@ const dialogue: Record<string, CaptionLine[]> = {
       { ...whisper, to: 'player' },
     ),
   ],
+  // One whispered line on the quiet walk to the abatis (silence is ordered here). Invented, like
+  // every line the French mate speaks.
+  'd-fr-quiet': [
+    l('fr-mate', 'Soft feet. The fog is on our side.', 'neutral', { ...whisper, to: 'player' }),
+  ],
   'd-fr-challenge': [
     l('sentry-9', 'Werda?', 'afraid', { ...shout, to: 'player', attested: JAR_REDOUBTS }),
     nar(
@@ -684,6 +689,7 @@ const zones: ZoneDef[] = [
   circle('z-ambulance', 110, -205, 14),
   circle('z-fr-start', -135, 90, 14),
   circle('z-fr-challenge', -173, 11, 10),
+  circle('z-fr-mid', -154, 50, 10),
   circle('z-r9-abatis', -193, -47, 12),
   circle('z-r9-parapet', -206, -64, 9),
   circle('z-r9-work', -215, -75, 15),
@@ -1624,6 +1630,7 @@ const triggers: MissionDef['triggers'] = [
       say('d-fr-start'),
     ],
   },
+  { id: 'tr-fr-quiet', when: all(flag('seg-fr'), inZone('z-fr-mid')), do: [say('d-fr-quiet')] },
   {
     id: 'tr-fr-challenge',
     when: inZone('z-fr-challenge'),

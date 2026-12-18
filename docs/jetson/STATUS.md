@@ -65,3 +65,5 @@ COMMIT POINT: M21 gating, 9 mission marker/timer fixes, pacing bot and report, t
 - Audio may not import the UI (ADR 0005 §7): captions go out through `MissionAudioOptions.soundCue`; the laptop passes `announceSoundCue` (request sent).
 - Open for the laptop: SSH from the Jetson to the laptop times out on port 22 (ping works); the user was told what to enable.
 COMMIT POINT: marker/side/caption/short-mission work after the merge. Build: green (final gate below). Suggested message: "feat(missions,audio): friend/foe compass marks, sound-cue captions, M12/M16 marker fixes, lengthen M2/M6/M11/M19/M21; test(jetson): pace bot loads all 24"
+- Audio travel sound: new looping bed `snd-march-column` (boots on packed earth, kit) in `src/audio/sounds.ts`; M20 plays it from `tr-start` until the halt at `z-clash`. Oars (`boat.stroke`) and hooves (`horse.beat`) were already wired in `world-audio.ts`. M5 and M22 columns still to get it (M5 file is with a worker; M22 has no march leg).
+- M13 net length about 10.6 min (gross 20.6 less 600 s of assists on the stalled NPC assault).

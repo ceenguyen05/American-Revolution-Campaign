@@ -2694,6 +2694,34 @@ const SPECS: Record<string, RecipeSpec> = {
     seconds: 3,
     build: (sr, rng) => volley(sr, rng, 40, 0.5, { length: 3 }),
   },
+  'snd-march-column': {
+    bus: 'sfx',
+    gain: 0.5,
+    refDistance: 25,
+    seconds: 8,
+    build: (sr, rng) => {
+      // A column on a road: many boots on packed earth at a steady step, kit and canteens swinging.
+      const out = new Float32Array(Math.floor(8 * sr));
+      const beat = 0.52;
+      for (let k = 0; k * beat < 7.6; k++) {
+        for (let m = 0; m < 7; m++) {
+          const at = k * beat + (rng() - 0.5) * 0.09;
+          mixInto(
+            out,
+            knock(sr, rng, 95 + rng() * 40, false),
+            Math.max(0, at),
+            0.16 + rng() * 0.1,
+            sr,
+          );
+        }
+        if (k % 2 === 0)
+          for (let m = 0; m < 3; m++)
+            mixInto(out, click(sr, rng, 900 + rng() * 900, 0.3), k * beat + rng() * beat, 0.12, sr);
+      }
+      fadeEdges(out, 0.6, 0.6, sr);
+      return out;
+    },
+  },
   'snd-teams-carts': {
     bus: 'sfx',
     gain: 0.6,

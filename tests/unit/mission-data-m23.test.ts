@@ -73,7 +73,7 @@ describe('M23 Redoubt 10 (mission data)', () => {
     ]);
     expect(M23.actors).toHaveLength(18);
     expect(M23.groups).toHaveLength(14);
-    expect(lines).toHaveLength(100);
+    expect(lines).toHaveLength(101);
   });
 
   it('names the set pack, the crops and the sizes (S-50), and an autumn dusk start', () => {

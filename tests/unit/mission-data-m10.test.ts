@@ -31,8 +31,8 @@ describe('M10 The Midnight Ride (mission data)', () => {
     expect(M10.objectives.filter((o) => o.kind === 'optional')).toHaveLength(5);
     expect(M10.failConditions).toHaveLength(3);
     expect(M10.checkpoints).toHaveLength(7);
-    // 111 script lines; c04 and c05 appear in two dialogues, so count distinct line objects
-    expect(new Set(Object.values(M10.dialogue).flat()).size).toBe(111);
+    // 111 script lines plus 6 road lines (v01 to v06); c04 and c05 appear in two dialogues, so count distinct line objects
+    expect(new Set(Object.values(M10.dialogue).flat()).size).toBe(117);
   });
 
   it('names the set packs and the crop ids (S-50)', () => {
